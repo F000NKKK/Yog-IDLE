@@ -1,5 +1,6 @@
 import { StreamLanguage, type StringStream } from "@codemirror/language";
 import { enumTags } from "./enumStyles";
+import { scriptKeywords, scriptTypes } from "./words.generated";
 import { startSymbols, symbolPunctuation, symbolStyle, type SymbolState } from "./symbolStyles";
 
 /** A lexical editor mode, not a second compiler. Open constructs survive incomplete edits. */
@@ -8,7 +9,7 @@ type Frame =
   | { kind: "quoted" | "verbatim" | "raw" }
   | { kind: "interpolation"; depth: number; format: boolean };
 
-type State = SymbolState & { stack: Frame[] };
+type State = SymbolState & { stack: Frame[]; contextual: boolean };
 
 const identifier = /^[\p{Alphabetic}_][\p{Alphabetic}\p{Number}_]*/u;
 const verbatimName = /^@[\p{Alphabetic}_][\p{Alphabetic}\p{Number}_]*/u;
@@ -78,10 +79,14 @@ function code(stream: StringStream, state: State): string | null {
     if (Array.isArray(match)) {
       const [word] = match;
       const escaped = word.startsWith("@");
+      if (!state.contextual) {
+        if (scriptTypes.has(word)) return "typeName";
+        return scriptKeywords.has(word) ? "keyword" : null;
+      }
       return symbolStyle(stream, state, escaped ? word.slice(1) : word, escaped);
     }
     const char = stream.next();
-    symbolPunctuation(stream, state, char || undefined);
+    if (state.contextual) symbolPunctuation(stream, state, char || undefined);
     if (char === "#") return stream.match(identifier) ? "annotation" : null;
     return char && /[=+*/%!&|^~<>?.:-]/.test(char) ? "operator" : null;
   }
@@ -117,15 +122,20 @@ function token(stream: StringStream, state: State): string | null {
   return code(stream, state);
 }
 
-export const yogScriptLanguage = StreamLanguage.define<State>({
-  name: "Yog Script",
-  startState: () => ({ ...startSymbols(), stack: [] }),
-  copyState: (state) => ({
-    ...state,
-    enumBody: state.enumBody && { ...state.enumBody },
-    stack: state.stack.map((frame) => ({ ...frame })),
-  }),
-  tokenTable: enumTags,
-  languageData: { commentTokens: { line: "//", block: { open: "/*", close: "*/" } } },
-  token,
-});
+function language(contextual: boolean) {
+  return StreamLanguage.define<State>({
+    name: "Yog Script",
+    startState: () => ({ ...startSymbols(), stack: [], contextual }),
+    copyState: (state) => ({
+      ...state,
+      enumBody: state.enumBody && { ...state.enumBody },
+      stack: state.stack.map((frame) => ({ ...frame })),
+    }),
+    tokenTable: enumTags,
+    languageData: { commentTokens: { line: "//", block: { open: "/*", close: "*/" } } },
+    token,
+  });
+}
+
+export const yogScriptLanguage = language(true);
+export const yogScriptLexicalLanguage = language(false);

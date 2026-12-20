@@ -5,6 +5,7 @@
 ### Added
 
 - Yog Script syntax highlighting for `.ys` files, with classes, distinct enum types and variants, nested types, methods, properties and macros colored by the active editor theme.
+- With a current Yog CLI, semantic highlighting uses the analyzer’s resolved symbols across project files, including enum variants, in unsaved edits.
 
 ## [2.6.0]
 

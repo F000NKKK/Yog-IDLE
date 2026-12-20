@@ -1,0 +1,31 @@
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, it } from "vitest";
+import { serveMethod } from "../../data/yogIds.generated";
+import { cli } from "../../toolchain/cli";
+import { scriptEditorText, semanticRanges, type SemanticToken } from "./semanticSymbols";
+
+it("paints compiler-resolved unsaved .ys against a sibling source over the real service", async () => {
+  const root = await mkdtemp(join(tmpdir(), "yog-highlight-"));
+  try {
+    const src = join(root, "src");
+    const path = join(src, "Usage.ys");
+    await mkdir(src);
+    await writeFile(join(root, "yog.toml"), '[mod]\nid = "semantics-test"\nname = "Semantics test"\nversion = "0.1.0"\n');
+    await writeFile(join(src, "Modes.ys"), "enum Mode { Idle, Charging(i32 Rate) }\nclass Battery { public i32 Charging = 0; }\n");
+    await writeFile(path, "i32 Previous() => 0;");
+    const text = scriptEditorText(
+      "// 🧪 тест\r\nMode Current() => Mode.Charging(2);\r\ni32 Power(Battery battery) => battery.Charging;"
+    );
+    const result = await cli<{ problems: unknown[]; semantic_tokens: SemanticToken[] }>(serveMethod.SOURCE_CHECK, { path, text });
+    expect(result.problems).toEqual([]);
+    const names = semanticRanges(text, result.semantic_tokens).map(({ from, to, kind }) => [text.slice(from, to), kind]);
+    expect(names).toContainEqual(["Charging", "enum_variant"]);
+    expect(names).toContainEqual(["Charging", "property"]);
+    expect(names.filter(([name, kind]) => name === "Mode" && kind === "enum")).toHaveLength(2);
+    expect(names.some(([name]) => name === "Previous")).toBe(false);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

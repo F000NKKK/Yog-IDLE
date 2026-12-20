@@ -3,9 +3,10 @@
 // the editor's squiggles kept to the text as it is now, not as last saved.
 
 import { useEffect, useRef, useState } from "react";
-import { setDiagnostics } from "substrate-platform-ui";
+import { extensionOf, setDiagnostics } from "substrate-platform-ui";
 import { cli, problemDiagnostics, serviceTool, type ServiceProblem } from "../toolchain/cli";
-import { serveMethod } from "../data/yogIds.generated";
+import { formats, serveMethod } from "../data/yogIds.generated";
+import { clearSemanticSymbols, scriptEditorText, setSemanticSymbols, type SemanticToken } from "../editors/script/semanticSymbols";
 import { isDataFile } from "../project/files";
 import { EVENT, listenAll, listenTo } from "../app/events";
 import type { FileTab } from "../openFiles/openFilesValue";
@@ -47,7 +48,9 @@ export function useLiveChecks(tabs: readonly FileTab[]): void {
   useEffect(() => {
     const open = new Set<string>();
     for (const { path, content, textLoaded, contentVersion } of tabs) {
-      if (!textLoaded || !isDataFile(path)) continue;
+      const script = extensionOf(path) === formats.script.ext;
+      if (!textLoaded || (!script && !isDataFile(path))) continue;
+      const text = script ? scriptEditorText(content) : content;
       open.add(path);
       const key = `${builds}:${contentVersion}:${content}`;
       const last = sent.current.get(path);
@@ -58,8 +61,12 @@ export function useLiveChecks(tabs: readonly FileTab[]): void {
       window.clearTimeout(timers.current.get(path));
       const run = () => {
         timers.current.delete(path);
-        cli<{ problems: ServiceProblem[] }>(serveMethod.SOURCE_CHECK, { path, text: content }).then(
-          ({ problems }) => sent.current.get(path) === key && show(path, problems),
+        cli<{ problems: ServiceProblem[]; semantic_tokens?: SemanticToken[] }>(serveMethod.SOURCE_CHECK, { path, text }).then(
+          ({ problems, semantic_tokens }) => {
+            if (sent.current.get(path) !== key) return;
+            show(path, problems);
+            if (script && Array.isArray(semantic_tokens)) setSemanticSymbols(path, text, semantic_tokens);
+          },
           () => undefined,
         );
       };
@@ -71,6 +78,7 @@ export function useLiveChecks(tabs: readonly FileTab[]): void {
       window.clearTimeout(timers.current.get(path));
       timers.current.delete(path);
       show(path, []);
+      clearSemanticSymbols(path);
     }
   }, [tabs, builds]);
 }
