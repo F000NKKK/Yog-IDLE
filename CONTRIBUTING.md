@@ -26,10 +26,12 @@ code, so we can agree on the approach first.
 3. Check that everything builds and the tests pass:
 
    ```bash
-   npm install
-   npm test                 # frontend tests
-   (cd src-tauri && cargo test)
-   npm run tauri dev        # run the app
+   npm ci
+   npm run build
+   npm test
+   cargo fmt --manifest-path src-tauri/Cargo.toml --all --check
+   cargo test --manifest-path src-tauri/Cargo.toml --locked
+   npm run tauri dev
    ```
 
 4. Open a pull request that explains what changed and why.

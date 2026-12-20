@@ -9,40 +9,40 @@
 **The IDE for Yog Minecraft mods — design, build, run, debug and hot-reload in one place**
 
 [![Release](https://img.shields.io/github/v/release/F000NKKK/Yog-IDLE?label=download)](https://github.com/F000NKKK/Yog-IDLE/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/F000NKKK/Yog-IDLE/total)](https://github.com/F000NKKK/Yog-IDLE/releases)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 [![Commercial license](https://img.shields.io/badge/commercial-available-blueviolet.svg)](COMMERCIAL-LICENSE.md)
 ![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-informational)
 
-**English** · [Русский](README.ru.md)
+**English** · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
-[Download](#-download) · [Tour](#-a-tour) · [Getting started](#-getting-started) · [Building from source](#-building-from-source) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+[Download](#-download) · [Tour](#-a-tour) · [Quick start](#quick-start) · [Documentation](docs/README.md) · [Building from source](#-building-from-source) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
 ---
 
-Yog IDLE is a desktop IDE for mods made with the
-[Yog mod loader](https://github.com/F000NKKK/Yog-Mod-Loader). It looks and
-works like Visual Studio — Project Explorer, tabs, Properties, Toolbox, Output,
-Terminal — and adds a visual editor for every kind of file a Yog mod has:
-screens, blocks, items, recipes, guide books, models and animations, sounds,
-particles, videos, terrain, translations and data tables.
-What you see in an editor is drawn by the same code the game runs.
+Yog IDLE is a desktop IDE for [Yog Minecraft mods](https://github.com/F000NKKK/Yog-Mod-Loader).
+Open a project, edit its screens and assets, then build, run and debug it from
+the same window. Project Explorer, Properties, Toolbox, Output and Terminal
+are built around the mod you're working on.
+
+Version 2.6.0 adds live switching between English, Russian and Simplified
+Chinese. See the [release notes](docs/releases/2.6.0.md) for what changed.
 
 <p align="center"><img src="docs/images/screen-designer.png" alt="The screen designer with Yog-Modlist's mod list" width="900"></p>
 
 ## 📦 Download
 
-Install it with [Yog Installer](https://github.com/F000NKKK/Yog-Installer/releases/latest)
-— like Visual Studio Installer, it installs IDLE together with everything a
-mod needs (the Yog CLI, Rust and the build targets for every platform, Zig,
-the JDKs for Minecraft, the loader SDK), keeps them up to date, and updates
-IDLE itself. Everything goes into your user folder (`~/.yog`), without
-administrator rights.
+Start with [Yog Installer](https://github.com/F000NKKK/Yog-Installer/releases/latest)
+to set up IDLE and the mod development tools: Yog CLI, Rust, the required JDKs
+and the loader SDK. The Yog toolchain normally lives in `~/.yog`.
 
-IDLE's own packages are on the [Releases](https://github.com/F000NKKK/Yog-IDLE/releases/latest)
-page too (Windows .exe/.msi, Linux .deb/.rpm/AppImage, macOS universal
-.dmg); then **Tools › Yog Installer...** sets up the rest.
+You can also get the desktop packages from [Yog IDLE releases](https://github.com/F000NKKK/Yog-IDLE/releases/latest)
+when the builds are available. Choose the package for your operating system:
+Windows (.exe or .msi), Linux (.deb, .rpm or AppImage), or macOS (.dmg).
+If you installed IDLE directly, use **Tools → Check Components…** to see
+what's missing and **Tools → Yog Installer…** to set it up.
 
 ## 🧭 A tour
 
@@ -54,6 +54,8 @@ and the markup changes, edit the markup and the canvas redraws. Everything is
 drawn with Minecraft's own font and textures from your game, including
 styles, themes, lists and your own components. The preview mode lets you
 click buttons, scroll lists and type into text boxes as in the game.
+
+<p align="center"><img src="docs/images/screen-preview.png" alt="The Yog-Modlist screen in interactive preview mode" width="900"></p>
 
 ### Blocks and items
 
@@ -94,6 +96,8 @@ the property grid, and switch the language to read every translation.
 editors: pose the bones, key the timeline, and see the entity as the game
 draws it (yog-body).
 
+<p align="center"><img src="docs/images/model-editor.png" alt="Editing the Altiora model from HexMod-Yog" width="900"></p>
+
 ### Sounds, particles and video
 
 - **Sounds**: a small DAW for `.ysound` — variants, waveforms, a mixer and
@@ -103,10 +107,16 @@ draws it (yog-body).
   player — for screens, the world, cutscenes and entities.
 - **Textures**: pictures in any format, edited and written as the game takes them.
 
+<p align="center"><img src="docs/images/sound-editor.png" alt="HexMod-Yog sound editor with the waveform for a casting sound" width="900"></p>
+
+<p align="center"><img src="docs/images/particle-editor.png" alt="The HexMod-Yog particle preview" width="900"></p>
+
 ### Terrain
 
 Declarative terrain (yog-worldgen) — noise, layers, caves and ores — is
 previewed as the game generates it, while its table is edited.
+
+<p align="center"><img src="docs/images/terrain-preview.png" alt="Terrain preview of the upstream hills example: top-down map and cross-section" width="900"></p>
 
 ### Texts, translations and data tables
 
@@ -123,44 +133,50 @@ code editor; a mod gets typed access to their rows.
 
 ### Build, run and debug
 
-- **Build** packages the mod for all five platforms at once.
+- **Build** packages the mod for the configured targets.
 - **Run** starts Minecraft with your mod on Fabric, NeoForge or Forge, in
   Release or Debug.
 - **Hot reload** rebuilds the mod and swaps it (and, if asked, its
   resources) into the running game over the game's control channel.
 - The **debugger** stops at breakpoints in the mod's Rust code while the game
   runs: step, call stack, locals, watch expressions and values on hover.
-- Every format is read, written and checked through the Yog CLI
-  (`yog serve`), so IDLE shows the same problems `yog check` reports.
+- Yog-aware editors use the Yog CLI (`yog serve`) for format validation
+  and generated code.
 
-<p align="center"><img src="docs/images/debugger.png" alt="The debugger stopped at a breakpoint" width="900"></p>
+[Archived debugger screenshot (earlier interface)](docs/images/debugger.png).
 
 ### And the rest of an IDE
 
 Code editors with Markdown preview, Git (changes, branches, diffs, push and
 pull), code search by file and symbol, find and replace in files, integrated
-terminals, an English and a Russian interface, and settings for everything.
-What's installed is Yog Installer's; a machine's own overrides — a loader
-checkout, its JDKs, its graphics card — go in `~/.yog/local.toml`.
+terminals and project settings. Yog Installer manages the installed toolchain.
+Use `~/.yog/local.toml` for machine-specific overrides such as a local loader
+checkout.
 
-## 🚀 Getting started
+<p align="center"><img src="docs/images/code-search.png" alt="Code Search with the Files filter selected" width="900"></p>
 
-1. Install IDLE with Yog Installer (workload *Mod development*).
-2. **File › Open Folder** on a mod — a folder with a yog.toml.
-   [Yog-Modlist](https://github.com/F000NKKK/Yog-Modlist) is a small one to
-   start with; [Yog-VLSI](https://github.com/F000NKKK/Yog-VLSI) uses every
-   editor.
-3. Pick a loader and a Minecraft version in the toolbar and press ▶.
+<p align="center"><img src="docs/images/appearance-settings.png" alt="Appearance settings" width="900"></p>
 
-The formats are described in [docs](docs): [screens](docs/yui.md),
-[view models](docs/mvvm.md), [resources](docs/yres.md),
-[blocks and items](docs/blocks-items.md), [books](docs/books.md).
+## Quick start
+
+1. Install IDLE and the mod development tools with **Yog Installer**.
+2. Open **File → Open Folder → Browse…** and select a mod folder containing
+   `yog.toml`. [Yog-Modlist](https://github.com/F000NKKK/Yog-Modlist) is a small
+   example. Open a `.yui` file to try the Screen Designer.
+3. Pick one of the installed loader and Minecraft targets in the toolbar,
+   then press the run button. If the toolbar has no targets, install a loader
+   SDK using **Tools → Yog Installer…**.
+
+Read the [documentation](docs/README.md) for format guides, examples and the
+difference between the editor language and a mod's translations.
 
 ## Interface language
 
 Choose **Tools → Options → International Settings → Language** to switch between English,
 Russian and Simplified Chinese, or follow the system language. Changes apply immediately,
 including to shared Substrate panels. Project content and external tool output are not translated.
+
+<p align="center"><img src="docs/images/language-settings.png" alt="Interface language settings" width="900"></p>
 
 ## 🛠 Building from source
 
@@ -172,7 +188,8 @@ Run the following from the directory that should contain `yog/`, `Substrate-Plat
 and `Substrate-Data/`:
 
 ```bash
-git clone --branch v0.4.1 https://github.com/F000NKKK/Substrate-Platform.git
+git clone https://github.com/F000NKKK/Substrate-Platform.git
+git -C Substrate-Platform checkout --detach 7de587644211d817af7736aabc7efa9c5c4e33ca
 git clone https://github.com/F000NKKK/Substrate-Data.git
 git -C Substrate-Data checkout --detach 908920c087c15b0ac1ed5efc9d89cdfb296bffb8
 mkdir -p yog

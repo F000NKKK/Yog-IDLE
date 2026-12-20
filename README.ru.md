@@ -9,13 +9,14 @@
 **IDE для модов Yog: дизайн, сборка, запуск, отладка и горячая перезагрузка в одном месте**
 
 [![Release](https://img.shields.io/github/v/release/F000NKKK/Yog-IDLE?label=скачать)](https://github.com/F000NKKK/Yog-IDLE/releases/latest)
+[![Скачивания](https://img.shields.io/github/downloads/F000NKKK/Yog-IDLE/total)](https://github.com/F000NKKK/Yog-IDLE/releases)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 [![Commercial license](https://img.shields.io/badge/commercial-available-blueviolet.svg)](COMMERCIAL-LICENSE.md)
 ![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-informational)
 
-[English](README.md) · **Русский**
+[English](README.md) · **Русский** · [简体中文](README.zh-CN.md)
 
-[Скачать](#-скачать) · [Обзор](#-обзор) · [Начало работы](#-начало-работы) · [Сборка из исходников](#-сборка-из-исходников) · [История изменений](CHANGELOG.md) · [Участие](CONTRIBUTING.md)
+[Скачать](#-скачать) · [Обзор](#-обзор) · [Начало работы](#-начало-работы) · [Сборка из исходников](#-сборка-из-исходников) · [История изменений](docs/ru/CHANGELOG.md) · [Документация](docs/ru/README.md) · [Участие](docs/ru/CONTRIBUTING.md)
 
 </div>
 
@@ -30,17 +31,15 @@ Yog IDLE — десктопная IDE для модов на
 
 <p align="center"><img src="docs/images/screen-designer-ru.png" alt="Дизайнер экранов со списком модов Yog-Modlist" width="900"></p>
 
+Версия 2.6.0 добавила переключение между английским, русским и упрощённым китайским без перезапуска. [Заметки к релизу](docs/ru/releases/2.6.0.md).
+
 ## 📦 Скачать
 
-Ставьте через [Yog Installer](https://github.com/F000NKKK/Yog-Installer/releases/latest)
-— как Visual Studio Installer, он устанавливает IDLE вместе со всем, что
-нужно моду (Yog CLI, Rust и цели сборки для всех платформ, Zig, JDK для
-Minecraft, SDK загрузчика), обновляет это и саму IDLE. Всё ставится в папку
-пользователя (`~/.yog`), без прав администратора.
+Для установки IDLE и инструментов разработки используйте [Yog Installer](https://github.com/F000NKKK/Yog-Installer/releases/latest).
+Он настраивает Yog CLI, Rust, нужные JDK и SDK загрузчика. Инструменты Yog обычно лежат в `~/.yog`.
 
-Пакеты самой IDLE тоже есть на странице [Releases](https://github.com/F000NKKK/Yog-IDLE/releases/latest)
-(Windows .exe/.msi, Linux .deb/.rpm/AppImage, macOS универсальный .dmg);
-остальное поставит **Сервис › Yog Installer...**.
+Отдельные установщики для Windows, Linux и macOS доступны в [релизах Yog IDLE](https://github.com/F000NKKK/Yog-IDLE/releases/latest)
+после завершения сборки. Если установили IDLE отдельно, откройте **Сервис → Проверить компоненты…**, чтобы увидеть недостающие инструменты, и **Сервис → Yog Installer…**, чтобы их установить.
 
 ## 🧭 Обзор
 
@@ -52,6 +51,8 @@ Minecraft, SDK загрузчика), обновляет это и саму IDLE
 текстурами Minecraft из вашей игры, включая стили, темы, списки и собственные
 компоненты. В режиме предпросмотра можно нажимать кнопки, прокручивать списки
 и печатать в поля ввода, как в игре.
+
+<p align="center"><img src="docs/images/screen-preview-ru.png" alt="Экран Yog-Modlist в интерактивном предпросмотре" width="900"></p>
 
 ### Блоки и предметы
 
@@ -92,6 +93,8 @@ Minecraft, SDK загрузчика), обновляет это и саму IDLE
 редакторах: позы костей, ключи на таймлайне и сущность такой, какой её рисует
 игра (yog-body).
 
+<p align="center"><img src="docs/images/model-editor-ru.png" alt="Редактор модели Altiora из HexMod-Yog" width="900"></p>
+
 ### Звуки, частицы и видео
 
 - **Звуки**: небольшой DAW для `.ysound` — варианты, волновые формы, микшер и
@@ -103,10 +106,16 @@ Minecraft, SDK загрузчика), обновляет это и саму IDLE
 - **Текстуры**: картинки любых форматов, редактируются и сохраняются так, как
   их берёт игра.
 
+<p align="center"><img src="docs/images/sound-editor-ru.png" alt="Редактор звука HexMod-Yog с осциллограммой эффекта" width="900"></p>
+
+<p align="center"><img src="docs/images/particle-editor-ru.png" alt="Предпросмотр частицы из HexMod-Yog" width="900"></p>
+
 ### Рельеф
 
 Декларативный рельеф (yog-worldgen) — шум, слои, пещеры и руды — показывается
 так, как его сгенерирует игра, прямо во время правки таблицы.
+
+<p align="center"><img src="docs/images/terrain-preview-ru.png" alt="Рельеф из примера hills в Yog-Mod-Loader: вид сверху и разрез" width="900"></p>
 
 ### Тексты, переводы и таблицы данных
 
@@ -124,7 +133,7 @@ Minecraft, SDK загрузчика), обновляет это и саму IDLE
 
 ### Сборка, запуск и отладка
 
-- **Сборка** упаковывает мод сразу под все пять платформ.
+- **Сборка** упаковывает мод для настроенных целей сборки.
 - **Запуск** стартует Minecraft с модом на Fabric, NeoForge или Forge, в
   Release или Debug.
 - **Горячая перезагрузка** пересобирает мод и подменяет его (и, если нужно,
@@ -135,34 +144,40 @@ Minecraft, SDK загрузчика), обновляет это и саму IDLE
 - Все форматы читаются, пишутся и проверяются через Yog CLI (`yog serve`),
   поэтому IDLE показывает те же проблемы, что и `yog check`.
 
-<p align="center"><img src="docs/images/debugger.png" alt="Отладчик остановлен на точке останова" width="900"></p>
+[Архивный снимок отладчика: интерфейс более ранней версии](docs/images/debugger.png).
 
 ### И всё остальное, что нужно IDE
 
 Редакторы кода с предпросмотром Markdown, Git (изменения, ветки, диффы, push и
 pull), поиск по файлам и символам, поиск и замена в файлах, встроенные
-терминалы, английский и русский интерфейс и настройки для всего. Установкой
+терминалы и настройки проекта. Установкой
 занимается Yog Installer, а переопределения конкретной машины — своя копия
 загрузчика, свои JDK, видеокарта — лежат в `~/.yog/local.toml`.
+
+<p align="center"><img src="docs/images/code-search-ru.png" alt="Поиск кода с фильтром «Файлы»" width="900"></p>
+
+<p align="center"><img src="docs/images/appearance-settings-ru.png" alt="Настройки внешнего вида" width="900"></p>
 
 ## 🚀 Начало работы
 
 1. Установите IDLE через Yog Installer (рабочая нагрузка «Разработка модов»).
-2. **Файл › Открыть папку** с модом — папку, где лежит yog.toml.
+2. Откройте **Файл → Открыть папку → Обзор…** и выберите каталог с `yog.toml`.
    [Yog-Modlist](https://github.com/F000NKKK/Yog-Modlist) — небольшой мод для
    начала, [Yog-VLSI](https://github.com/F000NKKK/Yog-VLSI) использует все
    редакторы.
-3. Выберите загрузчик и версию Minecraft на панели инструментов и нажмите ▶.
+3. Выберите загрузчик и версию Minecraft на панели инструментов и нажмите ▶. Если список пуст, установите SDK через **Сервис → Yog Installer…**.
 
-Форматы описаны в [docs](docs): [экраны](docs/yui.md),
-[модели представления](docs/mvvm.md), [ресурсы](docs/yres.md),
-[блоки и предметы](docs/blocks-items.md), [книги](docs/books.md).
+Форматы описаны в [документации](docs/ru/README.md): [экраны](docs/ru/yui.md),
+[модели представления](docs/ru/mvvm.md), [ресурсы](docs/ru/yres.md),
+[блоки и предметы](docs/ru/blocks-items.md), [книги](docs/ru/books.md).
 
 ## Язык интерфейса
 
 В меню **Сервис → Параметры → Международные параметры → Язык** доступны английский,
 русский, упрощённый китайский и язык системы. Переключение применяется сразу, в том числе
 в общих панелях Substrate. Содержимое проектов и вывод сторонних инструментов не переводятся.
+
+<p align="center"><img src="docs/images/language-settings-ru.png" alt="Выбор языка интерфейса" width="900"></p>
 
 ## 🛠 Сборка из исходников
 
@@ -192,7 +207,7 @@ npm run tauri build    # сборка установщиков
 ## 🤝 Участие
 
 Сообщения об ошибках, идеи и pull request'ы приветствуются — см.
-[CONTRIBUTING.md](CONTRIBUTING.md). Об уязвимостях сообщайте приватно, как
+[CONTRIBUTING.md](docs/ru/CONTRIBUTING.md). Об уязвимостях сообщайте приватно, как
 описано в [SECURITY.md](SECURITY.md).
 
 ## 📄 Лицензия
