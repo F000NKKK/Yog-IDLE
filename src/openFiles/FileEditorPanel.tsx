@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type ComponentType } from "react";
+import { useEffect, useRef, type ComponentType } from "react";
 import {
   type CodeEditorProps,
   EDITOR_KIND,
@@ -7,24 +7,20 @@ import {
   editorProviderIcon,
   extensionOf,
   getEditorView,
-  languageSymbolTheme,
-  lspExtension,
-  lspSession,
-  tauriLspHost,
+  type TextEditorProps,
   MultiViewEditor,
   revealLine,
   useEditorProviders,
   useKeybinding,
   useShell,
-  useTheme,
 } from "substrate-platform-ui";
 import { useBreakpoints } from "../debugger/BreakpointsContext";
 import { useDebugSessionContext } from "../debugger/DebugSessionContext";
 import { addWatchItem, dataTipProvider } from "../debugger/DataTip";
 import { useWatches } from "../debugger/WatchesContext";
 import { selectDocument } from "../app/ideSelection";
-import { useProject } from "../project/ProjectContext";
-import { isGeneratedCode, isWithin, samePath } from "../project/paths";
+import { isGeneratedCode, samePath } from "../project/paths";
+import { useWorkspaceIntelligence } from "./workspaceIntelligence";
 import { GeneratedFileBar } from "./GeneratedFileBar";
 import { type FileTab, useOpenFiles } from "./openFilesValue";
 import { PREVIEW_SIDE_ICON, PREVIEW_SIDE_KEYS, tabViews, TOGGLE_PREVIEW_KEYS } from "./tabs/tabViews";
@@ -33,7 +29,6 @@ import { PREVIEW_SIDE_ICON, PREVIEW_SIDE_KEYS, tabViews, TOGGLE_PREVIEW_KEYS } f
 const DEBUGGABLE_EXTENSION = "rs";
 /** The tool window a new watch shows in. */
 const DEBUG_WINDOW = "debug";
-const rustHost = tauriLspHost();
 
 /** One open file's center-dock panel: its editor (in the view chosen for it), under a notice when it's generated code. */
 export function FileEditorPanel({ tabId }: { tabId: string }) {
@@ -42,12 +37,17 @@ export function FileEditorPanel({ tabId }: { tabId: string }) {
   // Re-renders when editors are registered; the views themselves come from `tabViews`.
   useEditorProviders(tab?.path ?? "");
   const views = tab ? tabViews(tab, rememberedViews()) : null;
+  const extensions = useWorkspaceIntelligence(tab?.path);
   useViewKeys(tab, views, chooseView);
   useRevealLine(tab, views);
   if (!tab || !views) return null;
   const debuggable = extensionOf(tab.name) === DEBUGGABLE_EXTENSION;
-  const renderView = (provider: EditorProvider, props: EditorProps) =>
-    provider.kind === EDITOR_KIND.text && debuggable ? <DebuggableCode provider={provider} props={props} path={tab.path} /> : <provider.component {...props} />;
+  const renderView = (provider: EditorProvider, props: EditorProps) => {
+    if (provider.kind !== EDITOR_KIND.text) return <provider.component {...props} />;
+    if (debuggable) return <DebuggableCode provider={provider} props={{ ...props, extensions }} path={tab.path} />;
+    const TextComponent = provider.component as ComponentType<TextEditorProps>;
+    return <TextComponent {...props} extensions={extensions} />;
+  };
   // Generated code (`obj/generated/**.g.rs`) is shown read-only
   // under a notice naming its source, like Visual Studio's auto-generated files.
   const generated = isGeneratedCode(tab.path);
@@ -141,26 +141,15 @@ function useRevealLine(tab: FileTab | undefined, views: Views | null) {
 }
 
 /** A Rust file's text view, wired to the debugger: breakpoints, the execution line, DataTips and Add Watch while paused. */
-function DebuggableCode({ provider, props, path }: { provider: EditorProvider; props: EditorProps; path: string }) {
+function DebuggableCode({ provider, props, path }: { provider: EditorProvider; props: TextEditorProps; path: string }) {
   const { forFile, toggle } = useBreakpoints();
   const { executionLocation, debugging } = useDebugSessionContext();
   const watches = useWatches();
   const { showToolWindow } = useShell();
   const CodeComponent = provider.component as ComponentType<CodeEditorProps>;
-  const { project, rustIntelligence } = useProject();
-  const root = project?.root ?? null;
-  const supported = provider.id === "substrate.rust";
-  const { editorColors } = useTheme();
-  const intelligence = useMemo(() => supported && rustIntelligence && root && isWithin(path, root)
-    ? lspExtension(lspSession(rustHost, root, "rust"), path, { shiftClick: true })
-    : undefined, [supported, rustIntelligence, root, path]);
-  const extensions = useMemo(() => intelligence
-    ? [intelligence, languageSymbolTheme(editorColors)]
-    : undefined, [intelligence, editorColors]);
   return (
     <CodeComponent
       {...props}
-      extensions={extensions}
       breakpoints={forFile(path)}
       onToggleBreakpoint={(line) => toggle(path, line)}
       executionLine={executionLocation && samePath(executionLocation.file, path) ? executionLocation.line : null}

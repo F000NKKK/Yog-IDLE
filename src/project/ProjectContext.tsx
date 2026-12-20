@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { yog } from "../host.generated";
-import { invokeCommand, stopLspSessions } from "substrate-platform-ui";
+import { invokeCommand, reportError, stopLspSessions, tauriLspHost, type LanguageInfo } from "substrate-platform-ui";
 
 export interface ProjectInfo {
   name: string;
@@ -19,8 +19,9 @@ export interface RecentEntry {
 
 interface ProjectContextValue {
   project: ProjectInfo | null;
-  rustIntelligence: boolean;
-  toggleRustIntelligence: () => void;
+  languageServersEnabled: boolean;
+  toggleLanguageServers: () => void;
+  languages: readonly LanguageInfo[];
   error: string | null;
   /** Opens a folder as the current project — used by the File menu's Open Folder/Open Project/recent entries and the startup reopen. Yog-IDLE has no "solution" grouping concept, just a single project identified by `yog.toml`. `kind` picks which recent list it goes to. */
   openPath: (path: string, kind: OpenKind) => Promise<void>;
@@ -70,6 +71,9 @@ function loadLast(): { root: string; kind: OpenKind } | null {
 }
 
 const ProjectContext = createContext<ProjectContextValue | null>(null);
+/** One host for all workspace language servers, shared by every file tab. */
+export const workspaceLspHost = tauriLspHost();
+const NO_LANGUAGES: readonly LanguageInfo[] = [];
 
 /**
  * The single source of truth for "what project is currently open" — Project
@@ -80,17 +84,30 @@ const ProjectContext = createContext<ProjectContextValue | null>(null);
  */
 export function ProjectProvider({ children }: { children: ReactNode }) {
   const [project, setProject] = useState<ProjectInfo | null>(null);
-  const [trustedRustRoot, setTrustedRustRoot] = useState<string | null>(null);
+  const [trustedLanguageRoot, setTrustedLanguageRoot] = useState<string | null>(null);
+  const [catalog, setCatalog] = useState<{ root: string; languages: LanguageInfo[] } | null>(null);
   const root = project?.root ?? null;
-  const rustIntelligence = root !== null && trustedRustRoot === root;
+  const languageServersEnabled = root !== null && trustedLanguageRoot === root;
   useEffect(() => {
-    if (!root || !rustIntelligence) return;
-    return () => { void stopLspSessions(root); };
-  }, [root, rustIntelligence]);
+    if (!root || !languageServersEnabled) return;
+    let active = true;
+    void workspaceLspHost.languages().then((languages) => {
+      if (active) setCatalog({ root, languages });
+    }).catch((failure) => {
+      if (active) reportError(String(failure));
+    });
+    return () => {
+      active = false;
+      void stopLspSessions(root);
+    };
+  }, [root, languageServersEnabled]);
 
-  function toggleRustIntelligence() {
-    if (root) setTrustedRustRoot((trusted) => trusted === root ? null : root);
+  function toggleLanguageServers() {
+    if (!root) return;
+    setCatalog(null);
+    setTrustedLanguageRoot((trusted) => trusted === root ? null : root);
   }
+  const languages = languageServersEnabled && catalog?.root === root ? catalog.languages : NO_LANGUAGES;
   const [error, setError] = useState<string | null>(null);
   const [recent, setRecent] = useState<Record<OpenKind, RecentEntry[]>>(() => ({
     project: loadRecent("project"),
@@ -108,7 +125,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
   async function openPath(path: string, kind: OpenKind) {
     try {
       const opened = await invokeCommand<ProjectInfo>(yog.project.projectOpen, { path });
-      if (opened.root !== root) setTrustedRustRoot(null);
+      if (opened.root !== root) setTrustedLanguageRoot(null);
       setProject(opened);
       setError(null);
       const entry: RecentEntry = { root: opened.root, name: kind === "project" ? opened.name : baseName(opened.root) };
@@ -122,7 +139,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
   }
 
   function closeProject() {
-    setTrustedRustRoot(null);
+    setTrustedLanguageRoot(null);
     setProject(null);
     setError(null);
     localStorage.removeItem(LAST_KEY);
@@ -135,7 +152,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <ProjectContext.Provider value={{ project, rustIntelligence, toggleRustIntelligence, error, openPath, recent, clearRecent: (kind) => updateRecent(kind, () => []), closeProject }}>
+    <ProjectContext.Provider value={{ project, languageServersEnabled, toggleLanguageServers, languages, error, openPath, recent, clearRecent: (kind) => updateRecent(kind, () => []), closeProject }}>
       {children}
     </ProjectContext.Provider>
   );

@@ -2,4 +2,5 @@
 
 pub(crate) mod app_commands;
 pub mod events;
+pub(crate) mod language_servers;
 pub(crate) mod webview_audio;

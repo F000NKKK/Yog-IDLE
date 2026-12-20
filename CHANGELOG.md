@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added completion and schema-backed hover for YAML through the installed `yaml-language-server`. The workspace's language-server switch now uses the same host registry for Rust and YAML; it is off until explicitly enabled.
+
 - Shared language intelligence handles completion and documentation in Yog Script, Rust, JSON and XML. Rust completion also applies accompanying imports; JSON uses available schemas, and Yog UI markup adds its vocabulary in both source views. Plain XML offers closing tags and standard attributes.
 
 - Yog Script declaration hovers now show Markdown from parsed `///` comments, including separate documentation for each overload declaration. Locally resolved references also show their declaration's docs when available.

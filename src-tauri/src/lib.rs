@@ -51,7 +51,7 @@ pub fn run() -> tauri::Result<()> {
         .plugin(tauri_plugin_substrate::init_with(
             tauri_plugin_substrate::Options {
                 search: project::manifest::SEARCH_LAYOUT.clone(),
-                languages: rust_language_server(),
+                languages: app::language_servers::definitions(),
                 // Search and replace see Yog formats' files as the editor does.
                 text_views: toolchain::cli::text_views(),
                 state: Some(tauri_plugin_substrate::StateOptions {
@@ -89,24 +89,4 @@ pub fn run() -> tauri::Result<()> {
         }
     });
     Ok(())
-}
-
-/// Use the user's installed rust-analyzer. The workspace must opt in in the UI;
-/// background analysis does not run build scripts, proc macros, or Cargo check.
-fn rust_language_server() -> substrate_lsp_domain::Languages {
-    use serde_json::json;
-    use substrate_lsp_domain::{Language, Languages, ServerDefinition};
-
-    let mut server = ServerDefinition::new("rust-analyzer");
-    server.initialization_options = Some(json!({
-        "checkOnSave": false,
-        "cargo": { "buildScripts": { "enable": false } },
-        "procMacro": { "enable": false }
-    }));
-    Languages::new(vec![Language {
-        id: "rust".into(),
-        extensions: vec!["rs".into()],
-        file_names: Vec::new(),
-        server: Some(server),
-    }])
 }

@@ -20,7 +20,8 @@ Press **Ctrl+Space** to open suggestions, **Tab** to accept, or hover over a
 symbol or field to see its documentation. With no popup, Tab indents the code.
 Use **F12** or **Shift-click** when the analyzer supplies a definition.
 
-- **Rust (.rs):** install `rust-analyzer` (for example with `rustup component add rust-analyzer rust-src`), open a trusted workspace, then choose **Tools → Enable Rust analysis for this workspace**. Rustdoc comments appear on hover and in completion details when the server provides them.
+- **Rust (.rs):** install `rust-analyzer` (for example with `rustup component add rust-analyzer rust-src`), open a trusted workspace, then choose **Tools → Enable language servers for this trusted workspace**. Rustdoc comments appear on hover and in completion details when the server provides them.
+- **YAML (.yaml, .yml):** put [`yaml-language-server`](https://github.com/redhat-developer/yaml-language-server) on PATH (for example `npm install -g yaml-language-server`) and use the same Tools switch. A file can reference a schema with `# yaml-language-server: $schema=./schema.json`. Suggestions and hover use the server’s schema; only enable external servers in projects you trust.
 - **Yog Script (.ys):** the matching Yog CLI supplies symbols, documentation from `///` comments, completions and navigation.
 - **JSON:** suggestions use the current document and any schema available to the editor. Known JSON Schema dialects work offline; unknown `$schema` URLs are not fetched. Schema fields can provide documentation and examples.
 - **XML:** plain XML offers closing tags and standard attributes. The Screen Source Editor and the source pane in the split view also use the Yog UI vocabulary for element, attribute and value suggestions, with descriptions in the IDE language.
