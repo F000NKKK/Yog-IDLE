@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Yog Script declaration hovers now show Markdown from parsed `///` comments, including separate documentation for each overload declaration. Locally resolved references also show their declaration's docs when available.
+
 - In Yog Script, use F12 or Shift-click on a resolved local binding to find its declaration in the same file. This needs a Yog CLI that supplies definition ranges; overloads and cross-file destinations are not guessed.
 
 ## [2.6.2]

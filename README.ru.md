@@ -187,7 +187,7 @@ pull), поиск по файлам и символам, поиск и заме�
 
 ```bash
 git clone https://github.com/F000NKKK/Substrate-Platform.git
-git -C Substrate-Platform checkout --detach 830c24b6558627a857ba9248eee47fe6daea27ec
+git -C Substrate-Platform checkout --detach d4dd76a63fd7ef7ecee1df5d8141c8d2a2b1c74e
 git clone https://github.com/F000NKKK/Substrate-Data.git
 git -C Substrate-Data checkout --detach 908920c087c15b0ac1ed5efc9d89cdfb296bffb8
 mkdir -p yog

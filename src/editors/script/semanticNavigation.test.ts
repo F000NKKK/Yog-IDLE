@@ -1,7 +1,7 @@
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { expect, it, vi } from "vitest";
-import { scriptNavigation, semanticMarks, showSemanticMarks } from "./semanticDecorations";
+import { scriptDocumentationAt, scriptNavigation, semanticMarks, showSemanticMarks } from "./semanticDecorations";
 
 it("jumps by F12 and Shift-click only for a current compiler-resolved token", () => {
   const source = "// 🧪\ni32 Use(i32 value) => value;";
@@ -32,5 +32,29 @@ it("jumps by F12 and Shift-click only for a current compiler-resolved token", ()
     showSemanticMarks(editor, source, [referenceToken]);
     expect(f12()).toBe(true);
     expect(editor.state.selection.main.from).toBe(reference + 11);
+  } finally { editor.destroy(); }
+});
+
+it("shows docs by declaration span and follows only compiler-resolved references", () => {
+  const source = "// 🧪\nconst i32 Limit = 2;\ni32 Use() => Limit;";
+  const declaration = source.indexOf("Limit");
+  const reference = source.lastIndexOf("Limit");
+  const bytes = (at: number) => new TextEncoder().encode(source.slice(0, at)).length;
+  const start = bytes(declaration);
+  const end = bytes(declaration + 5);
+  const editor = new EditorView({
+    state: EditorState.create({ doc: source, extensions: [semanticMarks] }),
+    parent: document.body,
+  });
+  try {
+    showSemanticMarks(editor, source, [
+      { start, end, kind: "constant", documentation: "The **limit**." },
+      { start: bytes(reference), end: bytes(reference + 5), kind: "constant", definition: { start, end } },
+    ]);
+    expect(scriptDocumentationAt(editor, declaration)?.documentation).toBe("The **limit**.");
+    expect(scriptDocumentationAt(editor, reference)).toEqual({ from: reference, to: reference + 5, documentation: "The **limit**." });
+    expect(scriptDocumentationAt(editor, reference + 5)).toBeUndefined();
+    editor.dispatch({ changes: { from: 0, insert: "// changed\n" } });
+    expect(scriptDocumentationAt(editor, declaration + 11)).toBeUndefined();
   } finally { editor.destroy(); }
 });

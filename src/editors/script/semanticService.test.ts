@@ -50,3 +50,23 @@ it("gets separate navigation targets for homonyms from unsaved Yog Script over t
     await rm(root, { force: true, recursive: true });
   }
 });
+
+
+it("gets parsed markdown documentation and byte ranges over the real Yog service", async () => {
+  const root = await mkdtemp(join(tmpdir(), "yog-docs-"));
+  try {
+    const path = join(root, "Names.ys");
+    await writeFile(path, "i32 Previous() => 0;");
+    const text = scriptEditorText("// 🧪 тест\r\n/// **One** argument.\r\ni32 Add(i32 n) => n;\r\n/// Two arguments.\r\ni32 Add(i32 n, i32 m) => n + m;");
+    const { semantic_tokens } = await cli<{
+      semantic_tokens: SemanticToken[];
+    }>(serveMethod.SOURCE_CHECK, { path, text });
+    const docs = semanticRanges(text, semantic_tokens).filter(({ documentation }) => documentation);
+    expect(docs.map(({ from, to, documentation }) => [text.slice(from, to), documentation])).toEqual([
+      ["Add", "**One** argument."],
+      ["Add", "Two arguments."],
+    ]);
+  } finally {
+    await rm(root, { force: true, recursive: true });
+  }
+});

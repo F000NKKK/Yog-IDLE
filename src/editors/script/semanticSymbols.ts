@@ -10,6 +10,7 @@ export interface SemanticToken {
   end: number;
   kind: SemanticKind;
   definition?: { start: number; end: number } | null;
+  documentation?: string | null;
 }
 
 interface Snapshot {
@@ -62,7 +63,7 @@ export function semanticRanges(text: string, tokens: readonly SemanticToken[]) {
     if (endpoints.has(bytes)) offsets.set(bytes, units);
     if (offsets.size === endpoints.size) break;
   }
-  return tokens.flatMap(({ start, end, kind, definition }) => {
+  return tokens.flatMap(({ start, end, kind, definition, documentation }) => {
     const from = offsets.get(start);
     const to = offsets.get(end);
     if (from === undefined || to === undefined || from >= to) return [];
@@ -70,6 +71,7 @@ export function semanticRanges(text: string, tokens: readonly SemanticToken[]) {
     const endOfDefinition = definition && offsets.get(definition.end);
     return [{
       from, to, kind,
+      ...(documentation ? { documentation } : {}),
       ...(typeof startOfDefinition === "number" && typeof endOfDefinition === "number" && startOfDefinition < endOfDefinition
         ? { definition: { from: startOfDefinition, to: endOfDefinition } }
         : {}),

@@ -1,6 +1,6 @@
 import { StateEffect, StateField } from "@codemirror/state";
-import { Decoration, EditorView, keymap, ViewPlugin, type DecorationSet } from "@codemirror/view";
-import { hslToCss, type EditorColorScheme } from "substrate-platform-ui";
+import { Decoration, EditorView, hoverTooltip, keymap, ViewPlugin, type DecorationSet } from "@codemirror/view";
+import { hoverDocumentation, hslToCss, type EditorColorScheme } from "substrate-platform-ui";
 import type { IdentifierColors } from "./identifierStyles";
 import { semanticRanges, type SemanticKind, type SemanticToken } from "./semanticSymbols";
 
@@ -9,9 +9,10 @@ type Navigation = readonly ResolvedRange[];
 interface Symbols {
   marks: DecorationSet;
   navigation: Navigation;
+  docs: readonly ResolvedRange[];
 }
 
-const emptySymbols: Symbols = { marks: Decoration.none, navigation: [] };
+const emptySymbols: Symbols = { marks: Decoration.none, navigation: [], docs: [] };
 const setMarks = StateEffect.define<Symbols>();
 
 export const semanticMarks = StateField.define<Symbols>({
@@ -61,6 +62,25 @@ export const scriptNavigation = [
   EditorView.theme({ "&.cm-yog-linking .cm-yog-definition:hover": { cursor: "pointer", textDecoration: "underline" } }),
 ];
 
+/** Looks up only compiler-provided facts for this revision of the document. */
+export function scriptDocumentationAt(view: EditorView, position: number) {
+  const { docs, navigation } = view.state.field(semanticMarks);
+  const own = docs.find(({ from, to }) => from <= position && position < to);
+  if (own) return own;
+  const reference = navigation.find(({ from, to }) => from <= position && position < to);
+  if (!reference?.definition) return undefined;
+  const { definition, from, to } = reference;
+  const target = docs.find((doc) => doc.from === definition.from && doc.to === definition.to);
+  return target ? { from, to, documentation: target.documentation } : undefined;
+}
+
+export const scriptHover = hoverTooltip((view, pos, side) => {
+  const hit = scriptDocumentationAt(view, side < 0 && pos > 0 ? pos - 1 : pos);
+  if (!hit?.documentation) return null;
+  const { from, to, documentation } = hit;
+  return { pos: from, end: to, above: true, create: () => ({ dom: hoverDocumentation({ kind: "markdown", value: documentation }) }) };
+});
+
 function kindClass(kind: SemanticKind): string {
   return "cm-yog-semantic-" + kind;
 }
@@ -74,6 +94,7 @@ export function showSemanticMarks(view: EditorView, text: string, tokens: readon
   view.dispatch({ effects: setMarks.of({
     marks: Decoration.set(marks, true),
     navigation: ranges.filter(({ definition }) => definition !== undefined),
+    docs: ranges.filter(({ documentation }) => documentation !== undefined),
   }) });
 }
 
