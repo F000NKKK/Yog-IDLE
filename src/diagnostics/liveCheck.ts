@@ -3,11 +3,12 @@
 // the editor's squiggles kept to the text as it is now, not as last saved.
 
 import { useEffect, useRef, useState } from "react";
-import { extensionOf, setDiagnostics } from "substrate-platform-ui";
+import { extensionOf, setDiagnostics, type Diagnostic } from "substrate-platform-ui";
 import { cli, problemDiagnostics, serviceTool, type ServiceProblem } from "../toolchain/cli";
 import { formats, serveMethod } from "../data/yogIds.generated";
 import { clearSemanticSymbols, scriptEditorText, setSemanticSymbols, type SemanticToken } from "../editors/script/semanticSymbols";
 import { isDataFile } from "../project/files";
+import { scriptDiagnosticColumns } from "./scriptDiagnosticColumns";
 import { EVENT, listenAll, listenTo } from "../app/events";
 import type { FileTab } from "../openFiles/openFilesValue";
 
@@ -23,10 +24,10 @@ export function hasLiveProblems(path: string): boolean {
   return failing.has(path);
 }
 
-function show(path: string, problems: readonly ServiceProblem[]) {
-  if (problems.length > 0) failing.add(path);
+function show(path: string, diagnostics: readonly Diagnostic[]) {
+  if (diagnostics.length > 0) failing.add(path);
   else failing.delete(path);
-  setDiagnostics(checkSet(path), problemDiagnostics(problems, serviceTool(serveMethod.SOURCE_CHECK), path));
+  setDiagnostics(checkSet(path), diagnostics);
 }
 
 /**
@@ -64,8 +65,14 @@ export function useLiveChecks(tabs: readonly FileTab[]): void {
         cli<{ problems: ServiceProblem[]; semantic_tokens?: SemanticToken[] }>(serveMethod.SOURCE_CHECK, { path, text }).then(
           ({ problems, semantic_tokens }) => {
             if (sent.current.get(path) !== key) return;
-            show(path, problems);
-            if (script && Array.isArray(semantic_tokens)) setSemanticSymbols(path, text, semantic_tokens);
+            const diagnostics = problemDiagnostics(problems, serviceTool(serveMethod.SOURCE_CHECK), path);
+            if (script) {
+              const placed = scriptDiagnosticColumns(text, diagnostics);
+              show(path, placed);
+              setSemanticSymbols(path, text, semantic_tokens ?? [], placed);
+            } else {
+              show(path, diagnostics);
+            }
           },
           () => undefined,
         );

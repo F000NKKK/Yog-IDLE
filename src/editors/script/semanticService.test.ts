@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { serveMethod } from "../../data/yogIds.generated";
-import { cli } from "../../toolchain/cli";
+import { cli, problemDiagnostics, type ServiceProblem } from "../../toolchain/cli";
+import { scriptDiagnosticColumns } from "../../diagnostics/scriptDiagnosticColumns";
 import { scriptEditorText, semanticRanges, type SemanticToken } from "./semanticSymbols";
 
 it("paints compiler-resolved unsaved .ys against a sibling source over the real service", async () => {
@@ -106,14 +107,30 @@ it("gets the sibling's checked overload, documentation and UTF-16 column over Yo
     }>(serveMethod.SOURCE_CHECK, { path, text });
     expect(problems).toEqual([]);
     const ranges = semanticRanges(text, semantic_tokens);
+    expect(ranges.find(({ from }) => from === text.indexOf("Reader.Read"))?.kind).toBe("type");
     const single = ranges.find(({ from }) => from === text.indexOf("Read("));
     expect(single?.documentation).toBe("One argument.");
+    expect(single?.signature).toBe("public static i32 Read(i32 value)");
     const call = ranges.find(({ from }) => from === text.lastIndexOf("Read("));
     expect(call?.documentation).toBe("**Два** аргумента.\n\nReturns their sum.");
+    expect(call?.signature).toBe("public static i32 Read(i32 first, i32 second)");
     expect(call?.definition).toBeUndefined();
     expect(call?.projectDefinition).toEqual({
       path: destination, line: 7, column: line.indexOf("Read(") + 1, line_text: line,
     });
+    const broken = text + "\n/* 🐉 */ i32 Broken() => Reader.Read(3, 4, 5);";
+    const invalid = await cli<{ problems: ServiceProblem[]; semantic_tokens: SemanticToken[] }>(
+      serveMethod.SOURCE_CHECK, { path, text: broken },
+    );
+    const placed = scriptDiagnosticColumns(broken, problemDiagnostics(invalid.problems, "Yog Script", path));
+    expect(placed).toHaveLength(1);
+    const [error] = placed;
+    expect(error).toMatchObject({ severity: "error", line: 4, endLine: 4 });
+    expect(broken.split("\n")[3]?.slice(error.column! - 1, error.endColumn! - 1)).toBe("Reader.Read");
+    const brokenCall = semanticRanges(broken, invalid.semantic_tokens)
+      .find(({ from }) => from === broken.lastIndexOf("Read("));
+    expect(brokenCall?.projectDefinition).toBeUndefined();
+
   } finally {
     await rm(root, { force: true, recursive: true });
   }

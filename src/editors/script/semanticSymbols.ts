@@ -1,3 +1,4 @@
+import type { Diagnostic } from "substrate-platform-ui";
 import { useCallback, useSyncExternalStore } from "react";
 
 /** UTF-8 byte ranges from Yog's source.check service. */
@@ -19,11 +20,13 @@ export interface SemanticToken {
   definition?: { start: number; end: number } | null;
   project_definition?: ProjectDefinition | null;
   documentation?: string | null;
+  signature?: string | null;
 }
 
 interface Snapshot {
   text: string;
   tokens: readonly SemanticToken[];
+  diagnostics: readonly Diagnostic[];
 }
 
 const files = new Map<string, Snapshot>();
@@ -42,8 +45,10 @@ export function useSemanticSymbols(path: string) {
   return useSyncExternalStore(subscribe, useCallback(() => files.get(path), [path]));
 }
 
-export function setSemanticSymbols(path: string, text: string, tokens: readonly SemanticToken[]) {
-  files.set(path, { text, tokens });
+export function setSemanticSymbols(
+  path: string, text: string, tokens: readonly SemanticToken[], diagnostics: readonly Diagnostic[] = [],
+) {
+  files.set(path, { text, tokens, diagnostics });
   notify();
 }
 
@@ -78,7 +83,7 @@ export function semanticRanges(text: string, tokens: readonly SemanticToken[]) {
     if (endpoints.has(bytes)) offsets.set(bytes, units);
     if (offsets.size === endpoints.size) break;
   }
-  return tokens.flatMap(({ start, end, kind, definition, project_definition, documentation }) => {
+  return tokens.flatMap(({ start, end, kind, definition, project_definition, documentation, signature }) => {
     const from = offsets.get(start);
     const to = offsets.get(end);
     if (from === undefined || to === undefined || from >= to) return [];
@@ -86,7 +91,8 @@ export function semanticRanges(text: string, tokens: readonly SemanticToken[]) {
     const endOfDefinition = definition && offsets.get(definition.end);
     return [{
       from, to, kind,
-      ...(documentation ? { documentation } : {}),
+      ...(typeof documentation === "string" && documentation ? { documentation } : {}),
+      ...(typeof signature === "string" && signature ? { signature } : {}),
       ...(isProjectDefinition(project_definition) ? { projectDefinition: project_definition } : {}),
       ...(typeof startOfDefinition === "number" && typeof endOfDefinition === "number" && startOfDefinition < endOfDefinition
         ? { definition: { from: startOfDefinition, to: endOfDefinition } }

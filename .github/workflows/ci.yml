@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: 20ddebfbacf521c217f5c1f277be43a8f8451b32 # source.check project navigation and docs
+          ref: 4206275cf5e8cfd0d4642b428f35fb6938f7270c # source.check project navigation and docs
           path: yog/Yog-Mod-Loader
 
       - uses: actions/setup-node@v7

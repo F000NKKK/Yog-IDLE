@@ -1,7 +1,10 @@
+import { highlightingFor } from "@codemirror/language";
+import { highlightTree } from "@lezer/highlight";
 import { StateEffect, StateField } from "@codemirror/state";
 import { Decoration, EditorView, hoverTooltip, keymap, ViewPlugin, type DecorationSet } from "@codemirror/view";
 import { getEditorView, hoverDocumentation, hslToCss, openFile, type EditorColorScheme } from "substrate-platform-ui";
 import type { IdentifierColors } from "./identifierStyles";
+import { yogScriptLanguage } from "./yogScriptLanguage";
 import { semanticRanges, type SemanticKind, type SemanticToken } from "./semanticSymbols";
 
 type ResolvedRange = ReturnType<typeof semanticRanges>[number];
@@ -81,14 +84,51 @@ export function scriptDocumentationAt(view: EditorView, position: number) {
   if (!reference?.definition) return undefined;
   const { definition, from, to } = reference;
   const target = docs.find((doc) => doc.from === definition.from && doc.to === definition.to);
-  return target ? { from, to, documentation: target.documentation } : undefined;
+  return target ? {
+    from, to,
+    ...(target.documentation !== undefined ? { documentation: target.documentation } : {}),
+    ...(target.signature !== undefined ? { signature: target.signature } : {}),
+  } : undefined;
+}
+
+function colorSignature(code: HTMLElement, signature: string, view: EditorView) {
+  const fragment = document.createDocumentFragment();
+  let end = 0;
+  highlightTree(yogScriptLanguage.parser.parse(signature), {
+    style: (tags) => highlightingFor(view.state, tags),
+  }, (from, to, style) => {
+    fragment.append(signature.slice(end, from));
+    const token = fragment.appendChild(document.createElement("span"));
+    token.className = style;
+    token.textContent = signature.slice(from, to);
+    end = to;
+  });
+  fragment.append(signature.slice(end));
+  code.replaceChildren(fragment);
 }
 
 export const scriptHover = hoverTooltip((view, pos, side) => {
   const hit = scriptDocumentationAt(view, side < 0 && pos > 0 ? pos - 1 : pos);
-  if (!hit?.documentation) return null;
-  const { from, to, documentation } = hit;
-  return { pos: from, end: to, above: true, create: () => ({ dom: hoverDocumentation({ kind: "markdown", value: documentation }) }) };
+  if (!hit?.signature && !hit?.documentation) return null;
+  const destination = "projectDefinition" in hit ? hit.projectDefinition : undefined;
+  const content = [
+    ...(hit.signature ? [{ language: "yog-script", value: hit.signature }] : []),
+    ...(hit.documentation ? [{ kind: "markdown" as const, value: hit.documentation }] : []),
+  ];
+  return {
+    pos: hit.from, end: hit.to, above: true,
+    create: () => {
+      const dom = hoverDocumentation(content);
+      const code = dom.querySelector<HTMLElement>("pre > code");
+      if (code && hit.signature) colorSignature(code, hit.signature, view);
+      if (destination) {
+        const location = dom.appendChild(document.createElement("small"));
+        location.className = "cm-yog-hover-location";
+        location.textContent = `${destination.path.split(/[\\/]/).at(-1)}:${destination.line}`;
+      }
+      return { dom };
+    },
+  };
 });
 
 function kindClass(kind: SemanticKind): string {
@@ -104,7 +144,7 @@ export function showSemanticMarks(view: EditorView, text: string, tokens: readon
   view.dispatch({ effects: setMarks.of({
     marks: Decoration.set(marks, true),
     navigation: ranges.filter(({ definition, projectDefinition }) => definition !== undefined || projectDefinition !== undefined),
-    docs: ranges.filter(({ documentation }) => documentation !== undefined),
+    docs: ranges.filter(({ documentation, signature }) => documentation !== undefined || signature !== undefined),
   }) });
 }
 
@@ -117,6 +157,7 @@ export function semanticTheme(
     variable: identifiers.variable, constant: hslToCss(colors.number), lifetime: hslToCss(colors.function),
   };
   return EditorView.theme(Object.fromEntries(
-    Object.entries(roles).map(([role, color]) => [".cm-yog-semantic-" + role, { color }]),
+    [...Object.entries(roles).map(([role, color]) => [".cm-yog-semantic-" + role, { color }]),
+      [".cm-yog-hover-location", { display: "block", opacity: "0.75", marginTop: "0.5em" }]],
   ));
 }

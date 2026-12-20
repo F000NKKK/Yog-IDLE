@@ -4,7 +4,7 @@ import { TextEditor, useTheme, type EditorProps, type EditorView } from "substra
 import { ENUM_TYPE, ENUM_VARIANT, enumTags } from "./enumStyles";
 import { SCRIPT_PROPERTY, SCRIPT_VARIABLE, darkIdentifiers, identifierTags, lightIdentifiers, type IdentifierColors } from "./identifierStyles";
 import { scriptHover, scriptNavigation, semanticMarks, semanticTheme, showSemanticMarks } from "./semanticDecorations";
-import { useSemanticSymbols } from "./semanticSymbols";
+import { scriptEditorText, useSemanticSymbols } from "./semanticSymbols";
 import { yogScriptLanguage, yogScriptLexicalLanguage } from "./yogScriptLanguage";
 
 function scriptPalette(type: string, variant: string, identifiers: IdentifierColors) {
@@ -32,7 +32,8 @@ export function YogScriptEditor(props: EditorProps) {
   const palette = editorColors.background.l < 55
     ? (warmTypes ? darkWarm : dark)
     : (warmTypes ? lightWarm : light);
-  const analyzed = snapshot !== undefined;
+  const current = snapshot?.text === scriptEditorText(props.content) ? snapshot : undefined;
+  const analyzed = current !== undefined;
   const extensions = useMemo(() => [
     semanticMarks,
     scriptNavigation,
@@ -41,13 +42,14 @@ export function YogScriptEditor(props: EditorProps) {
     palette.fallback,
   ], [editorColors, palette]);
   useEffect(() => {
-    if (view && snapshot) showSemanticMarks(view, snapshot.text, snapshot.tokens);
-  }, [snapshot, view]);
+    if (view && current) showSemanticMarks(view, current.text, current.tokens);
+  }, [current, view]);
 
   return <TextEditor
     {...props}
     language={analyzed ? yogScriptLexicalLanguage : yogScriptLanguage}
     extensions={extensions}
+    diagnostics={current?.diagnostics}
     onViewReady={setView}
   />;
 }
