@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Substrate-Platform
-          ref: 6013f503de0e05ffe51289416dd5c5011146f942 # shared LSP diagnostics and semantic documentation colors
+          ref: e0094126d560942207234f94540be54efdedb3f4 # share editor semantic roles with declaration cards
           path: Substrate-Platform
       - uses: actions/checkout@v7
         with:
@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: 5ebdbde3c0ade7bff032173ef5d232bb458e714f # Yog Script LSP constructor parameter information
+          ref: 7175ce1268c007a3642980a1ccac66629ed6118c # Yog Script LSP constant and lifetime token colors
           path: yog/Yog-Mod-Loader
 
       - uses: actions/setup-node@v7
