@@ -2,14 +2,15 @@ import { CompletionContext } from "@codemirror/autocomplete";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { expect, it } from "vitest";
-import { scriptCompletionSource } from "./scriptCompletion";
+import { languageCompletionSource } from "substrate-platform-ui";
+import { scriptLanguageProvider } from "./scriptLanguageProvider";
 
 it("uses the CLI's in-scope bindings and whole-word UTF-16 replacement range", async () => {
   const text = "i32 Use(i32 value) { /* 🧪 */ let valNext = 3; return valTypo; }";
   const from = text.lastIndexOf("valTypo");
   const view = new EditorView({ state: EditorState.create({doc: text}) });
   try {
-    const complete = scriptCompletionSource("Usage.ys");
+    const complete = languageCompletionSource(scriptLanguageProvider("Usage.ys"));
     const result = await complete(new CompletionContext(view.state, from + 3, true, view));
     expect(result).toEqual({
       from,

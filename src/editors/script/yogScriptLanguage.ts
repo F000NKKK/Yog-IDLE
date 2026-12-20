@@ -1,8 +1,5 @@
 import { StreamLanguage, type StringStream } from "@codemirror/language";
-import { enumTags } from "./enumStyles";
-import { identifierTags } from "./identifierStyles";
 import { scriptKeywords, scriptTypes } from "./words.generated";
-import { startSymbols, symbolPunctuation, symbolStyle, type SymbolState } from "./symbolStyles";
 
 /** A lexical editor mode, not a second compiler. Open constructs survive incomplete edits. */
 type Frame =
@@ -10,7 +7,7 @@ type Frame =
   | { kind: "quoted" | "verbatim" | "raw" }
   | { kind: "interpolation"; depth: number; format: boolean };
 
-type State = SymbolState & { stack: Frame[]; contextual: boolean };
+type State = { stack: Frame[] };
 
 const identifier = /^[\p{Alphabetic}_][\p{Alphabetic}\p{Number}_]*/u;
 const verbatimName = /^@[\p{Alphabetic}_][\p{Alphabetic}\p{Number}_]*/u;
@@ -79,15 +76,12 @@ function code(stream: StringStream, state: State): string | null {
     const match = stream.match(verbatimName) || stream.match(identifier);
     if (Array.isArray(match)) {
       const [word] = match;
-      const escaped = word.startsWith("@");
-      if (!state.contextual) {
-        if (scriptTypes.has(word)) return "typeName";
-        return scriptKeywords.has(word) ? "keyword" : null;
-      }
-      return symbolStyle(stream, state, escaped ? word.slice(1) : word, escaped);
+      // User identifiers have no syntactic color. Only source.check can
+      // decide whether a name is a type, member, or variable.
+      if (scriptTypes.has(word)) return "typeName";
+      return scriptKeywords.has(word) ? "keyword" : null;
     }
     const char = stream.next();
-    if (state.contextual) symbolPunctuation(stream, state, char || undefined);
     if (char === "#") return stream.match(identifier) ? "annotation" : null;
     return char && /[=+*/%!&|^~<>?.:-]/.test(char) ? "operator" : null;
   }
@@ -95,10 +89,6 @@ function code(stream: StringStream, state: State): string | null {
 }
 
 function token(stream: StringStream, state: State): string | null {
-  if (stream.sol()) {
-    state.typeThrough = -1;
-    state.variantAt = -1;
-  }
   const top = state.stack.at(-1);
   if (top?.kind === "comment") return comment(stream, state, top);
   if (top?.kind === "interpolation") {
@@ -123,20 +113,10 @@ function token(stream: StringStream, state: State): string | null {
   return code(stream, state);
 }
 
-function language(contextual: boolean) {
-  return StreamLanguage.define<State>({
-    name: "Yog Script",
-    startState: () => ({ ...startSymbols(), stack: [], contextual }),
-    copyState: (state) => ({
-      ...state,
-      enumBody: state.enumBody && { ...state.enumBody },
-      stack: state.stack.map((frame) => ({ ...frame })),
-    }),
-    tokenTable: { ...enumTags, ...identifierTags },
-    languageData: { commentTokens: { line: "//", block: { open: "/*", close: "*/" } } },
-    token,
-  });
-}
-
-export const yogScriptLanguage = language(true);
-export const yogScriptLexicalLanguage = language(false);
+export const yogScriptLanguage = StreamLanguage.define<State>({
+  name: "Yog Script",
+  startState: () => ({ stack: [] }),
+  copyState: (state) => ({ stack: state.stack.map((frame) => ({ ...frame })) }),
+  languageData: { commentTokens: { line: "//", block: { open: "/*", close: "*/" } } },
+  token,
+});

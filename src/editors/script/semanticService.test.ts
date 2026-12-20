@@ -1,3 +1,4 @@
+import { utf8SymbolRanges as semanticRanges } from "substrate-platform-ui";
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -5,7 +6,7 @@ import { expect, it } from "vitest";
 import { serveMethod } from "../../data/yogIds.generated";
 import { cli, problemDiagnostics, type ServiceProblem } from "../../toolchain/cli";
 import { scriptDiagnosticColumns } from "../../diagnostics/scriptDiagnosticColumns";
-import { scriptEditorText, semanticRanges, type SemanticToken } from "./semanticSymbols";
+import { scriptEditorText, type SemanticToken } from "./semanticSymbols";
 
 it("paints compiler-resolved unsaved .ys against a sibling source over the real service", async () => {
   const root = await mkdtemp(join(tmpdir(), "yog-highlight-"));

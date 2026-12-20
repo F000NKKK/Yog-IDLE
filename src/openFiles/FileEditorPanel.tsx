@@ -7,6 +7,7 @@ import {
   editorProviderIcon,
   extensionOf,
   getEditorView,
+  languageSymbolTheme,
   lspExtension,
   lspSession,
   tauriLspHost,
@@ -15,6 +16,7 @@ import {
   useEditorProviders,
   useKeybinding,
   useShell,
+  useTheme,
 } from "substrate-platform-ui";
 import { useBreakpoints } from "../debugger/BreakpointsContext";
 import { useDebugSessionContext } from "../debugger/DebugSessionContext";
@@ -148,9 +150,13 @@ function DebuggableCode({ provider, props, path }: { provider: EditorProvider; p
   const { project, rustIntelligence } = useProject();
   const root = project?.root ?? null;
   const supported = provider.id === "substrate.rust";
-  const extensions = useMemo(() => supported && rustIntelligence && root && isWithin(path, root)
-    ? [lspExtension(lspSession(rustHost, root, "rust"), path, { shiftClick: true })]
+  const { editorColors } = useTheme();
+  const intelligence = useMemo(() => supported && rustIntelligence && root && isWithin(path, root)
+    ? lspExtension(lspSession(rustHost, root, "rust"), path, { shiftClick: true })
     : undefined, [supported, rustIntelligence, root, path]);
+  const extensions = useMemo(() => intelligence
+    ? [intelligence, languageSymbolTheme(editorColors)]
+    : undefined, [intelligence, editorColors]);
   return (
     <CodeComponent
       {...props}

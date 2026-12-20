@@ -51,6 +51,7 @@ export default defineConfig(async () => ({
   // without its map.
   optimizeDeps: {
     include: [
+      ...editorDedupe,
       "substrate-platform-ui > markdown-it",
       "substrate-platform-ui > markdown-it-footnote",
       "substrate-platform-ui > markdown-it-github-alerts",

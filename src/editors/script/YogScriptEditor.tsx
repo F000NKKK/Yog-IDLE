@@ -1,21 +1,12 @@
-import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { useEffect, useMemo, useState } from "react";
-import { TextEditor, useTheme, type EditorProps, type EditorView } from "substrate-platform-ui";
-import { ENUM_TYPE, ENUM_VARIANT, enumTags } from "./enumStyles";
-import { SCRIPT_PROPERTY, SCRIPT_VARIABLE, darkIdentifiers, identifierTags, lightIdentifiers, type IdentifierColors } from "./identifierStyles";
-import { scriptHover, scriptNavigation, semanticMarks, semanticTheme, showSemanticMarks } from "./semanticDecorations";
-import { scriptCompletion } from "./scriptCompletion";
+import { languageIntelligence, languageSymbolTheme, showLanguageSymbols, utf8SymbolRanges, TextEditor, useTheme, type EditorProps, type EditorView } from "substrate-platform-ui";
+import { darkIdentifiers, lightIdentifiers, type IdentifierColors } from "./identifierStyles";
+import { scriptLanguageProvider } from "./scriptLanguageProvider";
 import { scriptEditorText, useSemanticSymbols } from "./semanticSymbols";
-import { yogScriptLanguage, yogScriptLexicalLanguage } from "./yogScriptLanguage";
+import { yogScriptLanguage } from "./yogScriptLanguage";
 
 function scriptPalette(type: string, variant: string, identifiers: IdentifierColors) {
-  const fallback = syntaxHighlighting(HighlightStyle.define([
-    { tag: enumTags[ENUM_TYPE], color: type },
-    { tag: enumTags[ENUM_VARIANT], color: variant },
-    { tag: identifierTags[SCRIPT_PROPERTY], color: identifiers.property },
-    { tag: identifierTags[SCRIPT_VARIABLE], color: identifiers.variable },
-  ]));
-  return { type, variant, identifiers, fallback };
+  return { type, variant, identifiers };
 }
 
 // Violet marks the enum's type, amber its values. Both palettes retain
@@ -34,23 +25,21 @@ export function YogScriptEditor(props: EditorProps) {
     ? (warmTypes ? darkWarm : dark)
     : (warmTypes ? lightWarm : light);
   const current = snapshot?.text === scriptEditorText(props.content) ? snapshot : undefined;
-  const analyzed = current !== undefined;
-  const completion = useMemo(() => scriptCompletion(props.path), [props.path]);
+  const intelligence = useMemo(() => languageIntelligence(scriptLanguageProvider(props.path), { shiftClick: true }), [props.path]);
   const extensions = useMemo(() => [
-    semanticMarks,
-    completion,
-    scriptNavigation,
-    scriptHover,
-    semanticTheme(editorColors, palette.type, palette.variant, palette.identifiers),
-    palette.fallback,
-  ], [completion, editorColors, palette]);
+    intelligence,
+    languageSymbolTheme(editorColors, {
+      enum: palette.type, enum_variant: palette.variant, property: palette.identifiers.property,
+      parameter: palette.identifiers.variable, variable: palette.identifiers.variable,
+    }),
+  ], [intelligence, editorColors, palette]);
   useEffect(() => {
-    if (view && current) showSemanticMarks(view, current.text, current.tokens);
+    if (view && current) showLanguageSymbols(view, current.text, utf8SymbolRanges(current.text, current.tokens));
   }, [current, view]);
 
   return <TextEditor
     {...props}
-    language={analyzed ? yogScriptLexicalLanguage : yogScriptLanguage}
+    language={yogScriptLanguage}
     extensions={extensions}
     diagnostics={current?.diagnostics}
     onViewReady={setView}

@@ -1,5 +1,6 @@
+import { utf8SymbolRanges as semanticRanges } from "substrate-platform-ui";
 import { describe, expect, it } from "vitest";
-import { scriptEditorText, semanticRanges } from "./semanticSymbols";
+import { scriptEditorText } from "./semanticSymbols";
 
 describe("semantic token coordinates", () => {
   it("uses the same line endings as CodeMirror and converts emoji and Cyrillic correctly", () => {
