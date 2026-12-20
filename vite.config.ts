@@ -2,7 +2,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { realpathSync } from "node:fs";
 import path from "node:path";
-import { substrateData } from "./substrate.paths";
+import { substrateData } from "./substrate.paths.ts";
 
 /**
  * Edits to the symlinked `substrate-platform-ui` reload like the app's own.

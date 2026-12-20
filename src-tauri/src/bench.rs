@@ -1,6 +1,9 @@
 //! The backend's hot paths for `benches/backend.rs` — not an API; built
 //! only with the `bench` feature.
 
+mod git_wire;
+mod search_wire;
+
 /// The root the benches' documents are under.
 const BENCH_ROOT: &str = "/bench";
 
@@ -59,7 +62,9 @@ pub fn find_in_documents(documents: &[OpenDocument], pattern: &str) -> String {
             substrate_workspace_domain::TextViews::default(),
         ),
     );
-    let _ = substrate_search_app::find(&search, sources, &|| true, &mut |file| files.push(file));
+    let _ = substrate_search_app::find(&search, sources, &|| true, &mut |file| {
+        files.push(search_wire::SearchFile::from(file))
+    });
     serde_json::to_string(&files).unwrap_or_default()
 }
 
@@ -67,5 +72,5 @@ pub fn find_in_documents(documents: &[OpenDocument], pattern: &str) -> String {
 pub fn git_status(top: &Path, raw: &str) -> String {
     let mut status = substrate_git_gitcli::porcelain::parse_status(raw);
     status.set_absolute_paths(top);
-    serde_json::to_string(&status).unwrap_or_default()
+    serde_json::to_string(&git_wire::GitStatus::from(status)).unwrap_or_default()
 }

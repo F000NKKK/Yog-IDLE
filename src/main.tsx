@@ -5,6 +5,7 @@ import App from "./App";
 import "./editors";
 import "./project/markdownLinks";
 import "./locales/ru";
+import "./locales/zh";
 
 // The webview's own menu (Back / Reload / Inspect) is no IDE's — every
 // surface offers its own; text fields keep the native one for spelling.

@@ -158,17 +158,33 @@ pull), поиск по файлам и символам, поиск и заме�
 [модели представления](docs/mvvm.md), [ресурсы](docs/yres.md),
 [блоки и предметы](docs/blocks-items.md), [книги](docs/books.md).
 
+## Язык интерфейса
+
+В меню **Сервис → Параметры → Международные параметры → Язык** доступны английский,
+русский, упрощённый китайский и язык системы. Переключение применяется сразу, в том числе
+в общих панелях Substrate. Содержимое проектов и вывод сторонних инструментов не переводятся.
+
 ## 🛠 Сборка из исходников
 
-IDLE собран на [Tauri](https://tauri.app/) (Rust и React) поверх
-[Substrate Platform](https://github.com/F000NKKK/Substrate-Platform), поэтому
-клонируйте их рядом:
+Для сборки нужны Node.js 22, Rust 1.99 и [системные зависимости Tauri](https://v2.tauri.app/start/prerequisites/).
+Используйте ту же структуру каталогов и те же ревизии зависимостей, что в [CI](.github/workflows/ci.yml).
+Запустите команды из каталога, в котором должны появиться `yog/`, `Substrate-Platform/` и `Substrate-Data/`:
 
 ```bash
-git clone https://github.com/F000NKKK/Substrate-Platform.git
-git clone https://github.com/F000NKKK/Yog-IDLE.git
-(cd Substrate-Platform/ui && npm install)
-cd Yog-IDLE && npm install
+git clone --branch v0.4.1 https://github.com/F000NKKK/Substrate-Platform.git
+git clone https://github.com/F000NKKK/Substrate-Data.git
+git -C Substrate-Data checkout --detach 908920c087c15b0ac1ed5efc9d89cdfb296bffb8
+mkdir -p yog
+git clone https://github.com/F000NKKK/Yog-Mod-Loader.git yog/Yog-Mod-Loader
+git -C yog/Yog-Mod-Loader checkout --detach 94f37fc6d505f2f3827f2660e3d16f274f078d4a
+git clone https://github.com/F000NKKK/Yog-IDLE.git yog/Yog-IDLE
+
+npm ci --prefix Substrate-Platform/ui
+(cd yog/Yog-Mod-Loader/rust && cargo build --locked -p yog-cli)
+cd yog/Yog-IDLE
+npm ci
+npm test
+cargo fmt --manifest-path src-tauri/Cargo.toml --all --check
 npm run tauri dev      # запуск с горячей заменой модулей
 npm run tauri build    # сборка установщиков
 ```

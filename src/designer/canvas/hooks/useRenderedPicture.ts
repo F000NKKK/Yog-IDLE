@@ -14,7 +14,7 @@ import type { DesignerLayout } from "./useDesignerLayout";
 export function useRenderedPicture(props: ScreenDesignerProps, designerDocument: DesignerDocument, designerLayout: DesignerLayout) {
   const { path } = props;
   const { view, doc } = designerDocument;
-  const { res, resourcesVersion, componentsRevision } = designerLayout;
+  const { res, resourcesVersion, locale, componentsRevision } = designerLayout;
   // ── The real picture ──────────────────────────────────────────────────────
   // yog-ui's own layout and render — the code the game runs — drawn with the
   // game's font and textures, read from the local Minecraft client jar
@@ -69,7 +69,7 @@ export function useRenderedPicture(props: ScreenDesignerProps, designerDocument:
         });
     }, 16);
     return () => clearTimeout(timer);
-  }, [path, drawnRoot, res, view.zoom, previewing, previewTick, resourcesVersion, componentsRevision]);
+  }, [path, drawnRoot, res, view.zoom, previewing, previewTick, resourcesVersion, locale, componentsRevision]);
 
   useEffect(() => () => void cli(serveMethod.YUI_DESIGNER_RESET, { path }).catch(() => {}), [path]);
 

@@ -260,6 +260,7 @@ export const scriptProblem = {
   STATE_TYPE: "YS0048",
   STATE_OWNER: "YS0049",
   STATE_WAS: "YS0050",
+  SAVED_TASK: "YS0051",
 } as const;
 
 export const scriptJvm = {

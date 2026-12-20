@@ -10,7 +10,6 @@ registerTranslations(RU, {
   Stop: "Остановить",
   "Loading…": "Загрузка…",
   "No locals in this frame.": "В этом кадре нет локальных переменных.",
-  Name: "Имя",
   "Can't open {file}: Rust's standard library sources aren't installed — install rust-src (`rustup component add rust-src`).":
     "Не удалось открыть {file}: исходники стандартной библиотеки Rust не установлены — установите rust-src (`rustup component add rust-src`).",
   "Attach failed: ": "Не удалось подключиться: ",
@@ -37,4 +36,14 @@ registerTranslations(RU, {
   "<unnamed>": "<без имени>",
   "(running)": "(выполняется)",
   Registers: "Регистры",
+  "hot reload works in a Debug run — a Release run is built as players get it, without it": "Горячая перезагрузка доступна только в режиме отладки. Режим Release собирает мод в том виде, в котором его получат игроки.",
+  "a hot reload is already in progress": "Горячая перезагрузка уже выполняется.",
+  "the game exited before answering": "Игра завершилась, не ответив.",
+  "the game answered something else than the check": "Игра вернула неожиданное сообщение вместо результата проверки.",
+  "no active debug session": "Нет активного сеанса отладки.",
+  "the game is running": "Игра выполняется.",
+  "not paused": "Выполнение не приостановлено.",
+  "only Linux debugs through a ptrace capability": "Отладка с разрешением ptrace доступна только на Linux.",
+  "this project has no workflow.toml": "В проекте нет файла workflow.toml.",
+  "yog.toml has no [mod] section": "В yog.toml нет раздела [mod].",
 });

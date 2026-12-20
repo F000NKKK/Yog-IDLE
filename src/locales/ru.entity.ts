@@ -100,4 +100,5 @@ registerTranslations(RU, {
   "Bones": "Кости",
   "Remove the Track": "Удалить дорожку",
   "Add a bone…": "Добавить кость…",
+  "A reference: {refs}…": "Ссылка: {refs}…",
 });

@@ -6,4 +6,4 @@ import path from "node:path";
  * `~/Projects/yog`. Imported as `substrate-data` until it's on npm
  * (tsconfig.json's `paths` says the same for the type checker).
  */
-export const substrateData = path.resolve(__dirname, "../../Substrate-Data/ports/typescript/src/index.ts");
+export const substrateData = path.resolve(import.meta.dirname, "../../Substrate-Data/ports/typescript/src/index.ts");

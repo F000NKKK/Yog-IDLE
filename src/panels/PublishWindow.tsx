@@ -79,7 +79,7 @@ export function PublishWindow({ projectRoot, onClose }: { projectRoot: string; o
     try {
       await invokeCommand(yog.run.publishProfileSave, { projectRoot, profile });
     } catch (err) {
-      fail(t('Failed to save profile "{name}"', { name: profile.name }), err);
+      fail(t("Failed to save profile '{name}'", { name: profile.name }), err);
       return;
     }
     setError(null);
@@ -88,13 +88,13 @@ export function PublishWindow({ projectRoot, onClose }: { projectRoot: string; o
   }
 
   async function deleteProfile(profile: PublishProfile) {
-    if (!(await confirmDialog({ title: t("Delete Profile"), message: t('Delete publish profile "{name}"?', { name: profile.name }), confirmLabel: t("Delete") }))) return;
+    if (!(await confirmDialog({ title: t("Delete Profile"), message: t("Delete publish profile '{name}'?", { name: profile.name }), confirmLabel: t("Delete") }))) return;
     try {
       await invokeCommand(yog.run.publishProfileDelete, { projectRoot, id: profile.id });
       if (editingId === profile.id) resetForm();
       setError(null);
     } catch (err) {
-      fail(t('Failed to delete profile "{name}"', { name: profile.name }), err);
+      fail(t("Failed to delete profile '{name}'", { name: profile.name }), err);
     }
     reload();
   }
@@ -104,7 +104,7 @@ export function PublishWindow({ projectRoot, onClose }: { projectRoot: string; o
       await invokeCommand(yog.run.publishRun, { projectRoot, profile });
       setError(null);
     } catch (err) {
-      fail(t('Failed to run profile "{name}"', { name: profile.name }), err);
+      fail(t("Failed to run profile '{name}'", { name: profile.name }), err);
     }
   }
 

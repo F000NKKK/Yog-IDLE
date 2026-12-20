@@ -13,6 +13,7 @@ import { resolvedLocale, type DirEntry } from "substrate-platform-ui";
 import type { YuiNode } from "../designer/model/yui";
 import { parseYres, serializeYres, splitYresPath, type YresEntry } from "./yres";
 import { files, readModId } from "../project/files";
+import { resourceCulture } from "./resourceCulture";
 
 interface ResourceSet {
   /** The set's folder relative to `resources/`, `/`-separated (`""` = `resources/` itself). */
@@ -119,16 +120,6 @@ export function useDesignResources(root: string | null): number {
   return v;
 }
 
-/** The culture of the IDE's language: `ru` / `ru-RU` → `ru_ru` (or the first `ru_*`). */
-function cultureFor(cultures: Map<string, Map<string, string>>): Map<string, string> | undefined {
-  const ide = resolvedLocale().toLowerCase().replace("-", "_");
-  if (cultures.has(ide)) return cultures.get(ide);
-  const lang = ide.split("_")[0];
-  if (cultures.has(`${lang}_${lang}`)) return cultures.get(`${lang}_${lang}`);
-  for (const [locale, texts] of cultures) if (locale.startsWith(`${lang}_`)) return texts;
-  return undefined;
-}
-
 /** `@res:Set.name` → the set and entry; `undefined` if it isn't one. */
 function lookup(ref: string): { set: ResourceSet; entry: YresEntry } | undefined {
   if (!loaded) return undefined;
@@ -150,7 +141,7 @@ function lookup(ref: string): { set: ResourceSet; entry: YresEntry } | undefined
 function resolveText(ref: string): string | undefined {
   const found = lookup(ref);
   if (!found) return undefined;
-  if (found.entry.type === resKind.STRING) return cultureFor(found.set.cultures)?.get(found.entry.name) ?? String(found.entry.value);
+  if (found.entry.type === resKind.STRING) return resourceCulture(found.set.cultures, resolvedLocale())?.get(found.entry.name) ?? String(found.entry.value);
   return String(found.entry.value);
 }
 

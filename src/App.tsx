@@ -30,6 +30,7 @@ import {
   OutputWindow,
   PlatformShell,
   pt,
+  resolvedLocale,
   SettingsWindow,
   t,
   TerminalPanel,
@@ -529,6 +530,10 @@ function App() {
   const [propertiesPage, setPropertiesPage] = useState<{ page?: ProjectPropertiesPage; key: number } | null>(null);
   const { project } = useProject();
   const locale = useLocale();
+  useEffect(() => {
+    const language = resolvedLocale();
+    document.documentElement.lang = language === "zh" ? "zh-Hans" : language;
+  }, [locale]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const settingsSections = useMemo(() => makeSettingsSections(), [locale]);
   const mod = project?.kind === "yog-mod" ? project : null;

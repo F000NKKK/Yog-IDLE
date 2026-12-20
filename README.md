@@ -156,17 +156,36 @@ The formats are described in [docs](docs): [screens](docs/yui.md),
 [view models](docs/mvvm.md), [resources](docs/yres.md),
 [blocks and items](docs/blocks-items.md), [books](docs/books.md).
 
+## Interface language
+
+Choose **Tools → Options → International Settings → Language** to switch between English,
+Russian and Simplified Chinese, or follow the system language. Changes apply immediately,
+including to shared Substrate panels. Project content and external tool output are not translated.
+
 ## 🛠 Building from source
 
-IDLE is built with [Tauri](https://tauri.app/) (Rust and React) on top of
-[Substrate Platform](https://github.com/F000NKKK/Substrate-Platform), so clone
-the two side by side:
+IDLE uses [Tauri](https://tauri.app/), Node.js 22 and Rust 1.99. Set up
+[Tauri's platform prerequisites](https://v2.tauri.app/start/prerequisites/), then use
+the same checkout layout and dependency revisions as [CI](.github/workflows/ci.yml).
+
+Run the following from the directory that should contain `yog/`, `Substrate-Platform/`
+and `Substrate-Data/`:
 
 ```bash
-git clone https://github.com/F000NKKK/Substrate-Platform.git
-git clone https://github.com/F000NKKK/Yog-IDLE.git
-(cd Substrate-Platform/ui && npm install)
-cd Yog-IDLE && npm install
+git clone --branch v0.4.1 https://github.com/F000NKKK/Substrate-Platform.git
+git clone https://github.com/F000NKKK/Substrate-Data.git
+git -C Substrate-Data checkout --detach 908920c087c15b0ac1ed5efc9d89cdfb296bffb8
+mkdir -p yog
+git clone https://github.com/F000NKKK/Yog-Mod-Loader.git yog/Yog-Mod-Loader
+git -C yog/Yog-Mod-Loader checkout --detach 94f37fc6d505f2f3827f2660e3d16f274f078d4a
+git clone https://github.com/F000NKKK/Yog-IDLE.git yog/Yog-IDLE
+
+npm ci --prefix Substrate-Platform/ui
+(cd yog/Yog-Mod-Loader/rust && cargo build --locked -p yog-cli)
+cd yog/Yog-IDLE
+npm ci
+npm test
+cargo fmt --manifest-path src-tauri/Cargo.toml --all --check
 npm run tauri dev      # run with hot module reload
 npm run tauri build    # make the installers
 ```

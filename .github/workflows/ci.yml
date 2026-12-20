@@ -41,6 +41,10 @@ jobs:
           rustup show active-toolchain || rustup toolchain install
           cargo build -p yog-cli
 
+      - name: Check IDLE Rust formatting
+        working-directory: yog/Yog-IDLE/src-tauri
+        run: cargo fmt --all --check
+
       - name: Substrate's UI packages
         working-directory: Substrate-Platform/ui
         run: npm ci
@@ -60,3 +64,12 @@ jobs:
           YOG_REQUIRE_CLI: "1"
           YOG_CLI: ${{ github.workspace }}/yog/Yog-Mod-Loader/rust/target/debug/yog
         run: npx vitest run
+
+      - name: Linux Tauri build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Check IDLE Rust targets and benchmarks
+        working-directory: yog/Yog-IDLE/src-tauri
+        run: cargo check --locked --all-targets --all-features

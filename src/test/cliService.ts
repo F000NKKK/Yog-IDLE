@@ -11,12 +11,24 @@ import { yog } from "../host.generated";
 
 let service: ChildProcessWithoutNullStreams | undefined;
 /** Who waits for each answer, in the order asked. */
-const waiting: ((frame: Uint8Array) => void)[] = [];
+const waiting: { resolve: (frame: ArrayBuffer) => void; reject: (error: Error) => void }[] = [];
 let buffered = new Uint8Array(0);
 
 function start(): ChildProcessWithoutNullStreams {
   const child = spawn(CLI, [program.SERVE]);
+  const fail = (error: Error) => {
+    if (service !== child) return;
+    service = undefined;
+    buffered = new Uint8Array(0);
+    for (const request of waiting.splice(0)) request.reject(error);
+  };
+  child.once("error", fail);
+  child.stdin.on("error", fail);
+  child.once("close", (code, signal) =>
+    fail(new Error(`yog serve exited before answering (${signal ?? code ?? "unknown status"})`)),
+  );
   child.stdout.on("data", (chunk: Buffer) => {
+    if (service !== child) return;
     const joined = new Uint8Array(buffered.length + chunk.length);
     joined.set(buffered);
     joined.set(chunk, buffered.length);
@@ -26,7 +38,7 @@ function start(): ChildProcessWithoutNullStreams {
       if (buffered.length < FRAME_LEN_BYTES) return;
       const len = new DataView(buffered.buffer, buffered.byteOffset).getUint32(0, true);
       if (buffered.length < FRAME_LEN_BYTES + len) return;
-      waiting.shift()?.(buffered.slice(FRAME_LEN_BYTES, FRAME_LEN_BYTES + len));
+      waiting.shift()?.resolve(buffered.slice(FRAME_LEN_BYTES, FRAME_LEN_BYTES + len).buffer);
       buffered = buffered.slice(FRAME_LEN_BYTES + len);
     }
   });
@@ -39,9 +51,9 @@ vi.mock("substrate-platform-ui", async (original) => {
     ...actual,
     invokeCommand: (command: { command: string }, request: Uint8Array) => {
       if (command.command !== yog.code.cli.command) return actual.invokeCommand(command as never, request as never);
-      return new Promise<ArrayBuffer>((resolve) => {
+      return new Promise<ArrayBuffer>((resolve, reject) => {
         service ??= start();
-        waiting.push((answer) => resolve(answer.buffer as ArrayBuffer));
+        waiting.push({ resolve, reject });
         const frame = new Uint8Array(FRAME_LEN_BYTES + request.length);
         new DataView(frame.buffer).setUint32(0, request.length, true);
         frame.set(request, FRAME_LEN_BYTES);
