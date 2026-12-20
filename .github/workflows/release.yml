@@ -15,11 +15,24 @@ jobs:
   # The release first, once: every build then uploads into it. Builds that
   # each looked for it and created their own made two releases of one tag.
   release:
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-22.04
     steps:
-      - env:
+      - uses: actions/checkout@v7
+      - name: Validate tag and publish release notes
+        env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release view "${{ github.ref_name }}" -R "${{ github.repository }}" >/dev/null 2>&1 || gh release create "${{ github.ref_name }}" -R "${{ github.repository }}" --title "Yog IDLE ${{ github.ref_name }}" --notes "Yog IDLE — the editor, launcher and debugger for Yog mods. Download the package for your system below."
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version=$(jq -er .version src-tauri/tauri.conf.json)
+          notes="docs/releases/$version.md"
+          if [[ "$RELEASE_TAG" != "v$version" ]] || [[ ! -s "$notes" ]]; then
+            echo "Release tag must match the application version and have release notes: $notes" >&2
+            exit 1
+          fi
+          gh release view "$RELEASE_TAG" >/dev/null 2>&1 || \
+            gh release create "$RELEASE_TAG" --verify-tag --title "Yog IDLE $RELEASE_TAG" --notes-file "$notes"
 
   build:
     needs: release
@@ -90,7 +103,6 @@ jobs:
           projectPath: yog/Yog-IDLE
           tagName: ${{ github.ref_name }}
           releaseName: "Yog IDLE ${{ github.ref_name }}"
-          releaseBody: "Yog IDLE — the editor, launcher and debugger for Yog mods. Download the package for your system below."
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}

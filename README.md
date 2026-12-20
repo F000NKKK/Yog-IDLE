@@ -15,7 +15,7 @@
 
 **English** · [Русский](README.ru.md)
 
-[Download](#-download) · [Tour](#-a-tour) · [Getting started](#-getting-started) · [Building from source](#-building-from-source) · [Contributing](CONTRIBUTING.md)
+[Download](#-download) · [Tour](#-a-tour) · [Getting started](#-getting-started) · [Building from source](#-building-from-source) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
