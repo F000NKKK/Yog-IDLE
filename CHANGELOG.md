@@ -4,7 +4,7 @@
 
 ### Added
 
-- Yog Script syntax highlighting for `.ys` files, using the active editor theme.
+- Yog Script syntax highlighting for `.ys` files, with classes, methods, property accesses and macros colored by the active editor theme.
 
 ## [2.6.0]
 

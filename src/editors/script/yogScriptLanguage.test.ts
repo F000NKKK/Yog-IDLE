@@ -19,9 +19,35 @@ function tokens(doc: string): Array<[string, string]> {
 describe("Yog Script highlighting", () => {
   it("uses compiler vocabulary and does not highlight escaped keywords", () => {
     expect(tokens("server component Quote { saved synced f64 @if = 2.5e-2f64; }")).toEqual([
-      ["keyword", "server"], ["keyword", "component"], ["keyword", "saved"], ["keyword", "synced"],
+      ["keyword", "server"], ["keyword", "component"], ["className", "Quote"], ["keyword", "saved"], ["keyword", "synced"],
       ["typeName", "f64"], ["variableName", "@if"], ["operator", "="], ["number", "2.5e-2f64"],
     ]);
+  });
+
+  it("distinguishes declarations, calls, annotations and ordinary values", () => {
+    const source = `mod Probe {
+  class /* note */ Vessel {
+    [Provide("yog:test")]
+    static f64[] Calculate(Vessel input) {
+      let vessel = new Vessel();
+      assert!(vessel.Volume > 0);
+      return Math.Ceiling(input.Volume);
+    }
+    T Cast<T>(Vessel input) { return input.Cast<T>(); }
+  }
+}`;
+    const result = tokens(source);
+    expect(result).toContainEqual(["namespace", "Probe"]);
+    expect(result).toContainEqual(["className", "Vessel"]);
+    expect(result).toContainEqual(["typeName", "Vessel"]);
+    expect(result).toContainEqual(["annotation", "Provide"]);
+    expect(result).toContainEqual(["variableName.function.definition", "Calculate"]);
+    expect(result).toContainEqual(["variableName.function.definition", "Cast"]);
+    expect(result).toContainEqual(["variableName.function", "Cast"]);
+    expect(result).toContainEqual(["variableName.function", "Ceiling"]);
+    expect(result).toContainEqual(["macroName", "assert"]);
+    expect(result).toContainEqual(["propertyName", "Volume"]);
+    expect(result).toContainEqual(["variableName", "vessel"]);
   });
 
   it("preserves nested multiline comments and returns to code on the same line", () => {
@@ -42,7 +68,7 @@ describe("Yog Script highlighting", () => {
 
   it("separates characters and lifetimes, and versions from following operators", () => {
     expect(tokens("mc 1.20.1..26.2; '界' 'scope 0b10_11 20t")).toEqual([
-      ["number", "1.20.1"], ["operator", ".."],
+      ["variableName", "mc"], ["number", "1.20.1"], ["operator", ".."],
       ["number", "26.2"], ["character", "'界'"], ["labelName", "'scope"],
       ["number", "0b10_11"], ["number", "20t"],
     ]);

@@ -1,5 +1,5 @@
 import { StreamLanguage, type StringStream } from "@codemirror/language";
-import { scriptKeywords, scriptTypes } from "./words.generated";
+import { symbolStyle, type SymbolState } from "./symbolStyles";
 
 /** A lexical editor mode, not a second compiler. Open constructs survive incomplete edits. */
 type Frame =
@@ -7,7 +7,7 @@ type Frame =
   | { kind: "quoted" | "verbatim" | "raw" }
   | { kind: "interpolation"; depth: number; format: boolean };
 
-type State = { stack: Frame[] };
+type State = SymbolState & { stack: Frame[] };
 
 const identifier = /^[\p{Alphabetic}_][\p{Alphabetic}\p{Number}_]*/u;
 const verbatimName = /^@[\p{Alphabetic}_][\p{Alphabetic}\p{Number}_]*/u;
@@ -73,14 +73,13 @@ function code(stream: StringStream, state: State): string | null {
     if (stream.match(character)) return "character";
     if (stream.match(lifetime)) return "labelName";
     if (stream.match(number)) return "number";
-    if (stream.match(verbatimName)) return "variableName";
-    const match = stream.match(identifier);
+    const match = stream.match(verbatimName) || stream.match(identifier);
     if (Array.isArray(match)) {
       const [word] = match;
-      if (scriptTypes.has(word)) return "typeName";
-      if (scriptKeywords.has(word)) return "keyword";
-      return null;
+      const escaped = word.startsWith("@");
+      return symbolStyle(stream, state, escaped ? word.slice(1) : word, escaped);
     }
+    state.nextName = undefined;
     if (stream.eat("#")) return stream.match(identifier) ? "annotation" : null;
     if (stream.eat(/[=+*/%!&|^~<>?.:-]/)) return "operator";
     stream.next();
@@ -117,7 +116,7 @@ function token(stream: StringStream, state: State): string | null {
 export const yogScriptLanguage = StreamLanguage.define<State>({
   name: "Yog Script",
   startState: () => ({ stack: [] }),
-  copyState: (state) => ({ stack: state.stack.map((frame) => ({ ...frame })) }),
+  copyState: (state) => ({ ...state, stack: state.stack.map((frame) => ({ ...frame })) }),
   languageData: { commentTokens: { line: "//", block: { open: "/*", close: "*/" } } },
   token,
 });
