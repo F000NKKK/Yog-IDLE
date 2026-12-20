@@ -52,19 +52,27 @@ it("gets separate navigation targets for homonyms from unsaved Yog Script over t
 });
 
 
-it("gets parsed markdown documentation and byte ranges over the real Yog service", async () => {
+it("gets parsed Markdown and exact overload targets over the real Yog service", async () => {
   const root = await mkdtemp(join(tmpdir(), "yog-docs-"));
   try {
     const path = join(root, "Names.ys");
     await writeFile(path, "i32 Previous() => 0;");
-    const text = scriptEditorText("// 🧪 тест\r\n/// **One** argument.\r\ni32 Add(i32 n) => n;\r\n/// Two arguments.\r\ni32 Add(i32 n, i32 m) => n + m;");
+    const text = scriptEditorText("// 🧪 тест\r\n/// **One** argument.\r\ni32 Add(i32 n) => n;\r\n/// Two arguments.\r\ni32 Add(i32 n, i32 m) => n + m;\r\ni32 First() => Add(1);\r\ni32 Second() => Add(1, 2);");
     const { semantic_tokens } = await cli<{
       semantic_tokens: SemanticToken[];
     }>(serveMethod.SOURCE_CHECK, { path, text });
-    const docs = semanticRanges(text, semantic_tokens).filter(({ documentation }) => documentation);
+    const ranges = semanticRanges(text, semantic_tokens);
+    const docs = ranges.filter(({ documentation }) => documentation);
     expect(docs.map(({ from, to, documentation }) => [text.slice(from, to), documentation])).toEqual([
       ["Add", "**One** argument."],
       ["Add", "Two arguments."],
+    ]);
+    const calls = ranges.filter(({ kind, definition }) => kind === "method" && definition);
+    expect(calls.map(({ from, definition }) => [
+      from, docs.find((doc) => doc.from === definition?.from && doc.to === definition?.to)?.documentation,
+    ])).toEqual([
+      [text.indexOf("Add(1)"), "**One** argument."],
+      [text.indexOf("Add(1, 2)"), "Two arguments."],
     ]);
   } finally {
     await rm(root, { force: true, recursive: true });
