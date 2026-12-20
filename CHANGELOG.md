@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- XML and XSD can use the installed LemMinX server for schema completion and documentation. The shared editor still offers its built-in XML suggestions if the server is absent or has no result. Yog UI markup continues to use its own schema.
+
 - Added schema-backed TOML completion and hover with the installed Taplo CLI, through the same trusted-workspace language registry as Rust and YAML.
 
 - Added completion and schema-backed hover for YAML through the installed `yaml-language-server`. The workspace's language-server switch now uses the same host registry for Rust and YAML; it is off until explicitly enabled.

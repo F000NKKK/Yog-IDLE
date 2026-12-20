@@ -22,7 +22,7 @@
 - **TOML（.toml，包括 Cargo.toml）：**将[支持语言服务器的 Taplo CLI](https://taplo.tamasfe.dev/cli/installation/cargo.html) 加入 PATH，并启用同一个工作区选项。Taplo 根据架构提供补全和文档。可在文件顶部通过 `#:schema ./cargo.schema.json` 指定本地架构。
 - **Yog Script (.ys)：**配套的 Yog CLI 提供补全、语义高亮、定义跳转及来自 `///` 注释的文档。
 - **JSON：**补全使用当前文件内容和编辑器可用的架构。已知的 JSON Schema 版本可离线使用；不会下载未知的 `$schema` 地址。架构可以提供字段说明和示例。
-- **XML：**普通 XML 提供结束标签和标准属性补全。`.yui` 源码编辑器及分栏设计器的源码窗格还会根据 Yog UI 词汇表提供元素、属性和值建议，并使用 IDE 当前语言显示说明。
+- **XML：**不使用语言服务器时，仍会提供结束标签和标准属性。将 [LemMinX 原生程序](https://github.com/redhat-developer/vscode-xml#lemminx-binary) 以 `lemminx` 为程序名加入 PATH，并启用工作区语言服务器，即可分析 `.xml` 和 `.xsd`。XML 文件可使用 `xsi:noNamespaceSchemaLocation="./schema.xsd"` 引用本地架构。IDLE 禁用了 LemMinX 的外部架构下载。两种 `.yui` 源码视图仍使用 Yog UI 自有词汇表和本地化说明。
 
 其他格式保留各自的语法高亮；上下文建议和文档需要语言提供程序。所有语言共用同一个编辑器界面。
 

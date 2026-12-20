@@ -25,7 +25,7 @@ Use **F12** or **Shift-click** when the analyzer supplies a definition.
 - **TOML (.toml, including Cargo.toml):** put the [Taplo CLI with language-server support](https://taplo.tamasfe.dev/cli/installation/cargo.html) on PATH and enable the same workspace switch. Taplo serves suggestions and documentation from its schemas. To choose a local schema, add `#:schema ./cargo.schema.json` at the top of the file.
 - **Yog Script (.ys):** the matching Yog CLI supplies symbols, documentation from `///` comments, completions and navigation.
 - **JSON:** suggestions use the current document and any schema available to the editor. Known JSON Schema dialects work offline; unknown `$schema` URLs are not fetched. Schema fields can provide documentation and examples.
-- **XML:** plain XML offers closing tags and standard attributes. The Screen Source Editor and the source pane in the split view also use the Yog UI vocabulary for element, attribute and value suggestions, with descriptions in the IDE language.
+- **XML:** plain XML offers closing tags and standard attributes. With the native [LemMinX binary](https://github.com/redhat-developer/vscode-xml#lemminx-binary) named `lemminx` on PATH and the workspace switch enabled, `.xml` and `.xsd` use the XML language server. XML files can reference a local XSD with `xsi:noNamespaceSchemaLocation="./schema.xsd"`; IDLE configures LemMinX not to download external schemas. Yog UI markup keeps its own vocabulary and localized documentation in both source views.
 
 Other formats keep their own highlighting; full documentation and completion
 need a language provider. All providers use the same editor UI.

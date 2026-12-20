@@ -25,10 +25,19 @@ pub(crate) fn definitions() -> Languages {
     let mut toml = ServerDefinition::new("taplo");
     toml.args = vec!["lsp".into(), "stdio".into()];
 
+    let mut xml = ServerDefinition::new("lemminx");
+    xml.initialization_options = Some(json!({
+        "settings": { "xml": {
+            "downloadExternalResources": { "enabled": false },
+            "validation": { "resolveExternalEntities": false }
+        } }
+    }));
+
     Languages::new(vec![
         registration("rust", &["rs"], rust),
         registration("yaml", &["yml", "yaml"], yaml),
         registration("toml", &["toml"], toml),
+        registration("xml", &["xml", "xsd"], xml),
     ])
 }
 
@@ -36,6 +45,20 @@ pub(crate) fn definitions() -> Languages {
 mod tests {
     use super::*;
     use std::path::Path;
+
+    #[test]
+    fn standard_xml_uses_lemminx_but_yog_ui_keeps_its_own_vocabulary() {
+        let catalog = definitions();
+        for path in ["catalog.xml", "schema.XSD"] {
+            let language = catalog.for_path(Path::new(path)).unwrap();
+            let server = language.server.as_ref().unwrap();
+            assert_eq!(language.id, "xml");
+            assert_eq!(server.command, "lemminx");
+            assert!(!server.initialization_options.as_ref().unwrap()
+                ["settings"]["xml"]["downloadExternalResources"]["enabled"].as_bool().unwrap());
+        }
+        assert!(catalog.for_path(Path::new("screen.yui")).is_none());
+    }
 
     #[test]
     fn cargo_manifest_and_generic_toml_use_the_same_server() {
