@@ -186,7 +186,8 @@ pull), поиск по файлам и символам, поиск и заме�
 Запустите команды из каталога, в котором должны появиться `yog/`, `Substrate-Platform/` и `Substrate-Data/`:
 
 ```bash
-git clone --branch v0.4.1 https://github.com/F000NKKK/Substrate-Platform.git
+git clone https://github.com/F000NKKK/Substrate-Platform.git
+git -C Substrate-Platform checkout --detach 82133881d032a9c91197e055c72c4e43cd0d22ad
 git clone https://github.com/F000NKKK/Substrate-Data.git
 git -C Substrate-Data checkout --detach 908920c087c15b0ac1ed5efc9d89cdfb296bffb8
 mkdir -p yog

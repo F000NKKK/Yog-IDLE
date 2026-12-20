@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- In source editors, Tab inserts the configured indentation (four spaces by default), Shift+Tab outdents, and Escape then Tab still moves focus out of the editor.
+
 ## [2.6.1]
 
 ### Added

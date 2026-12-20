@@ -131,7 +131,7 @@ Yog IDLE 是 [Yog Minecraft 模组](https://github.com/F000NKKK/Yog-Mod-Loader)�
 
 ```bash
 git clone https://github.com/F000NKKK/Substrate-Platform.git
-git -C Substrate-Platform checkout --detach 7de587644211d817af7736aabc7efa9c5c4e33ca
+git -C Substrate-Platform checkout --detach 82133881d032a9c91197e055c72c4e43cd0d22ad
 git clone https://github.com/F000NKKK/Substrate-Data.git
 git -C Substrate-Data checkout --detach 908920c087c15b0ac1ed5efc9d89cdfb296bffb8
 mkdir -p yog
