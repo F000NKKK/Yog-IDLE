@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Substrate-Platform
-          ref: 82cb66e48f92bb781abef05a8978b3b60479aa06 # shared highlighted Quick Info and documentation links
+          ref: 9f122acee637f01eac4aba83e67bef655dea3693 # shared Parameter Info and responsive documentation
           path: Substrate-Platform
       - uses: actions/checkout@v7
         with:
