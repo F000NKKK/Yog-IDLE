@@ -1,6 +1,6 @@
 import { StateEffect, StateField } from "@codemirror/state";
 import { Decoration, EditorView, hoverTooltip, keymap, ViewPlugin, type DecorationSet } from "@codemirror/view";
-import { hoverDocumentation, hslToCss, type EditorColorScheme } from "substrate-platform-ui";
+import { getEditorView, hoverDocumentation, hslToCss, openFile, type EditorColorScheme } from "substrate-platform-ui";
 import type { IdentifierColors } from "./identifierStyles";
 import { semanticRanges, type SemanticKind, type SemanticToken } from "./semanticSymbols";
 
@@ -28,6 +28,16 @@ function navigate(view: EditorView, pos: number, keyboard = false): boolean {
   const ranges = view.state.field(semanticMarks).navigation;
   const target = ranges.find(({ from, to }) => from <= pos && pos < to)
     ?? (keyboard ? ranges.find(({ to }) => to === pos) : undefined);
+  if (target?.projectDefinition) {
+    const { path, line, column, line_text } = target.projectDefinition;
+    const open = getEditorView(path);
+    // The analyzer read the sibling on disk. A dirty tab might not contain
+    // that declaration at the old location, so open it without a false jump.
+    const current = open?.state.doc;
+    const matches = !current || (line <= current.lines && current.line(line).text === line_text);
+    openFile(matches ? { path, line, column } : { path });
+    return true;
+  }
   if (!target?.definition) return false;
   const { from, to } = target.definition;
   view.dispatch({
@@ -89,11 +99,11 @@ function kindClass(kind: SemanticKind): string {
 export function showSemanticMarks(view: EditorView, text: string, tokens: readonly SemanticToken[]) {
   if (text !== view.state.doc.toString()) return;
   const ranges = semanticRanges(text, tokens);
-  const marks = ranges.map(({ from, to, kind, definition }) =>
-    Decoration.mark({ class: kindClass(kind) + (definition ? " cm-yog-definition" : "") }).range(from, to));
+  const marks = ranges.map(({ from, to, kind, definition, projectDefinition }) =>
+    Decoration.mark({ class: kindClass(kind) + (definition || projectDefinition ? " cm-yog-definition" : "") }).range(from, to));
   view.dispatch({ effects: setMarks.of({
     marks: Decoration.set(marks, true),
-    navigation: ranges.filter(({ definition }) => definition !== undefined),
+    navigation: ranges.filter(({ definition, projectDefinition }) => definition !== undefined || projectDefinition !== undefined),
     docs: ranges.filter(({ documentation }) => documentation !== undefined),
   }) });
 }

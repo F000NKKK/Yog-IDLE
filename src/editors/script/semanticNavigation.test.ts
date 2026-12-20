@@ -1,7 +1,13 @@
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
+import { getEditorView, openFile } from "substrate-platform-ui";
 import { expect, it, vi } from "vitest";
 import { scriptDocumentationAt, scriptNavigation, semanticMarks, showSemanticMarks } from "./semanticDecorations";
+
+vi.mock("substrate-platform-ui", async (original) => {
+  const actual = await original<typeof import("substrate-platform-ui")>();
+  return { ...actual, getEditorView: vi.fn(), openFile: vi.fn() };
+});
 
 it("jumps by F12 and Shift-click only for a current compiler-resolved token", () => {
   const source = "// 🧪\ni32 Use(i32 value) => value;";
@@ -57,4 +63,35 @@ it("shows docs by declaration span and follows only compiler-resolved references
     editor.dispatch({ changes: { from: 0, insert: "// changed\n" } });
     expect(scriptDocumentationAt(editor, declaration + 11)).toBeUndefined();
   } finally { editor.destroy(); }
+});
+
+it("opens a sibling at its declared position and avoids a stale jump in an edited tab", () => {
+  const path = "/project/src/Reader.ys";
+  const line = "  static i32 Read() => 3;";
+  const source = "Read()";
+  const initial = new EditorView({
+    state: EditorState.create({ doc: source, extensions: [semanticMarks, scriptNavigation] }),
+    parent: document.body,
+  });
+  const destination = new EditorView({ state: EditorState.create({ doc: "\n" + line }) });
+  vi.mocked(getEditorView).mockReturnValue(destination);
+  const f12 = () => initial.contentDOM.dispatchEvent(new KeyboardEvent("keydown", {
+    key: "F12", bubbles: true, cancelable: true,
+  }));
+  try {
+    showSemanticMarks(initial, source, [{
+      start: 0, end: 4, kind: "method",
+      project_definition: { path, line: 2, column: 14, line_text: line },
+    }]);
+    expect(f12()).toBe(false);
+    expect(openFile).toHaveBeenLastCalledWith({ path, line: 2, column: 14 });
+    destination.dispatch({ changes: { from: 0, insert: "// changed\n" } });
+    expect(f12()).toBe(false);
+    expect(openFile).toHaveBeenLastCalledWith({ path });
+  } finally {
+    vi.mocked(getEditorView).mockReset();
+    vi.mocked(openFile).mockReset();
+    destination.destroy();
+    initial.destroy();
+  }
 });

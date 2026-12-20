@@ -5,11 +5,19 @@ export type SemanticKind =
   | "type" | "enum" | "enum_variant" | "method" | "property"
   | "parameter" | "variable" | "constant" | "lifetime";
 
+export interface ProjectDefinition {
+  path: string;
+  line: number;
+  column: number;
+  line_text: string;
+}
+
 export interface SemanticToken {
   start: number;
   end: number;
   kind: SemanticKind;
   definition?: { start: number; end: number } | null;
+  project_definition?: ProjectDefinition | null;
   documentation?: string | null;
 }
 
@@ -48,6 +56,13 @@ export function scriptEditorText(text: string): string {
   return text.replace(/\r\n?/g, "\n");
 }
 
+function isProjectDefinition(target: ProjectDefinition | null | undefined): target is ProjectDefinition {
+  return !!target && typeof target.path === "string" && target.path.length > 0
+    && Number.isSafeInteger(target.line) && target.line >= 1
+    && Number.isSafeInteger(target.column) && target.column >= 1
+    && typeof target.line_text === "string" && target.column <= target.line_text.length;
+}
+
 /** Serve positions are UTF-8; CodeMirror positions are UTF-16. */
 export function semanticRanges(text: string, tokens: readonly SemanticToken[]) {
   const endpoints = new Set(tokens.flatMap(({ start, end, definition }) =>
@@ -63,7 +78,7 @@ export function semanticRanges(text: string, tokens: readonly SemanticToken[]) {
     if (endpoints.has(bytes)) offsets.set(bytes, units);
     if (offsets.size === endpoints.size) break;
   }
-  return tokens.flatMap(({ start, end, kind, definition, documentation }) => {
+  return tokens.flatMap(({ start, end, kind, definition, project_definition, documentation }) => {
     const from = offsets.get(start);
     const to = offsets.get(end);
     if (from === undefined || to === undefined || from >= to) return [];
@@ -72,6 +87,7 @@ export function semanticRanges(text: string, tokens: readonly SemanticToken[]) {
     return [{
       from, to, kind,
       ...(documentation ? { documentation } : {}),
+      ...(isProjectDefinition(project_definition) ? { projectDefinition: project_definition } : {}),
       ...(typeof startOfDefinition === "number" && typeof endOfDefinition === "number" && startOfDefinition < endOfDefinition
         ? { definition: { from: startOfDefinition, to: endOfDefinition } }
         : {}),
