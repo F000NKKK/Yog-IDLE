@@ -3,22 +3,24 @@ import { Prec } from "@codemirror/state";
 import { keymap } from "@codemirror/view";
 import { serveMethod, serveParam } from "../../data/yogIds.generated";
 import { cli } from "../../toolchain/cli";
-import { utf16Offsets } from "./semanticSymbols";
+import { utf16Offsets, type SemanticKind } from "./semanticSymbols";
 
 interface CompletionReply {
   start: number;
   end: number;
-  names: { spelling: string; kind: "parameter" | "variable" | "method" }[];
+  names: { spelling: string; kind: SemanticKind }[];
 }
 
 const word = /@?[\p{Alphabetic}_][\p{Alphabetic}\p{Number}_]*/u;
+const memberTrigger = /\.[ \t]*$/;
 const encoder = new TextEncoder();
 
 /** Asks the compiler about the current buffer, never the saved copy. */
 export function scriptCompletionSource(path: string): CompletionSource {
   return async (context) => {
     const { state, view, pos } = context;
-    if (!view || state.readOnly || (!context.explicit && !context.matchBefore(word))) return null;
+    if (!view || state.readOnly) return null;
+    if (!context.explicit && !context.matchBefore(word) && !context.matchBefore(memberTrigger)) return null;
     const doc = state.doc;
     const text = doc.toString();
     const offset = encoder.encode(text.slice(0, pos)).length;
@@ -41,7 +43,7 @@ export function scriptCompletionSource(path: string): CompletionSource {
         filter: false,
         options: result.names.map(({ spelling, kind }) => ({
           label: spelling,
-          type: kind === "parameter" ? "variable" : kind,
+          type: kind === "parameter" ? "variable" : kind === "enum_variant" ? "enum" : kind,
         })),
       };
     } catch {
