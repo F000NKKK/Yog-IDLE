@@ -1,6 +1,7 @@
 import type { StringStream } from "@codemirror/language";
 import { declaredTypeEnd, typeEnd, typeListEnd } from "./typeSyntax";
 import { ENUM_TYPE, ENUM_VARIANT } from "./enumStyles";
+import { SCRIPT_PROPERTY, SCRIPT_VARIABLE } from "./identifierStyles";
 import { enumPunctuation, enumVariant, markEnumAccess, startEnum, startEnums, type EnumState } from "./enumSyntax";
 import { scriptKeywords, scriptTypes } from "./words.generated";
 
@@ -84,6 +85,6 @@ export function symbolStyle(stream: StringStream, state: SymbolState, name: stri
     return "variableName.function";
   }
 
-  if (/(?<!\.)\.\s*$/.test(stream.string.slice(0, stream.start))) return "propertyName";
-  return "variableName";
+  if (/(?<!\.)\.\s*$/.test(stream.string.slice(0, stream.start))) return SCRIPT_PROPERTY;
+  return SCRIPT_VARIABLE;
 }

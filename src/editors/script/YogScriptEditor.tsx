@@ -2,24 +2,27 @@ import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { useEffect, useMemo, useState } from "react";
 import { TextEditor, useTheme, type EditorProps, type EditorView } from "substrate-platform-ui";
 import { ENUM_TYPE, ENUM_VARIANT, enumTags } from "./enumStyles";
+import { SCRIPT_PROPERTY, SCRIPT_VARIABLE, darkIdentifiers, identifierTags, lightIdentifiers, type IdentifierColors } from "./identifierStyles";
 import { semanticMarks, semanticTheme, showSemanticMarks } from "./semanticDecorations";
 import { useSemanticSymbols } from "./semanticSymbols";
 import { yogScriptLanguage, yogScriptLexicalLanguage } from "./yogScriptLanguage";
 
-function enumPalette(type: string, variant: string) {
+function scriptPalette(type: string, variant: string, identifiers: IdentifierColors) {
   const fallback = syntaxHighlighting(HighlightStyle.define([
     { tag: enumTags[ENUM_TYPE], color: type },
     { tag: enumTags[ENUM_VARIANT], color: variant },
+    { tag: identifierTags[SCRIPT_PROPERTY], color: identifiers.property },
+    { tag: identifierTags[SCRIPT_VARIABLE], color: identifiers.variable },
   ]));
-  return { type, variant, fallback };
+  return { type, variant, identifiers, fallback };
 }
 
 // Violet marks the enum's type, amber its values. Both palettes retain
 // contrast instead of using the dark palette unchanged on light editor paper.
-const dark = enumPalette("#cfa8f0", "#eebd78");
-const light = enumPalette("#753697", "#8b4800");
-const darkWarm = enumPalette("#f0a7d8", "#8ddbc4");
-const lightWarm = enumPalette("#892861", "#156654");
+const dark = scriptPalette("#cfa8f0", "#eebd78", darkIdentifiers);
+const light = scriptPalette("#753697", "#8b4800", lightIdentifiers);
+const darkWarm = scriptPalette("#f0a7d8", "#8ddbc4", darkIdentifiers);
+const lightWarm = scriptPalette("#892861", "#156654", lightIdentifiers);
 
 export function YogScriptEditor(props: EditorProps) {
   const { editorColors } = useTheme();
@@ -32,7 +35,7 @@ export function YogScriptEditor(props: EditorProps) {
   const analyzed = snapshot !== undefined;
   const extensions = useMemo(() => [
     semanticMarks,
-    semanticTheme(editorColors, palette.type, palette.variant),
+    semanticTheme(editorColors, palette.type, palette.variant, palette.identifiers),
     palette.fallback,
   ], [editorColors, palette]);
   useEffect(() => {

@@ -1,5 +1,6 @@
 import { StreamLanguage, type StringStream } from "@codemirror/language";
 import { enumTags } from "./enumStyles";
+import { identifierTags } from "./identifierStyles";
 import { scriptKeywords, scriptTypes } from "./words.generated";
 import { startSymbols, symbolPunctuation, symbolStyle, type SymbolState } from "./symbolStyles";
 
@@ -131,7 +132,7 @@ function language(contextual: boolean) {
       enumBody: state.enumBody && { ...state.enumBody },
       stack: state.stack.map((frame) => ({ ...frame })),
     }),
-    tokenTable: enumTags,
+    tokenTable: { ...enumTags, ...identifierTags },
     languageData: { commentTokens: { line: "//", block: { open: "/*", close: "*/" } } },
     token,
   });

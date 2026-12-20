@@ -1,6 +1,7 @@
 import { StateEffect, StateField } from "@codemirror/state";
 import { Decoration, EditorView, type DecorationSet } from "@codemirror/view";
 import { hslToCss, type EditorColorScheme } from "substrate-platform-ui";
+import type { IdentifierColors } from "./identifierStyles";
 import { semanticRanges, type SemanticKind, type SemanticToken } from "./semanticSymbols";
 
 const setMarks = StateEffect.define<DecorationSet>();
@@ -26,12 +27,13 @@ export function showSemanticMarks(view: EditorView, text: string, tokens: readon
   view.dispatch({ effects: setMarks.of(Decoration.set(ranges, true)) });
 }
 
-export function semanticTheme(colors: EditorColorScheme, enumType: string, enumVariant: string) {
-  const variable = hslToCss(colors.variable);
+export function semanticTheme(
+  colors: EditorColorScheme, enumType: string, enumVariant: string, identifiers: IdentifierColors,
+) {
   const roles: Record<SemanticKind, string> = {
     type: hslToCss(colors.type), enum: enumType, enum_variant: enumVariant,
-    method: hslToCss(colors.function), property: variable, parameter: variable,
-    variable, constant: hslToCss(colors.number), lifetime: hslToCss(colors.function),
+    method: hslToCss(colors.function), property: identifiers.property, parameter: identifiers.variable,
+    variable: identifiers.variable, constant: hslToCss(colors.number), lifetime: hslToCss(colors.function),
   };
   return EditorView.theme(Object.fromEntries(
     Object.entries(roles).map(([role, color]) => [".cm-yog-semantic-" + role, { color }]),

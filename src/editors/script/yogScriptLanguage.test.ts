@@ -20,7 +20,7 @@ describe("Yog Script highlighting", () => {
   it("uses compiler vocabulary and does not highlight escaped keywords", () => {
     expect(tokens("server component Quote { saved synced f64 @if = 2.5e-2f64; }")).toEqual([
       ["keyword", "server"], ["keyword", "component"], ["className", "Quote"], ["keyword", "saved"], ["keyword", "synced"],
-      ["typeName", "f64"], ["variableName", "@if"], ["operator", "="], ["number", "2.5e-2f64"],
+      ["typeName", "f64"], ["scriptVariable", "@if"], ["operator", "="], ["number", "2.5e-2f64"],
     ]);
   });
 
@@ -46,8 +46,8 @@ describe("Yog Script highlighting", () => {
     expect(result).toContainEqual(["variableName.function", "Cast"]);
     expect(result).toContainEqual(["variableName.function", "Ceiling"]);
     expect(result).toContainEqual(["macroName", "assert"]);
-    expect(result).toContainEqual(["propertyName", "Volume"]);
-    expect(result).toContainEqual(["variableName", "vessel"]);
+    expect(result).toContainEqual(["scriptProperty", "Volume"]);
+    expect(result).toContainEqual(["scriptVariable", "vessel"]);
   });
 
   it("preserves nested multiline comments and returns to code on the same line", () => {
@@ -68,7 +68,7 @@ describe("Yog Script highlighting", () => {
 
   it("separates characters and lifetimes, and versions from following operators", () => {
     expect(tokens("mc 1.20.1..26.2; '界' 'scope 0b10_11 20t")).toEqual([
-      ["variableName", "mc"], ["number", "1.20.1"], ["operator", ".."],
+      ["scriptVariable", "mc"], ["number", "1.20.1"], ["operator", ".."],
       ["number", "26.2"], ["character", "'界'"], ["labelName", "'scope"],
       ["number", "0b10_11"], ["number", "20t"],
     ]);
@@ -90,7 +90,7 @@ it("colors nested return types and declared enums separately from classes", () =
     ["variableName.function.definition", "Parse"], ["variableName.function.definition", "Current"],
   ]) expect(parsed).toContainEqual([kind, name]);
   expect(parsed.filter(([, name]) => name === "Mode")).toEqual(Array(5).fill(["enumType", "Mode"]));
-  expect(parsed).toContainEqual(["variableName", "x"]);
+  expect(parsed).toContainEqual(["scriptVariable", "x"]);
 });
 
 it("distinguishes enum variants in declarations and qualified uses", () => {
@@ -103,8 +103,8 @@ it("distinguishes enum variants in declarations and qualified uses", () => {
     ["enumVariant", "Idle"], ["enumVariant", "Charging"], ["enumVariant", "Full"],
     ["enumVariant", "Charging"], ["enumVariant", "Idle"], ["enumVariant", "Full"],
   ]);
-  expect(parsed).toContainEqual(["propertyName", "Full"]);
+  expect(parsed).toContainEqual(["scriptProperty", "Full"]);
   expect(parsed).toContainEqual(["variableName.function", "Parse"]);
   expect(parsed).toContainEqual(["typeName", "i32"]);
-  expect(parsed).toContainEqual(["variableName", "Rate"]);
+  expect(parsed).toContainEqual(["scriptVariable", "Rate"]);
 });
