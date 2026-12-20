@@ -43,16 +43,19 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Substrate-Platform
+          ref: 7de587644211d817af7736aabc7efa9c5c4e33ca # v0.4.1
           path: Substrate-Platform
       # Substrate Data's TypeScript port (substrate.paths.ts).
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Substrate-Data
+          ref: 908920c087c15b0ac1ed5efc9d89cdfb2965
           path: Substrate-Data
       # The loader's crates (yog-ids, yog-home, the debugger's) are patched in from its checkout.
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
+          ref: 94f37fc6d505f2f3827f2660e3d16f274f078d4a
           path: yog/Yog-Mod-Loader
 
       - name: Linux libraries

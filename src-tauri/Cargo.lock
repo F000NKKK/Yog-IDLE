@@ -2680,9 +2680,9 @@ dependencies = [
 
 [[package]]
 name = "pin-project-lite"
-version = "0.2.17"
+version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "pkg-config"
@@ -3530,9 +3530,9 @@ dependencies = [
 
 [[package]]
 name = "substrate-lock"
-version = "0.1.0"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0fbf0e47bc6a1fff99a95208d3c67bc7b5081995153c06844bb47c334f0d2807"
+checksum = "856ed76c8d76cbb83f588ea06f0a6f5def83b639c7277b42da852d51f05ab8f0"
 
 [[package]]
 name = "substrate-message"
@@ -5212,6 +5212,8 @@ dependencies = [
 [[package]]
 name = "yog-debugger"
 version = "0.18.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "606e7747cd714577fb9abe340ddd17ce7130cbe83d0cd6f4beb9995a5939ed8f"
 dependencies = [
  "iced-x86",
  "libc",
@@ -5221,7 +5223,7 @@ dependencies = [
  "windows-sys 0.61.2",
  "yog-hot-reload",
  "yog-symbols",
- "yog-sync",
+ "yog-sync 0.8.0 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -5238,13 +5240,13 @@ dependencies = [
 
 [[package]]
 name = "yog-hot-reload"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "libloading 0.9.0",
  "serde",
  "substrate-data",
+ "substrate-lock",
  "yog-data",
- "yog-sync",
 ]
 
 [[package]]
@@ -5294,7 +5296,7 @@ dependencies = [
 
 [[package]]
 name = "yog-ids"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "const_format",
  "yog-codegen",
@@ -5306,23 +5308,29 @@ dependencies = [
 name = "yog-logging"
 version = "0.7.0"
 dependencies = [
- "yog-sync",
+ "yog-sync 0.8.0",
 ]
 
 [[package]]
 name = "yog-symbols"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "addr2line",
  "gimli",
  "object",
+ "substrate-lock",
  "yog-ids",
- "yog-sync",
 ]
 
 [[package]]
 name = "yog-sync"
 version = "0.8.0"
+
+[[package]]
+name = "yog-sync"
+version = "0.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7976259bc291ded0dc7e56df418161fe03119e47a55c7e49de2ca39d4f4c5883"
 
 [[package]]
 name = "yoke"

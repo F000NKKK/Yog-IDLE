@@ -6,7 +6,6 @@ registerTranslations(RU, {
   "No project open — use File > Open Project or Open Folder.": "Проект не открыт — используйте Файл > Открыть проект или Открыть папку.",
   Open: "Открыть",
   "Open With": "Открыть с помощью",
-  "New Folder": "Создать папку",
   Rename: "Переименовать",
   "Copy Full Path": "Копировать полный путь",
   "Copy File Name": "Копировать имя файла",

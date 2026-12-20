@@ -35,7 +35,7 @@ toml = "1"
 toml_edit = "0.25"
 # Where the Environment options and IDE-installed tools live.
 dirs = "7"
-substrate-lock = "0.1.0"
+substrate-lock = "0.1.1"
 substrate-project-domain = "0.1.0"
 substrate-project-toml = "0.1.0"
 substrate-state-json = "0.1.0"
@@ -94,7 +94,6 @@ required-features = ["bench"]
 [patch.crates-io]
 yog-codegen = { path = "../../Yog-Mod-Loader/rust/crates/yog-codegen" }
 yog-codegen-typescript = { path = "../../Yog-Mod-Loader/rust/crates/yog-codegen-typescript" }
-yog-debugger = { path = "../../Yog-Mod-Loader/rust/crates/yog-debugger" }
 yog-ids = { path = "../../Yog-Mod-Loader/rust/crates/yog-ids" }
 yog-home = { path = "../../Yog-Mod-Loader/rust/crates/yog-home" }
 yog-data = { path = "../../Yog-Mod-Loader/rust/crates/yog-data" }
