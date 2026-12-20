@@ -74,3 +74,21 @@ describe("Yog Script highlighting", () => {
     ]);
   });
 });
+
+it("colors nested return types and declared enums separately from classes", () => {
+  const parsed = tokens(
+    "enum Mode { Idle }\n" +
+    "class Battery<TUnit> : Machine, Power<Mode> {\n" +
+    "  System.Result<List<Mode?[]>, Model.Error> Parse(Mode mode) { return x < 4 ? mode : Mode.Idle; }\n" +
+    "  Battery Current() { return new Battery(); }\n" +
+    "}"
+  );
+  for (const [kind, name] of [
+    ["atom", "Mode"], ["className", "Battery"], ["typeName", "Machine"], ["typeName", "TUnit"],
+    ["typeName", "Power"], ["typeName", "System"], ["typeName", "Result"], ["typeName", "List"],
+    ["typeName", "Model"], ["typeName", "Error"], ["typeName", "Battery"],
+    ["variableName.function.definition", "Parse"], ["variableName.function.definition", "Current"],
+  ]) expect(parsed).toContainEqual([kind, name]);
+  expect(parsed.filter(([, name]) => name === "Mode")).toEqual(Array(5).fill(["atom", "Mode"]));
+  expect(parsed).toContainEqual(["variableName", "x"]);
+});

@@ -1,5 +1,5 @@
 import { StreamLanguage, type StringStream } from "@codemirror/language";
-import { symbolStyle, type SymbolState } from "./symbolStyles";
+import { startSymbols, symbolPunctuation, symbolStyle, type SymbolState } from "./symbolStyles";
 
 /** A lexical editor mode, not a second compiler. Open constructs survive incomplete edits. */
 type Frame =
@@ -79,16 +79,16 @@ function code(stream: StringStream, state: State): string | null {
       const escaped = word.startsWith("@");
       return symbolStyle(stream, state, escaped ? word.slice(1) : word, escaped);
     }
-    state.nextName = undefined;
-    if (stream.eat("#")) return stream.match(identifier) ? "annotation" : null;
-    if (stream.eat(/[=+*/%!&|^~<>?.:-]/)) return "operator";
-    stream.next();
-    return null;
+    const char = stream.next();
+    symbolPunctuation(stream, state, char || undefined);
+    if (char === "#") return stream.match(identifier) ? "annotation" : null;
+    return char && /[=+*/%!&|^~<>?.:-]/.test(char) ? "operator" : null;
   }
   return "string";
 }
 
 function token(stream: StringStream, state: State): string | null {
+  if (stream.sol()) state.typeThrough = -1;
   const top = state.stack.at(-1);
   if (top?.kind === "comment") return comment(stream, state, top);
   if (top?.kind === "interpolation") {
@@ -115,7 +115,7 @@ function token(stream: StringStream, state: State): string | null {
 
 export const yogScriptLanguage = StreamLanguage.define<State>({
   name: "Yog Script",
-  startState: () => ({ stack: [] }),
+  startState: () => ({ ...startSymbols(), stack: [] }),
   copyState: (state) => ({ ...state, stack: state.stack.map((frame) => ({ ...frame })) }),
   languageData: { commentTokens: { line: "//", block: { open: "/*", close: "*/" } } },
   token,
