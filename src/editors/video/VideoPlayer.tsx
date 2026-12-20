@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { containRect, fitCanvasToDisplay } from "substrate-platform-ui";
 import { type Frames, type Render, frameSeconds, playFrom } from "./preview";
 
 // The video designer's screen: the render's frames drawn as the game shows
@@ -56,13 +57,6 @@ function restart(s: State, l: Live, at: number) {
   s.stop = l.sound && l.playing ? playFrom(l.sound, at, l.volume) : null;
 }
 
-/** The part of `w`×`h` a picture of `iw`×`ih` fills, kept in proportion. */
-function letterbox(w: number, h: number, iw: number, ih: number): [number, number, number, number] {
-  const scale = Math.min(w / iw, h / ih);
-  const [dw, dh] = [iw * scale, ih * scale];
-  return [(w - dw) / 2, (h - dh) / 2, dw, dh];
-}
-
 export function VideoPlayer({ render, frames, sound, playing, looping, volume, seek, onTime, onEnd }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const state = useRef<State>({ at: 0, since: 0, stop: null, sought: null });
@@ -107,11 +101,10 @@ export function VideoPlayer({ render, frames, sound, playing, looping, volume, s
       const c = canvas.current;
       const g = c?.getContext("2d");
       if (c && g) {
-        const [w, h] = [c.clientWidth * devicePixelRatio, c.clientHeight * devicePixelRatio];
-        if (c.width !== w || c.height !== h) [c.width, c.height] = [w, h];
+        const { width: w, height: h } = fitCanvasToDisplay(c);
         g.fillStyle = BACKDROP;
         g.fillRect(0, 0, w, h);
-        if (img) g.drawImage(img, ...letterbox(w, h, render.width, render.height));
+        if (img) g.drawImage(img, ...containRect(w, h, render.width, render.height));
       }
       const t = performance.now();
       if (t - told > TELL_EVERY) {

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { fitCanvasToDisplay } from "substrate-platform-ui";
 import { peaks } from "./audio";
 
 // A sound's waveform: its loudness along its length, and where it's playing.
@@ -24,10 +25,9 @@ export function Waveform({ buffer, at }: { buffer: AudioBuffer | null; at: numbe
     const c = canvas.current;
     const g = c?.getContext("2d");
     if (!c || !g) return;
-    const w = (c.width = c.clientWidth * devicePixelRatio);
-    const h = (c.height = c.clientHeight * devicePixelRatio);
+    const { width: w, height: h, pixelRatio } = fitCanvasToDisplay(c);
     g.clearRect(0, 0, w, h);
-    if (!buffer) return;
+    if (!buffer || !w || !h) return;
     const p = cachedPeaks(buffer, w);
     g.fillStyle = WAVE;
     for (let x = 0; x < w; x++) {
@@ -36,7 +36,7 @@ export function Waveform({ buffer, at }: { buffer: AudioBuffer | null; at: numbe
     }
     if (at !== null) {
       g.fillStyle = HEAD;
-      g.fillRect(Math.round(at * w), 0, devicePixelRatio, h);
+      g.fillRect(Math.round(at * w), 0, pixelRatio, h);
     }
   }, [buffer, at]);
   return <canvas ref={canvas} className="sound-wave" />;
