@@ -46,12 +46,14 @@ pub fn run() -> tauri::Result<()> {
         .unwrap_or_default();
     toolchain::tools::apply_to_process_at_startup(&build_settings);
 
+    let languages = app::language_servers::definitions()
+        .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))?;
     let builder = tauri::Builder::default()
         // Substrate's own commands (the workspace, Source Control): what its UI calls.
         .plugin(tauri_plugin_substrate::init_with(
             tauri_plugin_substrate::Options {
                 search: project::manifest::SEARCH_LAYOUT.clone(),
-                languages: app::language_servers::definitions(),
+                languages,
                 // Search and replace see Yog formats' files as the editor does.
                 text_views: toolchain::cli::text_views(),
                 state: Some(tauri_plugin_substrate::StateOptions {

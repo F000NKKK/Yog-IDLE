@@ -56,6 +56,7 @@ substrate-process = "0.1.0"
 substrate-run-toml = "0.1.0"
 # Substrate's host commands (the workspace, Source Control), as its UI calls them.
 substrate-lsp-domain = "0.1.0"
+substrate-lsp-toml = "0.1.0"
 tauri-plugin-substrate = { version = "0.1.2", features = ["fs", "git", "lsp", "search", "state", "terminal"] }
 tauri-plugin-window-state = "2"
 # Find in Files / Code Search (`search.rs`, `symbols.rs`): a .gitignore-aware

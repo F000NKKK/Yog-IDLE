@@ -1,6 +1,6 @@
 import { jsonLanguage, registerFileTypes } from "substrate-platform-ui";
 import "../content/icons";
-import { yogScriptLanguage } from "../editors/script/yogScriptLanguage";
+import { yogScriptLanguage } from "@yog/script-language";
 import { fileTypeId, formats } from "./yogFileTypes";
 import { GAME_NAMESPACE } from "../data/yogFormat";
 

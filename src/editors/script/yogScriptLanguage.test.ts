@@ -1,7 +1,7 @@
 import { ensureSyntaxTree } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
-import { yogScriptLanguage } from "./yogScriptLanguage";
+import { yogScriptLanguage } from "@yog/script-language";
 
 function tokens(doc: string): Array<[string, string]> {
   const state = EditorState.create({ doc, extensions: [yogScriptLanguage] });

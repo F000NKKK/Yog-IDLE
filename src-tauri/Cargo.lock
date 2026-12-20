@@ -3569,6 +3569,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "substrate-lsp-toml"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b491ba27a218fdd53ada8b24287cf41f814c4e40fd625eacf19ea27f87ae7b70"
+dependencies = [
+ "serde",
+ "serde_json",
+ "substrate-lsp-domain",
+ "toml 1.1.8+spec-1.1.0",
+]
+
+[[package]]
 name = "substrate-message"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5303,6 +5315,7 @@ dependencies = [
  "substrate-host-contract",
  "substrate-lock",
  "substrate-lsp-domain",
+ "substrate-lsp-toml",
  "substrate-process",
  "substrate-project-domain",
  "substrate-project-toml",

@@ -3,12 +3,10 @@
 // the editor's squiggles kept to the text as it is now, not as last saved.
 
 import { useEffect, useRef, useState } from "react";
-import { extensionOf, setDiagnostics, type Diagnostic } from "substrate-platform-ui";
+import { setDiagnostics, type Diagnostic } from "substrate-platform-ui";
 import { cli, problemDiagnostics, serviceTool, type ServiceProblem } from "../toolchain/cli";
-import { formats, serveMethod } from "../data/yogIds.generated";
-import { clearSemanticSymbols, scriptEditorText, setSemanticSymbols, type SemanticToken } from "../editors/script/semanticSymbols";
+import { serveMethod } from "../data/yogIds.generated";
 import { isDataFile } from "../project/files";
-import { scriptDiagnosticColumns } from "./scriptDiagnosticColumns";
 import { EVENT, listenAll, listenTo } from "../app/events";
 import type { FileTab } from "../openFiles/openFilesValue";
 
@@ -49,9 +47,7 @@ export function useLiveChecks(tabs: readonly FileTab[]): void {
   useEffect(() => {
     const open = new Set<string>();
     for (const { path, content, textLoaded, contentVersion } of tabs) {
-      const script = extensionOf(path) === formats.script.ext;
-      if (!textLoaded || (!script && !isDataFile(path))) continue;
-      const text = script ? scriptEditorText(content) : content;
+      if (!textLoaded || !isDataFile(path)) continue;
       open.add(path);
       const key = `${builds}:${contentVersion}:${content}`;
       const last = sent.current.get(path);
@@ -62,17 +58,11 @@ export function useLiveChecks(tabs: readonly FileTab[]): void {
       window.clearTimeout(timers.current.get(path));
       const run = () => {
         timers.current.delete(path);
-        cli<{ problems: ServiceProblem[]; semantic_tokens?: SemanticToken[] }>(serveMethod.SOURCE_CHECK, { path, text }).then(
-          ({ problems, semantic_tokens }) => {
+        cli<{ problems: ServiceProblem[] }>(serveMethod.SOURCE_CHECK, { path, text: content }).then(
+          ({ problems }) => {
             if (sent.current.get(path) !== key) return;
             const diagnostics = problemDiagnostics(problems, serviceTool(serveMethod.SOURCE_CHECK), path);
-            if (script) {
-              const placed = scriptDiagnosticColumns(text, diagnostics);
-              show(path, placed);
-              setSemanticSymbols(path, text, semantic_tokens ?? [], placed);
-            } else {
-              show(path, diagnostics);
-            }
+            show(path, diagnostics);
           },
           () => undefined,
         );
@@ -85,7 +75,6 @@ export function useLiveChecks(tabs: readonly FileTab[]): void {
       window.clearTimeout(timers.current.get(path));
       timers.current.delete(path);
       show(path, []);
-      clearSemanticSymbols(path);
     }
   }, [tabs, builds]);
 }

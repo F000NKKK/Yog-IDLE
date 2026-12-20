@@ -1,0 +1,25 @@
+# Bundled server catalog. Keep it separate from workspace-controlled files:
+# the app starts these commands only through Substrate's LSP host.
+[language.rust]
+extensions = ["rs"]
+[language.rust.server]
+command = "rust-analyzer"
+initialization_options = { checkOnSave = false, cargo = { buildScripts = { enable = false } }, procMacro = { enable = false } }
+
+[language.yaml]
+extensions = ["yml", "yaml"]
+server = { command = "yaml-language-server", args = ["--stdio"] }
+
+[language.toml]
+extensions = ["toml"]
+server = { command = "taplo", args = ["lsp", "stdio"] }
+
+[language.xml]
+extensions = ["xml", "xsd"]
+[language.xml.server]
+command = "lemminx"
+initialization_options = { settings = { xml = { downloadExternalResources = { enabled = false }, validation = { resolveExternalEntities = false } } } }
+
+[language.yog-script]
+extensions = ["ys"]
+server = { command = "yog", args = ["lsp"] }
