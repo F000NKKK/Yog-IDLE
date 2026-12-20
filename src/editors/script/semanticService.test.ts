@@ -29,3 +29,24 @@ it("paints compiler-resolved unsaved .ys against a sibling source over the real 
     await rm(root, { recursive: true, force: true });
   }
 });
+
+it("gets separate navigation targets for homonyms from unsaved Yog Script over the real service", async () => {
+  const root = await mkdtemp(join(tmpdir(), "yog-definitions-"));
+  try {
+    const path = join(root, "Names.ys");
+    await writeFile(path, "i32 Previous(i32 value) => 0;");
+    const text = scriptEditorText("// 🧪 тест\r\ni32 First(i32 value) => value;\r\ni32 Second(i32 value) => value;");
+    const { problems, semantic_tokens } = await cli<{
+      problems: unknown[];
+      semantic_tokens: SemanticToken[];
+    }>(serveMethod.SOURCE_CHECK, { path, text });
+    expect(problems).toEqual([]);
+    const names = semanticRanges(text, semantic_tokens).filter(({ definition }) => definition);
+    expect(names.map(({ from, definition }) => [from, definition?.from])).toEqual([
+      [text.indexOf("=> value") + 3, text.indexOf("i32 value") + 4],
+      [text.lastIndexOf("=> value") + 3, text.lastIndexOf("i32 value") + 4],
+    ]);
+  } finally {
+    await rm(root, { force: true, recursive: true });
+  }
+});

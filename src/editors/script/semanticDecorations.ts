@@ -1,19 +1,65 @@
 import { StateEffect, StateField } from "@codemirror/state";
-import { Decoration, EditorView, type DecorationSet } from "@codemirror/view";
+import { Decoration, EditorView, keymap, ViewPlugin, type DecorationSet } from "@codemirror/view";
 import { hslToCss, type EditorColorScheme } from "substrate-platform-ui";
 import type { IdentifierColors } from "./identifierStyles";
 import { semanticRanges, type SemanticKind, type SemanticToken } from "./semanticSymbols";
 
-const setMarks = StateEffect.define<DecorationSet>();
+type ResolvedRange = ReturnType<typeof semanticRanges>[number];
+type Navigation = readonly ResolvedRange[];
+interface Symbols {
+  marks: DecorationSet;
+  navigation: Navigation;
+}
 
-export const semanticMarks = StateField.define<DecorationSet>({
-  create: () => Decoration.none,
+const emptySymbols: Symbols = { marks: Decoration.none, navigation: [] };
+const setMarks = StateEffect.define<Symbols>();
+
+export const semanticMarks = StateField.define<Symbols>({
+  create: () => emptySymbols,
   update: (previous, tr) => {
     for (const effect of tr.effects) if (effect.is(setMarks)) return effect.value;
-    return tr.docChanged ? Decoration.none : previous;
+    return tr.docChanged ? emptySymbols : previous;
   },
-  provide: (field) => EditorView.decorations.from(field),
+  provide: (field) => EditorView.decorations.from(field, ({ marks }) => marks),
 });
+
+function navigate(view: EditorView, pos: number, keyboard = false): boolean {
+  const ranges = view.state.field(semanticMarks).navigation;
+  const target = ranges.find(({ from, to }) => from <= pos && pos < to)
+    ?? (keyboard ? ranges.find(({ to }) => to === pos) : undefined);
+  if (!target?.definition) return false;
+  const { from, to } = target.definition;
+  view.dispatch({
+    selection: { anchor: from, head: to },
+    effects: EditorView.scrollIntoView(from, { y: "center" }),
+  });
+  return true;
+}
+
+const linking = ViewPlugin.fromClass(class {
+  constructor(readonly view: EditorView) {}
+  show(active: boolean) { this.view.dom.classList.toggle("cm-yog-linking", active); }
+  destroy() { this.show(false); }
+});
+
+export const scriptNavigation = [
+  linking,
+  keymap.of([{ key: "F12", run: (view) => navigate(view, view.state.selection.main.head, true) }]),
+  EditorView.domEventHandlers({
+    keydown: (event, view) => { if (event.key === "Shift") view.plugin(linking)?.show(true); },
+    keyup: (event, view) => { if (event.key === "Shift") view.plugin(linking)?.show(false); },
+    blur: (_event, view) => { view.plugin(linking)?.show(false); },
+    mousemove: (event, view) => { view.plugin(linking)?.show(event.shiftKey); },
+    mousedown: (event, view) => {
+      if (!event.shiftKey || event.altKey || event.metaKey || event.ctrlKey || event.button !== 0) return false;
+      const pos = view.posAtCoords({ x: event.clientX, y: event.clientY });
+      if (pos === null || !navigate(view, pos)) return false;
+      event.preventDefault();
+      return true;
+    },
+  }),
+  EditorView.theme({ "&.cm-yog-linking .cm-yog-definition:hover": { cursor: "pointer", textDecoration: "underline" } }),
+];
 
 function kindClass(kind: SemanticKind): string {
   return "cm-yog-semantic-" + kind;
@@ -22,9 +68,13 @@ function kindClass(kind: SemanticKind): string {
 /** Never paint ranges from a stale document or a previous tab. */
 export function showSemanticMarks(view: EditorView, text: string, tokens: readonly SemanticToken[]) {
   if (text !== view.state.doc.toString()) return;
-  const ranges = semanticRanges(text, tokens).map(({ from, to, kind }) =>
-    Decoration.mark({ class: kindClass(kind) }).range(from, to));
-  view.dispatch({ effects: setMarks.of(Decoration.set(ranges, true)) });
+  const ranges = semanticRanges(text, tokens);
+  const marks = ranges.map(({ from, to, kind, definition }) =>
+    Decoration.mark({ class: kindClass(kind) + (definition ? " cm-yog-definition" : "") }).range(from, to));
+  view.dispatch({ effects: setMarks.of({
+    marks: Decoration.set(marks, true),
+    navigation: ranges.filter(({ definition }) => definition !== undefined),
+  }) });
 }
 
 export function semanticTheme(

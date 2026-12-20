@@ -9,6 +9,7 @@ export interface SemanticToken {
   start: number;
   end: number;
   kind: SemanticKind;
+  definition?: { start: number; end: number } | null;
 }
 
 interface Snapshot {
@@ -48,7 +49,8 @@ export function scriptEditorText(text: string): string {
 
 /** Serve positions are UTF-8; CodeMirror positions are UTF-16. */
 export function semanticRanges(text: string, tokens: readonly SemanticToken[]) {
-  const endpoints = new Set(tokens.flatMap(({ start, end }) => [start, end]));
+  const endpoints = new Set(tokens.flatMap(({ start, end, definition }) =>
+    definition ? [start, end, definition.start, definition.end] : [start, end]));
   const offsets = new Map<number, number>();
   let bytes = 0;
   let units = 0;
@@ -60,9 +62,17 @@ export function semanticRanges(text: string, tokens: readonly SemanticToken[]) {
     if (endpoints.has(bytes)) offsets.set(bytes, units);
     if (offsets.size === endpoints.size) break;
   }
-  return tokens.flatMap(({ start, end, kind }) => {
+  return tokens.flatMap(({ start, end, kind, definition }) => {
     const from = offsets.get(start);
     const to = offsets.get(end);
-    return from !== undefined && to !== undefined && from < to ? [{ from, to, kind }] : [];
+    if (from === undefined || to === undefined || from >= to) return [];
+    const startOfDefinition = definition && offsets.get(definition.start);
+    const endOfDefinition = definition && offsets.get(definition.end);
+    return [{
+      from, to, kind,
+      ...(typeof startOfDefinition === "number" && typeof endOfDefinition === "number" && startOfDefinition < endOfDefinition
+        ? { definition: { from: startOfDefinition, to: endOfDefinition } }
+        : {}),
+    }];
   });
 }

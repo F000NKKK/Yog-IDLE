@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { TextEditor, useTheme, type EditorProps, type EditorView } from "substrate-platform-ui";
 import { ENUM_TYPE, ENUM_VARIANT, enumTags } from "./enumStyles";
 import { SCRIPT_PROPERTY, SCRIPT_VARIABLE, darkIdentifiers, identifierTags, lightIdentifiers, type IdentifierColors } from "./identifierStyles";
-import { semanticMarks, semanticTheme, showSemanticMarks } from "./semanticDecorations";
+import { scriptNavigation, semanticMarks, semanticTheme, showSemanticMarks } from "./semanticDecorations";
 import { useSemanticSymbols } from "./semanticSymbols";
 import { yogScriptLanguage, yogScriptLexicalLanguage } from "./yogScriptLanguage";
 
@@ -35,6 +35,7 @@ export function YogScriptEditor(props: EditorProps) {
   const analyzed = snapshot !== undefined;
   const extensions = useMemo(() => [
     semanticMarks,
+    scriptNavigation,
     semanticTheme(editorColors, palette.type, palette.variant, palette.identifiers),
     palette.fallback,
   ], [editorColors, palette]);

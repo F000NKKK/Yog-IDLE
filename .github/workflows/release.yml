@@ -68,7 +68,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: 019db6bf452b265316af08260c0269412a41d59c # same Loader revision as CI
+          ref: c715bf9092e9daea2709747b926adacd926b96f1 # same Loader revision as CI
           path: yog/Yog-Mod-Loader
 
       - name: Linux libraries

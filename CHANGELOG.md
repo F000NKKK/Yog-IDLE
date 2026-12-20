@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- In Yog Script, use F12 or Shift-click on a resolved local binding to find its declaration in the same file. This needs a Yog CLI that supplies definition ranges; overloads and cross-file destinations are not guessed.
+
 ## [2.6.2]
 
 - Rust source: enable analysis for the current trusted workspace under Tools. With `rust-analyzer` on PATH, IDLE offers completions, Markdown hover documentation, and go to definition (F12 or Shift-click). The editor does not install the server or enable Cargo check, build scripts, or proc macros.
