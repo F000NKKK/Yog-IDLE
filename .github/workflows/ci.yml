@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: a68227237e9f8cd8535e904aadb20d4093b95d4f # Yog Script LSP parameter information
+          ref: 5ebdbde3c0ade7bff032173ef5d232bb458e714f # Yog Script LSP constructor parameter information
           path: yog/Yog-Mod-Loader
 
       - uses: actions/setup-node@v7
