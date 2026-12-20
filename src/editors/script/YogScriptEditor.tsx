@@ -4,6 +4,7 @@ import { TextEditor, useTheme, type EditorProps, type EditorView } from "substra
 import { ENUM_TYPE, ENUM_VARIANT, enumTags } from "./enumStyles";
 import { SCRIPT_PROPERTY, SCRIPT_VARIABLE, darkIdentifiers, identifierTags, lightIdentifiers, type IdentifierColors } from "./identifierStyles";
 import { scriptHover, scriptNavigation, semanticMarks, semanticTheme, showSemanticMarks } from "./semanticDecorations";
+import { scriptCompletion } from "./scriptCompletion";
 import { scriptEditorText, useSemanticSymbols } from "./semanticSymbols";
 import { yogScriptLanguage, yogScriptLexicalLanguage } from "./yogScriptLanguage";
 
@@ -34,13 +35,15 @@ export function YogScriptEditor(props: EditorProps) {
     : (warmTypes ? lightWarm : light);
   const current = snapshot?.text === scriptEditorText(props.content) ? snapshot : undefined;
   const analyzed = current !== undefined;
+  const completion = useMemo(() => scriptCompletion(props.path), [props.path]);
   const extensions = useMemo(() => [
     semanticMarks,
+    completion,
     scriptNavigation,
     scriptHover,
     semanticTheme(editorColors, palette.type, palette.variant, palette.identifiers),
     palette.fallback,
-  ], [editorColors, palette]);
+  ], [completion, editorColors, palette]);
   useEffect(() => {
     if (view && current) showSemanticMarks(view, current.text, current.tokens);
   }, [current, view]);

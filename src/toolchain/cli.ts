@@ -58,12 +58,12 @@ function diagnostics(e: ServiceError): Diagnostic[] {
  * Calls `method` of the CLI service; rejects with a `ServiceError`.
  * `ordered`: the answer's maps as `Map`s in order.
  */
-export async function cli<T>(method: string, params: Record<string, unknown> = {}, opts: DecodeOptions = {}): Promise<T> {
+export async function cli<T>(method: string, params: Record<string, unknown> = {}, opts: DecodeOptions & { reportDiagnostics?: boolean } = {}): Promise<T> {
   const request = encode({ [serveRequest.METHOD]: method, [serveRequest.PARAMS]: params as Value });
   const reply = decode(new Uint8Array(await invokeCommand<ArrayBuffer>(yog.code.cli, request)), opts);
   const side = (key: string): Value | undefined =>
     reply instanceof Map ? reply.get(key) : (reply as { [key: string]: Value })[key];
-  const key = diagnosticsKey(method, params);
+  const key = opts.reportDiagnostics === false ? undefined : diagnosticsKey(method, params);
   const err = side(RESULT_ERR);
   if (err !== undefined) {
     const e = err as { message?: string; problems?: ServiceProblem[] } | Map<string, Value>;
@@ -71,9 +71,9 @@ export async function cli<T>(method: string, params: Record<string, unknown> = {
     const problems = ((get("problems") as ServiceProblem[] | undefined) ?? []).map((p) => (p instanceof Map ? (Object.fromEntries(p) as ServiceProblem) : p));
     const file = get("file");
     const error = new ServiceError(method, String(get("message") ?? ""), problems, typeof file === "string" ? file : undefined);
-    setDiagnostics(key, diagnostics(error));
+    if (key !== undefined) setDiagnostics(key, diagnostics(error));
     throw error;
   }
-  setDiagnostics(key, []);
+  if (key !== undefined) setDiagnostics(key, []);
   return side(RESULT_OK) as T;
 }

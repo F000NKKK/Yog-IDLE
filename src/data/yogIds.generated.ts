@@ -1594,6 +1594,7 @@ export const serveParam = {
   FORMAT: "format",
   FRAME: "frame",
   KEY: "key",
+  OFFSET: "offset",
 } as const;
 
 export const serveMethod = {
@@ -1636,6 +1637,7 @@ export const serveMethod = {
   VIDEO_PREVIEW: "video_preview",
   VIDEO_FRAME: "video_frame",
   SOURCE_CHECK: "source.check",
+  SOURCE_COMPLETE: "source.complete",
   SOURCE_READ: "source.read",
   SOURCE_WRITE: "source.write",
   TEXTURE_ANIMATION_FORMAT: "texture_animation_format",

@@ -68,10 +68,8 @@ function isProjectDefinition(target: ProjectDefinition | null | undefined): targ
     && typeof target.line_text === "string" && target.column <= target.line_text.length;
 }
 
-/** Serve positions are UTF-8; CodeMirror positions are UTF-16. */
-export function semanticRanges(text: string, tokens: readonly SemanticToken[]) {
-  const endpoints = new Set(tokens.flatMap(({ start, end, definition }) =>
-    definition ? [start, end, definition.start, definition.end] : [start, end]));
+/** Convert only requested byte boundaries. Interior bytes have no editor position. */
+export function utf16Offsets(text: string, endpoints: ReadonlySet<number>) {
   const offsets = new Map<number, number>();
   let bytes = 0;
   let units = 0;
@@ -83,6 +81,14 @@ export function semanticRanges(text: string, tokens: readonly SemanticToken[]) {
     if (endpoints.has(bytes)) offsets.set(bytes, units);
     if (offsets.size === endpoints.size) break;
   }
+  return offsets;
+}
+
+/** Serve positions are UTF-8; CodeMirror positions are UTF-16. */
+export function semanticRanges(text: string, tokens: readonly SemanticToken[]) {
+  const endpoints = new Set(tokens.flatMap(({ start, end, definition }) =>
+    definition ? [start, end, definition.start, definition.end] : [start, end]));
+  const offsets = utf16Offsets(text, endpoints);
   return tokens.flatMap(({ start, end, kind, definition, project_definition, documentation, signature }) => {
     const from = offsets.get(start);
     const to = offsets.get(end);

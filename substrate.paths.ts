@@ -10,5 +10,5 @@ export const substrateData = path.resolve(import.meta.dirname, "../../Substrate-
 
 /** The app and Substrate must share CodeMirror extension identities and highlight tags. */
 export const editorDedupe = [
-  "react", "react-dom", "@codemirror/state", "@codemirror/language", "@codemirror/view", "@lezer/highlight",
+  "react", "react-dom", "@codemirror/autocomplete", "@codemirror/state", "@codemirror/language", "@codemirror/view", "@lezer/highlight",
 ];
