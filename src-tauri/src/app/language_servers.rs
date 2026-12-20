@@ -22,9 +22,13 @@ pub(crate) fn definitions() -> Languages {
     let mut yaml = ServerDefinition::new("yaml-language-server");
     yaml.args.push("--stdio".into());
 
+    let mut toml = ServerDefinition::new("taplo");
+    toml.args = vec!["lsp".into(), "stdio".into()];
+
     Languages::new(vec![
         registration("rust", &["rs"], rust),
         registration("yaml", &["yml", "yaml"], yaml),
+        registration("toml", &["toml"], toml),
     ])
 }
 
@@ -32,6 +36,19 @@ pub(crate) fn definitions() -> Languages {
 mod tests {
     use super::*;
     use std::path::Path;
+
+    #[test]
+    fn cargo_manifest_and_generic_toml_use_the_same_server() {
+        let catalog = definitions();
+        for path in ["Cargo.toml", "nested/project.TOML"] {
+            let language = catalog.for_path(Path::new(path)).unwrap();
+            let server = language.server.as_ref().unwrap();
+            assert_eq!(language.id, "toml");
+            assert_eq!(server.command, "taplo");
+            assert_eq!(server.args, ["lsp", "stdio"]);
+        }
+        assert!(catalog.for_path(Path::new("Cargo.lock")).is_none());
+    }
 
     #[test]
     fn both_yaml_extensions_select_the_same_stdio_server() {

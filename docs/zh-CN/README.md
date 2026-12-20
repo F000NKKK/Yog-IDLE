@@ -19,6 +19,7 @@
 
 - **Rust (.rs)：**安装 `rust-analyzer`（例如运行 `rustup component add rust-analyzer rust-src`），打开可信工作区，然后选择 **工具 → 为此可信工作区启用语言服务器**。服务器返回的 rustdoc 注释显示在悬停提示和补全详情中。
 - **YAML (.yaml, .yml)：**将 [`yaml-language-server`](https://github.com/redhat-developer/yaml-language-server) 加入 PATH（例如运行 `npm install -g yaml-language-server`），并启用相同的工具菜单选项。可在文件首行写入 `# yaml-language-server: $schema=./schema.json` 来指定本地架构。补全和悬停文档由服务器提供；只在可信项目中启用外部语言服务器。
+- **TOML（.toml，包括 Cargo.toml）：**将[支持语言服务器的 Taplo CLI](https://taplo.tamasfe.dev/cli/installation/cargo.html) 加入 PATH，并启用同一个工作区选项。Taplo 根据架构提供补全和文档。可在文件顶部通过 `#:schema ./cargo.schema.json` 指定本地架构。
 - **Yog Script (.ys)：**配套的 Yog CLI 提供补全、语义高亮、定义跳转及来自 `///` 注释的文档。
 - **JSON：**补全使用当前文件内容和编辑器可用的架构。已知的 JSON Schema 版本可离线使用；不会下载未知的 `$schema` 地址。架构可以提供字段说明和示例。
 - **XML：**普通 XML 提供结束标签和标准属性补全。`.yui` 源码编辑器及分栏设计器的源码窗格还会根据 Yog UI 词汇表提供元素、属性和值建议，并使用 IDE 当前语言显示说明。
