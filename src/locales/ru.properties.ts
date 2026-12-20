@@ -39,6 +39,7 @@ registerTranslations(RU, {
   "LF (Unix)": "LF (Unix)",
   "None (single line)": "Нет (одна строка)",
   "Yog Screen": "Экран Yog",
+  "Yog Script": "Скрипт Yog",
   "Yog Resources": "Ресурсы Yog",
   "Yog Block": "Блок Yog",
   "Yog Item": "Предмет Yog",

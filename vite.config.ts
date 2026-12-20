@@ -2,7 +2,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { realpathSync } from "node:fs";
 import path from "node:path";
-import { substrateData } from "./substrate.paths.ts";
+import { editorDedupe, substrateData } from "./substrate.paths.ts";
 
 /**
  * Edits to the symlinked `substrate-platform-ui` reload like the app's own.
@@ -40,7 +40,7 @@ export default defineConfig(async () => ({
     // location, so without this, its code can end up calling hooks against
     // a different React module instance than the one actually rendering —
     // "Invalid hook call" despite both copies being the same version.
-    dedupe: ["react", "react-dom"],
+    dedupe: editorDedupe,
     alias: { "substrate-data": substrateData },
   },
   // The Markdown preview's dependencies, reached only through the symlinked

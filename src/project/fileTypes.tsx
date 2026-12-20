@@ -1,5 +1,6 @@
 import { jsonLanguage, registerFileTypes } from "substrate-platform-ui";
 import "../content/icons";
+import { yogScriptLanguage } from "../editors/script/yogScriptLanguage";
 import { fileTypeId, formats } from "./yogFileTypes";
 import { GAME_NAMESPACE } from "../data/yogFormat";
 
@@ -15,6 +16,7 @@ function isLangFile(path: string): boolean {
 }
 
 registerFileTypes([
+  { id: fileTypeId(formats.script), name: "Yog Script", extensions: [formats.script.ext], language: yogScriptLanguage },
   { id: LANG_FILE_TYPE, name: "Minecraft Language", extensions: ["json"], match: isLangFile, language: jsonLanguage },
   { id: `${LANG_FILE_TYPE}.legacy`, name: "Minecraft Language", extensions: ["lang"] },
   { id: fileTypeId(formats.ui), name: "Yog Screen", extensions: [formats.ui.ext], icon: "window" },

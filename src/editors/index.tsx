@@ -1,5 +1,6 @@
-import { JsonEditor, registerEditorProvider, EDITOR_KIND } from "substrate-platform-ui";
+import { JsonEditor, registerEditorProvider, EDITOR_KIND, TextEditor, type EditorProps } from "substrate-platform-ui";
 import "../project/fileTypes";
+import { yogScriptLanguage } from "./script/yogScriptLanguage";
 import { ScreenDesigner } from "../designer/view/ScreenDesigner";
 import { YuiSourceEditor, YuiSplitEditor } from "../designer/view/YuiSplitEditor";
 import { CONTENT_SOURCE_VIEW, ContentEditor } from "./content/ContentEditor";
@@ -22,6 +23,16 @@ import { LANG_FILE_TYPE } from "../project/fileTypes";
 
 // Yog-specific editors, on top of the platform's built-in ones — imported
 // once for its side effect, before any file opens.
+
+registerEditorProvider({
+  id: fileTypeId(formats.script),
+  label: "Code",
+  name: "Yog Script",
+  fileTypes: [fileTypeId(formats.script)],
+  component: (props: EditorProps) => <TextEditor {...props} language={yogScriptLanguage} />,
+  kind: EDITOR_KIND.text,
+  strict: true,
+});
 
 registerEditorProvider({
   id: "yog.lang",

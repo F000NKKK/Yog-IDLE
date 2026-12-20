@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Yog Script syntax highlighting for `.ys` files, using the active editor theme.
+
 ## [2.6.0]
 
 ### Added

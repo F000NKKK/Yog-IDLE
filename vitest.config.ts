@@ -1,9 +1,9 @@
 import { defineConfig } from "vitest/config";
-import { substrateData } from "./substrate.paths.ts";
+import { editorDedupe, substrateData } from "./substrate.paths.ts";
 
 export default defineConfig({
   oxc: { jsx: { runtime: "automatic" } },
-  resolve: { preserveSymlinks: true, dedupe: ["react", "react-dom"], alias: { "substrate-data": substrateData } },
+  resolve: { preserveSymlinks: true, dedupe: editorDedupe, alias: { "substrate-data": substrateData } },
   test: {
     environment: "happy-dom",
     include: ["src/**/*.test.{ts,tsx}"],

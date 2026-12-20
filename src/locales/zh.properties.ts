@@ -39,6 +39,7 @@ registerTranslations("zh", {
   "LF (Unix)": "LF (Unix)",
   "None (single line)": "无（单行）",
   "Yog Screen": "Yog 界面",
+  "Yog Script": "Yog 脚本",
   "Yog Resources": "Yog 资源",
   "Yog Block": "Yog 方块",
   "Yog Item": "Yog 物品",

@@ -7,3 +7,8 @@ import path from "node:path";
  * (tsconfig.json's `paths` says the same for the type checker).
  */
 export const substrateData = path.resolve(import.meta.dirname, "../../Substrate-Data/ports/typescript/src/index.ts");
+
+/** The app and Substrate must share CodeMirror extension identities and highlight tags. */
+export const editorDedupe = [
+  "react", "react-dom", "@codemirror/state", "@codemirror/language", "@codemirror/view", "@lezer/highlight",
+];
