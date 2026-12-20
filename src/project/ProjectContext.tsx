@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { yog } from "../host.generated";
-import { invokeCommand } from "substrate-platform-ui";
+import { invokeCommand, stopLspSessions } from "substrate-platform-ui";
 
 export interface ProjectInfo {
   name: string;
@@ -19,6 +19,8 @@ export interface RecentEntry {
 
 interface ProjectContextValue {
   project: ProjectInfo | null;
+  rustIntelligence: boolean;
+  toggleRustIntelligence: () => void;
   error: string | null;
   /** Opens a folder as the current project — used by the File menu's Open Folder/Open Project/recent entries and the startup reopen. Yog-IDLE has no "solution" grouping concept, just a single project identified by `yog.toml`. `kind` picks which recent list it goes to. */
   openPath: (path: string, kind: OpenKind) => Promise<void>;
@@ -78,6 +80,17 @@ const ProjectContext = createContext<ProjectContextValue | null>(null);
  */
 export function ProjectProvider({ children }: { children: ReactNode }) {
   const [project, setProject] = useState<ProjectInfo | null>(null);
+  const [trustedRustRoot, setTrustedRustRoot] = useState<string | null>(null);
+  const root = project?.root ?? null;
+  const rustIntelligence = root !== null && trustedRustRoot === root;
+  useEffect(() => {
+    if (!root || !rustIntelligence) return;
+    return () => { void stopLspSessions(root); };
+  }, [root, rustIntelligence]);
+
+  function toggleRustIntelligence() {
+    if (root) setTrustedRustRoot((trusted) => trusted === root ? null : root);
+  }
   const [error, setError] = useState<string | null>(null);
   const [recent, setRecent] = useState<Record<OpenKind, RecentEntry[]>>(() => ({
     project: loadRecent("project"),
@@ -95,6 +108,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
   async function openPath(path: string, kind: OpenKind) {
     try {
       const opened = await invokeCommand<ProjectInfo>(yog.project.projectOpen, { path });
+      if (opened.root !== root) setTrustedRustRoot(null);
       setProject(opened);
       setError(null);
       const entry: RecentEntry = { root: opened.root, name: kind === "project" ? opened.name : baseName(opened.root) };
@@ -108,6 +122,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
   }
 
   function closeProject() {
+    setTrustedRustRoot(null);
     setProject(null);
     setError(null);
     localStorage.removeItem(LAST_KEY);
@@ -120,7 +135,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <ProjectContext.Provider value={{ project, error, openPath, recent, clearRecent: (kind) => updateRecent(kind, () => []), closeProject }}>
+    <ProjectContext.Provider value={{ project, rustIntelligence, toggleRustIntelligence, error, openPath, recent, clearRecent: (kind) => updateRecent(kind, () => []), closeProject }}>
       {children}
     </ProjectContext.Provider>
   );

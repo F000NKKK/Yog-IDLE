@@ -2,7 +2,13 @@
 
 ## 尚未发布
 
+## [2.6.2]
+
+- Rust 源代码：可在“工具”菜单中为当前受信任的工作区启用分析。PATH 上有 `rust-analyzer` 时，可使用自动补全、悬停 Markdown 文档，以及 F12 或 Shift 加单击跳转到定义。编辑器不会安装语言服务器，也不会启用 Cargo check、构建脚本或过程宏。
+
 - 在源代码编辑器中，Tab 插入缩进（默认四个空格），Shift+Tab 减少缩进，先按 Escape 再按 Tab 仍可将焦点移出编辑器。
+
+详见 [2.6.2 发布说明](releases/2.6.2.md)。
 
 ## [2.6.1]
 
@@ -43,6 +49,7 @@
 
 请参阅 [GitHub 发布归档][releases]。
 
+[2.6.2]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.6.2
 [2.6.1]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.6.1
 [2.6.0]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.6.0
 [2.5.0]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.5.0

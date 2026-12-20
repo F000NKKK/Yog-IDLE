@@ -1,6 +1,6 @@
 [package]
 name = "yog-idle-tauri"
-version = "2.6.1"
+version = "2.6.2"
 description = "Visual UI editor for Yog mods — live preview into a running Minecraft client."
 authors = ["F000NK"]
 edition = "2024"
@@ -55,7 +55,8 @@ substrate-git-gitcli = "0.1.0"
 substrate-process = "0.1.0"
 substrate-run-toml = "0.1.0"
 # Substrate's host commands (the workspace, Source Control), as its UI calls them.
-tauri-plugin-substrate = { version = "0.1.0", features = ["fs", "git", "search", "state", "terminal"] }
+substrate-lsp-domain = "0.1.0"
+tauri-plugin-substrate = { version = "0.1.2", features = ["fs", "git", "lsp", "search", "state", "terminal"] }
 tauri-plugin-window-state = "2"
 # Find in Files / Code Search (`search.rs`, `symbols.rs`): a .gitignore-aware
 # walk, the pattern engine, file-type masks, and the Rust symbol index

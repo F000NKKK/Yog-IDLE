@@ -3,6 +3,8 @@ import { contextKey, registerTranslations, RU } from "substrate-platform-ui";
 /** Menus, the toolbar, the status bar and tool windows in Russian. */
 registerTranslations(RU, {
   // Menus
+  "Disable Rust analysis": "Выключить анализ Rust",
+  "Enable Rust analysis for this workspace": "Включить анализ Rust для этой рабочей области",
   Edit: "Правка",
   View: "Вид",
   Debug: "Отладка",

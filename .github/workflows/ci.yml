@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Substrate-Platform
-          ref: 82133881d032a9c91197e055c72c4e43cd0d22ad # editor indentation fix
+          ref: 830c24b6558627a857ba9248eee47fe6daea27ec # v0.4.2
           path: Substrate-Platform
       - uses: actions/checkout@v7
         with:

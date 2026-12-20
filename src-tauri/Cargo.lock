@@ -650,7 +650,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 2.0.119",
+ "syn 3.0.9",
 ]
 
 [[package]]
@@ -2319,7 +2319,7 @@ version = "0.7.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "680998035259dcfcafe653688bf2aa6d3e2dc05e98be6ab46afb089dc84f1df8"
 dependencies = [
- "proc-macro-crate 1.3.1",
+ "proc-macro-crate 3.5.0",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -3485,6 +3485,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "substrate-framing"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "26e6b032b98d843098d554e4eecd67b80801b321c4a37518c6820f0e74b78def"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "substrate-git-app"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3533,6 +3542,31 @@ name = "substrate-lock"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "856ed76c8d76cbb83f588ea06f0a6f5def83b639c7277b42da852d51f05ab8f0"
+
+[[package]]
+name = "substrate-lsp-app"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1a1b95fd38c8ad02a33a922e63e120c3997130c30892ae278cb155b87804013b"
+dependencies = [
+ "serde_json",
+ "substrate-framing",
+ "substrate-lock",
+ "substrate-lsp-domain",
+ "substrate-run-app",
+ "substrate-run-domain",
+]
+
+[[package]]
+name = "substrate-lsp-domain"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7a8ae7a3d5daff53418e70dcc5679894388788e00188a661f85f58323a176630"
+dependencies = [
+ "serde_json",
+ "substrate-message",
+ "thiserror 2.0.21",
+]
 
 [[package]]
 name = "substrate-message"
@@ -3681,9 +3715,9 @@ dependencies = [
 
 [[package]]
 name = "substrate-terminal-pty"
-version = "0.1.0"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "424a5ce32c02ee27be1f6fd910d378f92665c37cb3f9c9924ac6facf3206f5b6"
+checksum = "cd140c38817612b738c9a5b411f8b3c5b5c5310846670d7bf72da5dac4ee7a17"
 dependencies = [
  "portable-pty",
  "substrate-process",
@@ -4034,9 +4068,9 @@ dependencies = [
 
 [[package]]
 name = "tauri-plugin-substrate"
-version = "0.1.0"
+version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d598457d03c637d592223857c0839bfabbb79a2a364f9782b5ec75cb55155037"
+checksum = "e8ff20a6934a58e5cb8836780a485cb48324a9eafc23f3a52dec28118ec33f54"
 dependencies = [
  "serde",
  "serde_json",
@@ -4045,8 +4079,12 @@ dependencies = [
  "substrate-git-gitcli",
  "substrate-host-contract",
  "substrate-lock",
+ "substrate-lsp-app",
+ "substrate-lsp-domain",
  "substrate-message",
  "substrate-process",
+ "substrate-run-app",
+ "substrate-run-process",
  "substrate-search-app",
  "substrate-search-domain",
  "substrate-search-ignore",
@@ -5251,7 +5289,7 @@ dependencies = [
 
 [[package]]
 name = "yog-idle-tauri"
-version = "2.6.1"
+version = "2.6.2"
 dependencies = [
  "criterion",
  "dirs",
@@ -5264,6 +5302,7 @@ dependencies = [
  "substrate-git-gitcli",
  "substrate-host-contract",
  "substrate-lock",
+ "substrate-lsp-domain",
  "substrate-process",
  "substrate-project-domain",
  "substrate-project-toml",

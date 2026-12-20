@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ComponentType } from "react";
+import { useEffect, useMemo, useRef, type ComponentType } from "react";
 import {
   type CodeEditorProps,
   EDITOR_KIND,
@@ -7,6 +7,9 @@ import {
   editorProviderIcon,
   extensionOf,
   getEditorView,
+  lspExtension,
+  lspSession,
+  tauriLspHost,
   MultiViewEditor,
   revealLine,
   useEditorProviders,
@@ -18,7 +21,8 @@ import { useDebugSessionContext } from "../debugger/DebugSessionContext";
 import { addWatchItem, dataTipProvider } from "../debugger/DataTip";
 import { useWatches } from "../debugger/WatchesContext";
 import { selectDocument } from "../app/ideSelection";
-import { isGeneratedCode, samePath } from "../project/paths";
+import { useProject } from "../project/ProjectContext";
+import { isGeneratedCode, isWithin, samePath } from "../project/paths";
 import { GeneratedFileBar } from "./GeneratedFileBar";
 import { type FileTab, useOpenFiles } from "./openFilesValue";
 import { PREVIEW_SIDE_ICON, PREVIEW_SIDE_KEYS, tabViews, TOGGLE_PREVIEW_KEYS } from "./tabs/tabViews";
@@ -27,6 +31,7 @@ import { PREVIEW_SIDE_ICON, PREVIEW_SIDE_KEYS, tabViews, TOGGLE_PREVIEW_KEYS } f
 const DEBUGGABLE_EXTENSION = "rs";
 /** The tool window a new watch shows in. */
 const DEBUG_WINDOW = "debug";
+const rustHost = tauriLspHost();
 
 /** One open file's center-dock panel: its editor (in the view chosen for it), under a notice when it's generated code. */
 export function FileEditorPanel({ tabId }: { tabId: string }) {
@@ -140,9 +145,16 @@ function DebuggableCode({ provider, props, path }: { provider: EditorProvider; p
   const watches = useWatches();
   const { showToolWindow } = useShell();
   const CodeComponent = provider.component as ComponentType<CodeEditorProps>;
+  const { project, rustIntelligence } = useProject();
+  const root = project?.root ?? null;
+  const supported = provider.id === "substrate.rust";
+  const extensions = useMemo(() => supported && rustIntelligence && root && isWithin(path, root)
+    ? [lspExtension(lspSession(rustHost, root, "rust"), path, { shiftClick: true })]
+    : undefined, [supported, rustIntelligence, root, path]);
   return (
     <CodeComponent
       {...props}
+      extensions={extensions}
       breakpoints={forFile(path)}
       onToggleBreakpoint={(line) => toggle(path, line)}
       executionLine={executionLocation && samePath(executionLocation.file, path) ? executionLocation.line : null}

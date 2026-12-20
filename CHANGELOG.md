@@ -2,7 +2,13 @@
 
 ## Unreleased
 
+## [2.6.2]
+
+- Rust source: enable analysis for the current trusted workspace under Tools. With `rust-analyzer` on PATH, IDLE offers completions, Markdown hover documentation, and go to definition (F12 or Shift-click). The editor does not install the server or enable Cargo check, build scripts, or proc macros.
+
 - In source editors, Tab inserts the configured indentation (four spaces by default), Shift+Tab outdents, and Escape then Tab still moves focus out of the editor.
+
+See the [2.6.2 release notes](docs/releases/2.6.2.md).
 
 ## [2.6.1]
 
@@ -43,6 +49,7 @@ See the [2.6.0 release notes](docs/releases/2.6.0.md) for user-facing details.
 
 See the [GitHub release archive][releases].
 
+[2.6.2]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.6.2
 [2.6.1]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.6.1
 [2.6.0]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.6.0
 [2.5.0]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.5.0

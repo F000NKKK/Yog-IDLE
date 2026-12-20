@@ -395,6 +395,7 @@ interface MenuProps {
 
 function Menu({ onOpenSettings, onOpenPublish, editor }: MenuProps) {
   const t = useT();
+  const { project, rustIntelligence, toggleRustIntelligence } = useProject();
   return (
     <MenuBar title="Yog IDLE" windowControls={<WindowControls />}>
       <FileMenu editor={editor} />
@@ -409,6 +410,7 @@ function Menu({ onOpenSettings, onOpenPublish, editor }: MenuProps) {
         items={[
           { label: t("Check Components..."), onClick: () => void checkComponents() },
           { label: t("Yog Installer..."), onClick: () => void openInstaller() },
+          { label: t(rustIntelligence ? "Disable Rust analysis" : "Enable Rust analysis for this workspace"), onClick: toggleRustIntelligence, disabled: !project },
           { label: t("Options..."), onClick: onOpenSettings, separatorBefore: true },
         ]}
       />
