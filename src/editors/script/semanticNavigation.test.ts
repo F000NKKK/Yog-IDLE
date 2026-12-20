@@ -82,9 +82,11 @@ it("opens a sibling at its declared position and avoids a stale jump in an edite
     showSemanticMarks(initial, source, [{
       start: 0, end: 4, kind: "method",
       project_definition: { path, line: 2, column: 14, line_text: line },
+      documentation: "Returns **three**.",
     }]);
     expect(f12()).toBe(false);
     expect(openFile).toHaveBeenLastCalledWith({ path, line: 2, column: 14 });
+    expect(scriptDocumentationAt(initial, 1)?.documentation).toBe("Returns **three**.");
     destination.dispatch({ changes: { from: 0, insert: "// changed\n" } });
     expect(f12()).toBe(false);
     expect(openFile).toHaveBeenLastCalledWith({ path });

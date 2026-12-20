@@ -79,7 +79,7 @@ it("gets parsed Markdown and exact overload targets over the real Yog service", 
   }
 });
 
-it("gets the sibling's checked overload, file and UTF-16 column over Yog serve", async () => {
+it("gets the sibling's checked overload, documentation and UTF-16 column over Yog serve", async () => {
   const root = await mkdtemp(join(tmpdir(), "yog-sibling-"));
   try {
     const src = join(root, "src");
@@ -88,18 +88,31 @@ it("gets the sibling's checked overload, file and UTF-16 column over Yog serve",
     await mkdir(src);
     await writeFile(join(root, "yog.toml"), '[mod]\nid = "sibling-test"\nname = "Sibling test"\nversion = "0.1.0"\n');
     const line = "  /* 🧪 */ public static i32 Read(i32 first, i32 second) => first + second;";
-    await writeFile(destination, "class Reader {\r\n  public static i32 Read(i32 value) => value;\r\n" + line + "\r\n}\r\n");
+    await writeFile(destination, [
+      "class Reader {",
+      "  /// One argument.",
+      "  public static i32 Read(i32 value) => value;",
+      "  /// **Два** аргумента.",
+      "  ///",
+      "  /// Returns their sum.",
+      line,
+      "}",
+    ].join("\r\n"));
     await writeFile(path, "i32 Previous() => 0;");
-    const text = "// 🧪\ni32 Use() => Reader.Read(3, 4);";
+    const text = "// 🧪\ni32 First() => Reader.Read(3);\ni32 Use() => Reader.Read(3, 4);";
     const { problems, semantic_tokens } = await cli<{
       problems: unknown[];
       semantic_tokens: SemanticToken[];
     }>(serveMethod.SOURCE_CHECK, { path, text });
     expect(problems).toEqual([]);
-    const call = semanticRanges(text, semantic_tokens).find(({ from }) => from === text.indexOf("Read("));
+    const ranges = semanticRanges(text, semantic_tokens);
+    const single = ranges.find(({ from }) => from === text.indexOf("Read("));
+    expect(single?.documentation).toBe("One argument.");
+    const call = ranges.find(({ from }) => from === text.lastIndexOf("Read("));
+    expect(call?.documentation).toBe("**Два** аргумента.\n\nReturns their sum.");
     expect(call?.definition).toBeUndefined();
     expect(call?.projectDefinition).toEqual({
-      path: destination, line: 3, column: line.indexOf("Read(") + 1, line_text: line,
+      path: destination, line: 7, column: line.indexOf("Read(") + 1, line_text: line,
     });
   } finally {
     await rm(root, { force: true, recursive: true });
