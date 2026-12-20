@@ -59,6 +59,7 @@ export default defineConfig(async () => ({
       "substrate-platform-ui > katex",
       "substrate-platform-ui > highlight.js",
       "substrate-platform-ui > dompurify",
+      "substrate-platform-ui > vscode-json-languageservice",
       "substrate-platform-ui > mermaid",
     ],
   },

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Shared language intelligence handles completion and documentation in Yog Script, Rust, JSON and XML. Rust completion also applies accompanying imports; JSON uses available schemas, and Yog UI markup adds its vocabulary in both source views. Plain XML offers closing tags and standard attributes.
+
 - Yog Script declaration hovers now show Markdown from parsed `///` comments, including separate documentation for each overload declaration. Locally resolved references also show their declaration's docs when available.
 
 - In Yog Script, use F12 or Shift-click on a resolved local binding to find its declaration in the same file. This needs a Yog CLI that supplies definition ranges; overloads and cross-file destinations are not guessed.
