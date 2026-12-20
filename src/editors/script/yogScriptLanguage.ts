@@ -1,4 +1,5 @@
 import { StreamLanguage, type StringStream } from "@codemirror/language";
+import { enumTags } from "./enumStyles";
 import { startSymbols, symbolPunctuation, symbolStyle, type SymbolState } from "./symbolStyles";
 
 /** A lexical editor mode, not a second compiler. Open constructs survive incomplete edits. */
@@ -88,7 +89,10 @@ function code(stream: StringStream, state: State): string | null {
 }
 
 function token(stream: StringStream, state: State): string | null {
-  if (stream.sol()) state.typeThrough = -1;
+  if (stream.sol()) {
+    state.typeThrough = -1;
+    state.variantAt = -1;
+  }
   const top = state.stack.at(-1);
   if (top?.kind === "comment") return comment(stream, state, top);
   if (top?.kind === "interpolation") {
@@ -116,7 +120,12 @@ function token(stream: StringStream, state: State): string | null {
 export const yogScriptLanguage = StreamLanguage.define<State>({
   name: "Yog Script",
   startState: () => ({ ...startSymbols(), stack: [] }),
-  copyState: (state) => ({ ...state, stack: state.stack.map((frame) => ({ ...frame })) }),
+  copyState: (state) => ({
+    ...state,
+    enumBody: state.enumBody && { ...state.enumBody },
+    stack: state.stack.map((frame) => ({ ...frame })),
+  }),
+  tokenTable: enumTags,
   languageData: { commentTokens: { line: "//", block: { open: "/*", close: "*/" } } },
   token,
 });

@@ -1,6 +1,6 @@
-import { JsonEditor, registerEditorProvider, EDITOR_KIND, TextEditor, type EditorProps } from "substrate-platform-ui";
+import { JsonEditor, registerEditorProvider, EDITOR_KIND } from "substrate-platform-ui";
 import "../project/fileTypes";
-import { yogScriptLanguage } from "./script/yogScriptLanguage";
+import { YogScriptEditor } from "./script/YogScriptEditor";
 import { ScreenDesigner } from "../designer/view/ScreenDesigner";
 import { YuiSourceEditor, YuiSplitEditor } from "../designer/view/YuiSplitEditor";
 import { CONTENT_SOURCE_VIEW, ContentEditor } from "./content/ContentEditor";
@@ -29,7 +29,7 @@ registerEditorProvider({
   label: "Code",
   name: "Yog Script",
   fileTypes: [fileTypeId(formats.script)],
-  component: (props: EditorProps) => <TextEditor {...props} language={yogScriptLanguage} />,
+  component: YogScriptEditor,
   kind: EDITOR_KIND.text,
   strict: true,
 });

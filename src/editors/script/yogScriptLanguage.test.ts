@@ -84,11 +84,27 @@ it("colors nested return types and declared enums separately from classes", () =
     "}"
   );
   for (const [kind, name] of [
-    ["atom", "Mode"], ["className", "Battery"], ["typeName", "Machine"], ["typeName", "TUnit"],
+    ["enumType", "Mode"], ["className", "Battery"], ["typeName", "Machine"], ["typeName", "TUnit"],
     ["typeName", "Power"], ["typeName", "System"], ["typeName", "Result"], ["typeName", "List"],
     ["typeName", "Model"], ["typeName", "Error"], ["typeName", "Battery"],
     ["variableName.function.definition", "Parse"], ["variableName.function.definition", "Current"],
   ]) expect(parsed).toContainEqual([kind, name]);
-  expect(parsed.filter(([, name]) => name === "Mode")).toEqual(Array(5).fill(["atom", "Mode"]));
+  expect(parsed.filter(([, name]) => name === "Mode")).toEqual(Array(5).fill(["enumType", "Mode"]));
   expect(parsed).toContainEqual(["variableName", "x"]);
+});
+
+it("distinguishes enum variants in declarations and qualified uses", () => {
+  const parsed = tokens(
+    "enum Mode { Idle, Charging(i32 Rate),\n Full }\n" +
+    "class Battery { Mode Current() => Mode.Charging(2); }\n" +
+    "let values = (Mode.Idle, Mode.Full, object.Full, Mode.Parse());"
+  );
+  expect(parsed.filter(([kind]) => kind === "enumVariant")).toEqual([
+    ["enumVariant", "Idle"], ["enumVariant", "Charging"], ["enumVariant", "Full"],
+    ["enumVariant", "Charging"], ["enumVariant", "Idle"], ["enumVariant", "Full"],
+  ]);
+  expect(parsed).toContainEqual(["propertyName", "Full"]);
+  expect(parsed).toContainEqual(["variableName.function", "Parse"]);
+  expect(parsed).toContainEqual(["typeName", "i32"]);
+  expect(parsed).toContainEqual(["variableName", "Rate"]);
 });
