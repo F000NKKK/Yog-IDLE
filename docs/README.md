@@ -29,7 +29,7 @@ Chinese when both Chinese variants are present.
 
 ## Releases and development
 
-- [Changelog](../CHANGELOG.md) and [Yog IDLE 2.6.0 notes](releases/2.6.0.md)
+- [Changelog](../CHANGELOG.md) and [Yog IDLE 2.6.1 notes](releases/2.6.1.md)
 - [Build from source](../README.md#-building-from-source) and [contribute](../CONTRIBUTING.md)
 - Internal design material: [Project Explorer](design/project-explorer.md),
   [IDE boilerplate reduction](design/ide-boilerplate-reduction.md). Design notes

@@ -20,7 +20,7 @@
 
 ## 版本与开发
 
-- [变更日志](CHANGELOG.md)与 [Yog IDLE 2.6.0 版本说明](releases/2.6.0.md)。
+- [变更日志](CHANGELOG.md)与 [Yog IDLE 2.6.1 版本说明](releases/2.6.1.md)。
 - [从源码构建](../../README.zh-CN.md#从源码构建)及[参与开发](CONTRIBUTING.md)。
 - 内部设计文档：[项目资源管理器](design/project-explorer.md)、[减少 IDE 中的样板代码](design/ide-boilerplate-reduction.md)。这些文档包含提案和比较，不是已支持功能的清单。
 

@@ -2,10 +2,19 @@
 
 ## 尚未发布
 
+## [2.6.1]
+
 ### 新增
 
-- 为 `.ys` 文件添加 Yog Script 语法高亮，类、不同配色的枚举类型和枚举变体、嵌套类型、方法、属性和宏使用当前编辑器主题的配色。
-- 使用新版 Yog CLI 时，编辑器根据分析器解析的项目符号进行跨文件语义高亮，包括未保存代码中的枚举变体。
+- 为 `.ys` 文件添加 Yog Script 高亮，区分类、枚举类型、枚举变体、方法、属性和变量。
+- 当 Yog CLI 支持语义标记时，IDLE 会解析整个项目中的符号，包括尚未保存的代码。旧版 CLI 仍可使用语法高亮。
+- 在深色主题中，字段和属性显示为白色，变量、参数及实例名称显示为浅蓝色。浅色主题使用更深的颜色以保持对比度。
+
+### 构建
+
+- 桌面版改用 Rust 1.100.0；持续集成和发布构建固定到同一 Loader 源码版本。
+
+详见 [2.6.1 发布说明](releases/2.6.1.md)。
 
 ## [2.6.0]
 
@@ -32,6 +41,7 @@
 
 请参阅 [GitHub 发布归档][releases]。
 
+[2.6.1]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.6.1
 [2.6.0]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.6.0
 [2.5.0]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.5.0
 [releases]: https://github.com/F000NKKK/Yog-IDLE/releases

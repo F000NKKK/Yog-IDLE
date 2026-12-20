@@ -20,7 +20,7 @@
 
 Yog IDLE 是 [Yog Minecraft 模组](https://github.com/F000NKKK/Yog-Mod-Loader)的桌面开发环境。打开模组后，可以在同一窗口编辑界面和资源，并构建、运行和调试项目。项目资源管理器、属性、工具箱、输出和终端围绕当前模组组织。
 
-2.6.0 支持实时切换英语、俄语和简体中文。详见 [2.6.0 发行说明](docs/zh-CN/releases/2.6.0.md)。
+2.6.0 支持实时切换英语、俄语和简体中文。详见 [2.6.0 发行说明](docs/zh-CN/releases/2.6.0.md)和 [2.6.1 的 Yog Script 高亮](docs/zh-CN/releases/2.6.1.md)。
 
 <p align="center"><img src="docs/images/screen-designer-zh-CN.png" alt="Yog-Modlist 模组列表的界面设计器" width="900"></p>
 
@@ -127,7 +127,7 @@ Yog IDLE 是 [Yog Minecraft 模组](https://github.com/F000NKKK/Yog-Mod-Loader)�
 
 ## 从源码构建
 
-需要 Node.js 22、Rust 1.99 和 [Tauri 平台依赖](https://v2.tauri.app/start/prerequisites/)。请使用与 [CI](.github/workflows/ci.yml) 相同的目录布局与修订版本。以下命令从要保存 `yog/`、`Substrate-Platform/` 和 `Substrate-Data/` 的目录运行。
+需要 Node.js 22、Rust 1.100 和 [Tauri 平台依赖](https://v2.tauri.app/start/prerequisites/)。请使用与 [CI](.github/workflows/ci.yml) 相同的目录布局与修订版本。以下命令从要保存 `yog/`、`Substrate-Platform/` 和 `Substrate-Data/` 的目录运行。
 
 ```bash
 git clone https://github.com/F000NKKK/Substrate-Platform.git

@@ -2,10 +2,19 @@
 
 ## Unreleased
 
+## [2.6.1]
+
 ### Added
 
-- Yog Script syntax highlighting for `.ys` files, with classes, distinct enum types and variants, nested types, methods, properties and macros colored by the active editor theme.
-- With a current Yog CLI, semantic highlighting uses the analyzer’s resolved symbols across project files, including enum variants, in unsaved edits.
+- Yog Script highlighting for `.ys` files, including distinct classes, enum types, variants, methods, properties and variables.
+- With a Yog CLI that provides semantic tokens, IDLE uses the analyzer’s resolved symbols across project files, including unsaved edits. Older CLIs retain syntax highlighting.
+- On dark editor themes, properties and fields are white; variables, parameters and instance names are light blue. Light themes use darker equivalents for contrast.
+
+### Build
+
+- The desktop build now uses Rust 1.100.0 and pins the same Loader source revision in CI and release builds.
+
+See the [2.6.1 release notes](docs/releases/2.6.1.md).
 
 ## [2.6.0]
 
@@ -32,6 +41,7 @@ See the [2.6.0 release notes](docs/releases/2.6.0.md) for user-facing details.
 
 See the [GitHub release archive][releases].
 
+[2.6.1]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.6.1
 [2.6.0]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.6.0
 [2.5.0]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.5.0
 [releases]: https://github.com/F000NKKK/Yog-IDLE/releases

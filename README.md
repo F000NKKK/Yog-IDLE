@@ -28,7 +28,7 @@ the same window. Project Explorer, Properties, Toolbox, Output and Terminal
 are built around the mod you're working on.
 
 Version 2.6.0 adds live switching between English, Russian and Simplified
-Chinese. See the [release notes](docs/releases/2.6.0.md) for what changed.
+Chinese. See the [2.6.0 notes](docs/releases/2.6.0.md) and [Yog Script highlighting in 2.6.1](docs/releases/2.6.1.md).
 
 <p align="center"><img src="docs/images/screen-designer.png" alt="The screen designer with Yog-Modlist's mod list" width="900"></p>
 
@@ -180,7 +180,7 @@ including to shared Substrate panels. Project content and external tool output a
 
 ## 🛠 Building from source
 
-IDLE uses [Tauri](https://tauri.app/), Node.js 22 and Rust 1.99. Set up
+IDLE uses [Tauri](https://tauri.app/), Node.js 22 and Rust 1.100. Set up
 [Tauri's platform prerequisites](https://v2.tauri.app/start/prerequisites/), then use
 the same checkout layout and dependency revisions as [CI](.github/workflows/ci.yml).
 
