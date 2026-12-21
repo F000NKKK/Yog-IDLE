@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Substrate-Platform
-          ref: c3a493178784f9ef3d33ed3063ce60a8f4ed103f # common completion colors and renderer-declared LSP capabilities
+          ref: 91490090124cd1f5deef75b20bf4c52cb5658240 # common completion colors and sibling semantic refresh
           path: Substrate-Platform
       - uses: actions/checkout@v7
         with:

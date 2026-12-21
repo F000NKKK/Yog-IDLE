@@ -3545,9 +3545,9 @@ checksum = "856ed76c8d76cbb83f588ea06f0a6f5def83b639c7277b42da852d51f05ab8f0"
 
 [[package]]
 name = "substrate-lsp-app"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1a1b95fd38c8ad02a33a922e63e120c3997130c30892ae278cb155b87804013b"
+checksum = "5771e789d240cabd5971edcaa27d223767275f23d9a23f38d1703891aad90499"
 dependencies = [
  "serde_json",
  "substrate-framing",
@@ -4080,9 +4080,9 @@ dependencies = [
 
 [[package]]
 name = "tauri-plugin-substrate"
-version = "0.1.2"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e8ff20a6934a58e5cb8836780a485cb48324a9eafc23f3a52dec28118ec33f54"
+checksum = "4ef09c5db693c9bd70b3d9d63bd1b437aeab6c32c8c3552cbb588e8987e860dc"
 dependencies = [
  "serde",
  "serde_json",
