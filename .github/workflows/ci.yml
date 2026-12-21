@@ -1,5 +1,5 @@
 # Checks Yog IDLE on every push: types and tests, the editors' files checked
-# by the CLI's live check (`yog data check`), built from the loader's checkout.
+# by the published CLI's live check (`yog data check`).
 name: CI
 
 on:
@@ -25,21 +25,43 @@ jobs:
           repository: F000NKKK/Substrate-Data
           ref: 908920c087c15b0ac1ed5efc9d89cdfb296bffb8
           path: Substrate-Data
+      # Yog Script's private frontend syntax package is still a source dependency.
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: a8e9f64c86b085a2945223655834c30332b7a4d9 # scope and overload-aware project references
+          ref: a161fa2d15ff84dc16b18286991fd470b25d7f58 # source corresponding to yog-cli 0.58.0
           path: yog/Yog-Mod-Loader
+
+      # The real content fixtures used by shapeEditors.test.ts must not be skipped in CI.
+      - uses: actions/checkout@v7
+        with:
+          repository: F000NKKK/HexMod-Yog
+          ref: af16405119d0816b4e5a4047cf872510d2ba28c3
+          path: yog/HexMod-Yog
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            resources/particle/conjure_particle.yparticle
+            resources/sound/abacus.ysound
+      - uses: actions/checkout@v7
+        with:
+          repository: F000NKKK/Yog-VLSI
+          ref: ce919ffa883c52313a6151bd1b356e7ac1549122
+          path: yog/Yog-VLSI
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            resources/block/alu_side_diamond.ytexture
+            content/cost.ydef
+            content/tier.ydef
 
       - uses: actions/setup-node@v7
         with:
           node-version: 22
 
-      - name: The CLI (what the editors' tests check with)
-        working-directory: yog/Yog-Mod-Loader/rust
+      - name: The published CLI (what the editors' tests check with)
+        working-directory: yog/Yog-IDLE
         run: |
           rustup show active-toolchain || rustup toolchain install
-          cargo build -p yog-cli
+          cargo install --debug --locked --version 0.58.0 --root "${{ runner.temp }}/yog-cli" yog-cli
 
       - name: Check IDLE Rust formatting
         working-directory: yog/Yog-IDLE/src-tauri
@@ -62,7 +84,7 @@ jobs:
         env:
           # Here the CLI's checks must run, not be skipped.
           YOG_REQUIRE_CLI: "1"
-          YOG_CLI: ${{ github.workspace }}/yog/Yog-Mod-Loader/rust/target/debug/yog
+          YOG_CLI: ${{ runner.temp }}/yog-cli/bin/yog
         run: npx vitest run
 
       - name: Linux Tauri build dependencies

@@ -129,6 +129,10 @@ Yog IDLE 是 [Yog Minecraft 模组](https://github.com/F000NKKK/Yog-Mod-Loader)�
 
 需要 Node.js 22、Rust 1.100 和 [Tauri 平台依赖](https://v2.tauri.app/start/prerequisites/)。请使用与 [CI](.github/workflows/ci.yml) 相同的目录布局与修订版本。以下命令从要保存 `yog/`、`Substrate-Platform/` 和 `Substrate-Data/` 的目录运行。
 
+Rust crate 通过 crates.io 获取；Substrate UI、Substrate Data TypeScript 移植及 Yog Script 语法包仍使用源码依赖。
+
+严格测试模式需要这五个固定版本的模组示例；CI 使用已发布的 CLI 检查各编辑器。
+
 ```bash
 git clone https://github.com/F000NKKK/Substrate-Platform.git
 git -C Substrate-Platform checkout --detach 81a0c1527c4dc4e218de1cefc55652effbc9be79
@@ -136,14 +140,20 @@ git clone https://github.com/F000NKKK/Substrate-Data.git
 git -C Substrate-Data checkout --detach 908920c087c15b0ac1ed5efc9d89cdfb296bffb8
 mkdir -p yog
 git clone https://github.com/F000NKKK/Yog-Mod-Loader.git yog/Yog-Mod-Loader
-git -C yog/Yog-Mod-Loader checkout --detach 94f37fc6d505f2f3827f2660e3d16f274f078d4a
+git -C yog/Yog-Mod-Loader checkout --detach a161fa2d15ff84dc16b18286991fd470b25d7f58
 git clone https://github.com/F000NKKK/Yog-IDLE.git yog/Yog-IDLE
+git clone --filter=blob:none --no-checkout https://github.com/F000NKKK/HexMod-Yog.git yog/HexMod-Yog
+git -C yog/HexMod-Yog sparse-checkout set --no-cone /resources/particle/conjure_particle.yparticle /resources/sound/abacus.ysound
+git -C yog/HexMod-Yog checkout --detach af16405119d0816b4e5a4047cf872510d2ba28c3
+git clone --filter=blob:none --no-checkout https://github.com/F000NKKK/Yog-VLSI.git yog/Yog-VLSI
+git -C yog/Yog-VLSI sparse-checkout set --no-cone /resources/block/alu_side_diamond.ytexture /content/cost.ydef /content/tier.ydef
+git -C yog/Yog-VLSI checkout --detach ce919ffa883c52313a6151bd1b356e7ac1549122
 
 npm ci --prefix Substrate-Platform/ui
-(cd yog/Yog-Mod-Loader/rust && cargo build --locked -p yog-cli)
+cargo +1.100.0 install --locked --version 0.58.0 yog-cli
 cd yog/Yog-IDLE
 npm ci
-npm test
+YOG_REQUIRE_CLI=1 npm test
 cargo fmt --manifest-path src-tauri/Cargo.toml --all --check
 npm run tauri dev      # 启动开发环境（热更新）
 npm run tauri build    # 构建安装包

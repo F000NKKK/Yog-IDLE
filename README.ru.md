@@ -185,6 +185,10 @@ pull), поиск по файлам и символам, поиск и заме�
 Используйте ту же структуру каталогов и те же ревизии зависимостей, что в [CI](.github/workflows/ci.yml).
 Запустите команды из каталога, в котором должны появиться `yog/`, `Substrate-Platform/` и `Substrate-Data/`:
 
+Rust-крейты берутся из crates.io; интерфейс Substrate, TypeScript-порт Substrate Data и синтаксический пакет Yog Script остаются исходными зависимостями.
+
+Пять зафиксированных файлов модов обязательны для строгого режима тестов: CI проверяет редакторы опубликованным CLI.
+
 ```bash
 git clone https://github.com/F000NKKK/Substrate-Platform.git
 git -C Substrate-Platform checkout --detach 81a0c1527c4dc4e218de1cefc55652effbc9be79
@@ -192,14 +196,20 @@ git clone https://github.com/F000NKKK/Substrate-Data.git
 git -C Substrate-Data checkout --detach 908920c087c15b0ac1ed5efc9d89cdfb296bffb8
 mkdir -p yog
 git clone https://github.com/F000NKKK/Yog-Mod-Loader.git yog/Yog-Mod-Loader
-git -C yog/Yog-Mod-Loader checkout --detach 94f37fc6d505f2f3827f2660e3d16f274f078d4a
+git -C yog/Yog-Mod-Loader checkout --detach a161fa2d15ff84dc16b18286991fd470b25d7f58
 git clone https://github.com/F000NKKK/Yog-IDLE.git yog/Yog-IDLE
+git clone --filter=blob:none --no-checkout https://github.com/F000NKKK/HexMod-Yog.git yog/HexMod-Yog
+git -C yog/HexMod-Yog sparse-checkout set --no-cone /resources/particle/conjure_particle.yparticle /resources/sound/abacus.ysound
+git -C yog/HexMod-Yog checkout --detach af16405119d0816b4e5a4047cf872510d2ba28c3
+git clone --filter=blob:none --no-checkout https://github.com/F000NKKK/Yog-VLSI.git yog/Yog-VLSI
+git -C yog/Yog-VLSI sparse-checkout set --no-cone /resources/block/alu_side_diamond.ytexture /content/cost.ydef /content/tier.ydef
+git -C yog/Yog-VLSI checkout --detach ce919ffa883c52313a6151bd1b356e7ac1549122
 
 npm ci --prefix Substrate-Platform/ui
-(cd yog/Yog-Mod-Loader/rust && cargo build --locked -p yog-cli)
+cargo +1.100.0 install --locked --version 0.58.0 yog-cli
 cd yog/Yog-IDLE
 npm ci
-npm test
+YOG_REQUIRE_CLI=1 npm test
 cargo fmt --manifest-path src-tauri/Cargo.toml --all --check
 npm run tauri dev      # запуск с горячей заменой модулей
 npm run tauri build    # сборка установщиков

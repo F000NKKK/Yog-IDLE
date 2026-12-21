@@ -36,7 +36,7 @@ code, so we can agree on the approach first.
 
 4. Open a pull request that explains what changed and why.
 
-Use the [checkout layout in the README](README.md#-building-from-source) first. IDLE loads the Substrate dependencies by relative path. Generic IDE pieces (docking, editors, widgets) belong in Substrate-Platform; Yog-specific features stay here. Use English source keys for interface text and add Russian and Simplified Chinese translations in matching `src/locales/ru.*.ts` and `src/locales/zh.*.ts` files. Keep placeholders unchanged and do not duplicate keys provided by Substrate.
+Use the [checkout layout in the README](README.md#-building-from-source) first. IDLE loads the Substrate UI sources by relative path and the Rust crates from crates.io. Generic IDE pieces (docking, editors, widgets) belong in Substrate-Platform; Yog-specific features stay here. Use English source keys for interface text and add Russian and Simplified Chinese translations in matching `src/locales/ru.*.ts` and `src/locales/zh.*.ts` files. Keep placeholders unchanged and do not duplicate keys provided by Substrate.
 
 ## Style
 

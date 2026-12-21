@@ -19,6 +19,10 @@ const SAMPLES: [string, string][] = [
   [".ydef", "Yog-VLSI/content/cost.ydef"],
   [".ydef", "Yog-VLSI/content/tier.ydef"],
 ];
+const missingSamples = SAMPLES.filter(([, path]) => !existsSync(resolve(MODS, path)));
+if (process.env.YOG_REQUIRE_CLI && missingSamples.length) {
+  throw new Error(`Missing editor test samples: ${missingSamples.map(([, path]) => path).join(", ")}`);
+}
 const t = (s: string) => s;
 
 /** What a row lets through: every option, both truths, a number's bounds and its value. */

@@ -1,6 +1,6 @@
 # Builds Yog IDLE for Linux, Windows and macOS and attaches the packages to
-# the release of the pushed tag (v1.0.0, …). Substrate-Platform and
-# Yog-Mod-Loader are checked out next to it, as on a developer's machine.
+# the release of the pushed tag (v1.0.0, …). Substrate UI sources are
+# checked out next to it; Rust dependencies come from crates.io.
 name: Release
 
 on:
@@ -64,11 +64,11 @@ jobs:
           repository: F000NKKK/Substrate-Data
           ref: 908920c087c15b0ac1ed5efc9d89cdfb296bffb8
           path: Substrate-Data
-      # The loader's crates (yog-ids, yog-home, the debugger's) are patched in from its checkout.
+      # Yog Script's private frontend syntax package is still a source dependency.
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: a8e9f64c86b085a2945223655834c30332b7a4d9 # same Loader revision as CI
+          ref: a161fa2d15ff84dc16b18286991fd470b25d7f58 # source corresponding to yog-cli 0.58.0
           path: yog/Yog-Mod-Loader
 
       - name: Linux libraries
