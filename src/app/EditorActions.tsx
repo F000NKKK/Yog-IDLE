@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import {
   documentHistory,
+  canFindReferences,
+  findReferences,
   editorCanRedo,
   editorCanToggleComment,
   editorCanUndo,
@@ -133,6 +135,8 @@ export function useEditorActions() {
       view ? editorPaste(view).catch((err) => reportError(t("Paste failed: {error}", { error: String(err) }))) : doc?.paste(),
     canFind: !!view,
     find: () => view && editorFind(view),
+    canFindReferences: !!view && canFindReferences(view),
+    findReferences: () => view && findReferences(view),
     replace: () => view && editorReplace(view),
     goToLine: () => view && editorGoToLine(view),
     canSelectAll: !!view || !!doc,
@@ -207,6 +211,7 @@ export function EditMenu({ actions: a }: { actions: EditorActions }) {
       items: [
         { label: t("Code Search…"), shortcut: "Ctrl+T", onClick: openCodeSearch },
         { label: t("Go To Line…"), shortcut: "Ctrl+G", disabled: !a.canFind, onClick: a.goToLine },
+        { label: t("Find All References"), shortcut: "Shift+F12", disabled: !a.canFindReferences, onClick: a.findReferences },
       ],
     },
     { label: t("Toggle Comment"), shortcut: "Ctrl+/", disabled: !a.canToggleComment, onClick: a.toggleComment, separatorBefore: true },
