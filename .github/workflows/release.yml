@@ -56,7 +56,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Substrate-Platform
-          ref: e0094126d560942207234f94540be54efdedb3f4 # share editor semantic roles with declaration cards
+          ref: c3a493178784f9ef3d33ed3063ce60a8f4ed103f # common completion colors and renderer-declared LSP capabilities
           path: Substrate-Platform
       # Substrate Data's TypeScript port (substrate.paths.ts).
       - uses: actions/checkout@v7
@@ -68,7 +68,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: 7175ce1268c007a3642980a1ccac66629ed6118c # same Loader revision as CI
+          ref: 2228551e2ce548a4c1202f7d11b594be0005f5bb # same Loader revision as CI
           path: yog/Yog-Mod-Loader
 
       - name: Linux libraries
