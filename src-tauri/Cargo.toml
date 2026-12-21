@@ -4,7 +4,7 @@ version = "2.6.2"
 description = "Visual UI editor for Yog mods — live preview into a running Minecraft client."
 authors = ["F000NK"]
 edition = "2024"
-rust-version = "1.100"
+rust-version = "1.100.0"
 license = "AGPL-3.0-only"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html

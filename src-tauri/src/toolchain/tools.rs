@@ -146,10 +146,77 @@ pub struct Status {
     pub loader_sdk: Option<String>,
     pub installer: Option<String>,
     pub host_tag: Option<&'static str>,
+    pub required_rust_toolchain: &'static str,
+    pub cli_rust_toolchain: Option<String>,
+    pub rustc: Option<String>,
+    pub rust_ready: bool,
 }
 
-#[tauri::command]
-pub fn tools_status() -> Status {
+const REQUIRED_RUST: &str = env!("CARGO_PKG_RUST_VERSION");
+
+#[derive(Deserialize)]
+struct Doctor {
+    rust_toolchain: String,
+    rustc: Option<String>,
+}
+
+fn read_doctor() -> Option<Doctor> {
+    let binary = crate::toolchain::cli::binary()?;
+    let out = process::command(binary)
+        .args(["doctor", "--json"])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    serde_json::from_slice(&out.stdout).ok()
+}
+
+fn stable_version(version: &str) -> bool {
+    let parts: Vec<_> = version.split('.').collect();
+    (2..=3).contains(&parts.len()) && parts.iter().all(|part| part.parse::<u32>().is_ok())
+}
+
+fn rust_status(
+    doctor: Option<Doctor>,
+    installed: Option<String>,
+) -> (Option<String>, Option<String>, bool) {
+    let selected = doctor.as_ref().map(|d| d.rust_toolchain.clone());
+    let compatible = selected.as_deref().is_some_and(|version| {
+        stable_version(version) && yog_home::version::compare(version, REQUIRED_RUST).is_ge()
+    });
+    let compiler = if compatible {
+        doctor.and_then(|d| d.rustc)
+    } else {
+        installed
+    };
+    let ready = compatible
+        && compiler
+            .as_deref()
+            .and_then(|line| line.strip_prefix("rustc ")?.split_whitespace().next())
+            .zip(selected.as_deref())
+            .is_some_and(|(version, channel)| {
+                stable_version(version) && yog_home::version::compare(version, channel).is_ge()
+            });
+    (selected, compiler, ready)
+}
+
+fn installed_required_rust() -> Option<String> {
+    let out = process::command("rustup")
+        .args(["run", REQUIRED_RUST, "rustc", "--version"])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&out.stdout);
+    text.lines()
+        .next()
+        .filter(|line| line.starts_with("rustc "))
+        .map(str::to_owned)
+}
+
+pub fn status() -> Status {
     let home = Home::locate().ok();
     let resolver = home
         .as_ref()
@@ -158,6 +225,16 @@ pub fn tools_status() -> Status {
         .as_ref()
         .and_then(|h| h.components().ok())
         .and_then(|c| c.newest(id::INSTALLER).map(|i| i.path.clone()));
+    let doctor = read_doctor();
+    let installed = if doctor.as_ref().is_some_and(|d| {
+        stable_version(&d.rust_toolchain)
+            && yog_home::version::compare(&d.rust_toolchain, REQUIRED_RUST).is_ge()
+    }) {
+        None
+    } else {
+        installed_required_rust()
+    };
+    let (cli_rust_toolchain, rustc, rust_ready) = rust_status(doctor, installed);
     Status {
         yog: crate::toolchain::cli::binary().map(|p| p.display().to_string()),
         loader_sdk: resolver
@@ -165,7 +242,18 @@ pub fn tools_status() -> Status {
             .map(|p| p.display().to_string()),
         installer: installer.map(|p| p.display().to_string()),
         host_tag: host_tag(),
+        required_rust_toolchain: REQUIRED_RUST,
+        cli_rust_toolchain,
+        rustc,
+        rust_ready,
     }
+}
+
+#[tauri::command]
+pub async fn tools_status() -> Result<Status, String> {
+    tauri::async_runtime::spawn_blocking(status)
+        .await
+        .map_err(|error| error.to_string())
 }
 
 /// Starts Yog Installer — or, when this machine has none, opens the page
@@ -183,4 +271,30 @@ pub fn open_installer() -> Result<(), String> {
         None => process::open_link(INSTALLER_RELEASES),
     }
     .map_err(|m| m.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn old_cli_cannot_hide_a_correct_installed_compiler() {
+        let old = Doctor {
+            rust_toolchain: "1.99".into(),
+            rustc: Some("rustc 1.99.1".into()),
+        };
+        let (required, compiler, ready) = rust_status(Some(old), Some("rustc 1.100.0".into()));
+        assert_eq!(required.as_deref(), Some("1.99"));
+        assert_eq!(compiler.as_deref(), Some("rustc 1.100.0"));
+        assert!(!ready);
+        let new = Doctor {
+            rust_toolchain: REQUIRED_RUST.into(),
+            rustc: Some("rustc 1.100.0".into()),
+        };
+        assert!(rust_status(Some(new), None).2);
+        let missing = Doctor {
+            rust_toolchain: REQUIRED_RUST.into(),
+            rustc: None,
+        };
+        assert!(!rust_status(Some(missing), None).2);
+    }
 }

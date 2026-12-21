@@ -21,7 +21,7 @@ pub fn cli(request: &[u8]) -> Result<Vec<u8>, String> {
 
 /// What Yog needs here and has (`tools_status`).
 pub fn tools_status() -> serde_json::Value {
-    serde_json::to_value(crate::toolchain::tools::tools_status()).unwrap_or_default()
+    serde_json::to_value(crate::toolchain::tools::status()).unwrap_or_default()
 }
 
 /// A Code Search index over in-memory `(absolute, relative, source)` files.

@@ -14,6 +14,12 @@ registerTranslations(RU, {
   "Everything Yog needs to build and run mods is installed.": "Все, что нужно Yog для сборки и запуска модов, установлено.",
   JDKs: "JDK",
   // Components (names and descriptions come from the backend in English)
+  "Rust toolchain": "Набор инструментов Rust",
+  "Required Rust version": "Требуемая версия Rust",
+  "Yog CLI toolchain": "Версия Rust для Yog CLI",
+  "Installed Rust compiler": "Установленный компилятор Rust",
+  "Compatible Yog CLI": "Совместимая версия Yog CLI",
+  "Not installed": "Не установлено",
   "Yog CLI": "Yog CLI",
   "yog build / run / publish — the Yog mod build tool (crates.io: yog-cli).": "yog build / run / publish — средство сборки модов Yog (crates.io: yog-cli).",
   "Rust (rustup)": "Rust (rustup)",
