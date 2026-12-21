@@ -1,18 +1,20 @@
 # Changelog
 
-## Unreleased
+## [2.7.0]
 
-- XML and XSD can use the installed LemMinX server for schema completion and documentation. The shared editor still offers its built-in XML suggestions if the server is absent or has no result. Yog UI markup continues to use its own schema.
+### Language intelligence
 
-- Added schema-backed TOML completion and hover with the installed Taplo CLI, through the same trusted-workspace language registry as Rust and YAML.
+- Shared Substrate LSP integration for Yog Script, Rust and supported structured formats. Enable language servers only for trusted workspaces; Rust requires `rust-analyzer`, YAML requires `yaml-language-server`, TOML requires Taplo, XML/XSD supports LemMinX. JSON and Yog UI markup also provide schema suggestions when available.
+- Live semantic highlighting, completion, signature help, diagnostics, Markdown documentation, definition navigation, Find All References and CodeLens reference counts. Availability depends on server capabilities.
+- Inline type and parameter-name hints where supplied by the language server; semantic colors are applied through the shared presentation layer. The Yog Script CLI supports analysis of unsaved edits and overload-aware signatures.
 
-- Added completion and schema-backed hover for YAML through the installed `yaml-language-server`. The workspace's language-server switch now uses the same host registry for Rust and YAML; it is off until explicitly enabled.
+### Build and verification
 
-- Shared language intelligence handles completion and documentation in Yog Script, Rust, JSON and XML. Rust completion also applies accompanying imports; JSON uses available schemas, and Yog UI markup adds its vocabulary in both source views. Plain XML offers closing tags and standard attributes.
+- Substrate Platform 0.5.1 and published Yog SDK crates; Rust 1.100.0, with Yog CLI 0.58.1 for editor checks.
+- Native debugging uses `yog-symbols` 0.14.1 and `yog-debugger` 0.20.1 from the beta.6 SDK.
+- Real content fixtures are required during CI rather than silently skipped.
 
-- Yog Script declaration hovers now show Markdown from parsed `///` comments, including separate documentation for each overload declaration. Locally resolved references also show their declaration's docs when available.
-
-- In Yog Script, use F12 or Shift-click on a resolved local binding to find its declaration in the same file. This needs a Yog CLI that supplies definition ranges; overloads and cross-file destinations are not guessed.
+See the [2.7.0 release notes](docs/releases/2.7.0.md).
 
 ## [2.6.2]
 
@@ -61,6 +63,7 @@ See the [2.6.0 release notes](docs/releases/2.6.0.md) for user-facing details.
 
 See the [GitHub release archive][releases].
 
+[2.7.0]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.7.0
 [2.6.2]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.6.2
 [2.6.1]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.6.1
 [2.6.0]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.6.0

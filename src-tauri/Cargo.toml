@@ -1,6 +1,6 @@
 [package]
 name = "yog-idle-tauri"
-version = "2.6.2"
+version = "2.7.0"
 description = "Visual UI editor for Yog mods — live preview into a running Minecraft client."
 authors = ["F000NK"]
 edition = "2024"
@@ -57,7 +57,7 @@ substrate-run-toml = "0.1.0"
 # Substrate's host commands (the workspace, Source Control), as its UI calls them.
 substrate-lsp-domain = "0.2.0"
 substrate-lsp-toml = "0.2.0"
-tauri-plugin-substrate = { version = "0.3.0", features = ["fs", "git", "lsp", "search", "state", "terminal"] }
+tauri-plugin-substrate = { version = "=0.3.1", features = ["fs", "git", "lsp", "search", "state", "terminal"] }
 tauri-plugin-window-state = "2"
 # Find in Files / Code Search (`search.rs`, `symbols.rs`): a .gitignore-aware
 # walk, the pattern engine, file-type masks, and the Rust symbol index
@@ -76,8 +76,8 @@ yog-data = "0.15.0"
 # What `#[derive(Schema)]` expands to.
 substrate-data = "0.4.0"
 # The native debugger (Linux, Windows, macOS) and the natives' debug info.
-yog-symbols = "0.14.0"
-yog-debugger = "0.20.0"
+yog-symbols = "=0.14.1"
+yog-debugger = "=0.20.1"
 
 [features]
 # The benches' entry points into the backend (`src/bench.rs`).

@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# Exercise the release gate locally without network or GitHub credentials.
+set -euo pipefail
+scripts=$(cd "$(dirname "$0")" && pwd)
+base=$(mktemp -d)
+trap 'rm -rf "$base"' EXIT
+mkdir "$base/bin"
+cat > "$base/bin/gh" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+case "$*" in
+  'api --method GET '*'/actions/workflows/'*'/runs '*)
+    printf '{"workflow_runs":[{"head_sha":"%s","conclusion":"%s","event":"push"}]}\n' "$MOCK_SHA" "${MOCK_CI:-success}";;
+  'api --paginate '*'/releases')
+    if [[ -e "$MOCK_STATE" ]]; then
+      count=$(cat "$MOCK_STATE")
+      printf '%s\n' "$((count + 1))" > "$MOCK_STATE"
+      if (( count < ${MOCK_VISIBILITY_DELAY:-2} )); then
+        printf '[]\n'
+      else
+        printf '[{"id":123,"tag_name":"v1.2.3","draft":true,"target_commitish":"%s"}]\n' "${MOCK_DRAFT_SHA:-$MOCK_SHA}"
+      fi
+    else
+      printf '[]\n'
+    fi;;
+  'release create v1.2.3 --draft --verify-tag --target '*)
+    [[ ! -e "$MOCK_STATE" ]] || { echo 'Duplicate create attempted' >&2; exit 99; }
+    printf '0\n' > "$MOCK_STATE";;
+  'api '*'/releases/123')
+    draft=true
+    [[ ! -e "$MOCK_PUBLISHED" ]] || draft=false
+    names='["app_1.2.3_amd64.AppImage","app_1.2.3_x64-setup.exe","app_1.2.3_universal.app.tar.gz","app_1.2.3_amd64.deb"]'
+    jq -nc --arg sha "${MOCK_DRAFT_SHA:-$MOCK_SHA}" --argjson draft "$draft" --argjson names "$names" --arg issue "${MOCK_ASSET_ISSUE:-}" '
+      {id:123,tag_name:"v1.2.3",draft:$draft,target_commitish:$sha,assets:($names | map({name:.,state:"uploaded",size:42}))}
+      | if $issue == "missing" then .assets |= .[:-1]
+        elif $issue == "empty" then .assets[-1].size = 0
+        elif $issue == "starter" then .assets[-1].state = "starter"
+        elif $issue == "no-size" then del(.assets[-1].size)
+        else . end';;
+  'release edit v1.2.3 --draft=false') touch "$MOCK_PUBLISHED";;
+  *) printf 'Unexpected gh invocation: %s\n' "$*" >&2; exit 99;;
+esac
+MOCK
+cat > "$base/bin/sleep" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+[[ "$*" == 5 ]]
+printf 'wait\n' >> "$MOCK_WAITS"
+MOCK
+chmod +x "$base/bin/gh" "$base/bin/sleep"
+export PATH="$base/bin:$PATH"
+export GITHUB_REPOSITORY=example/app GITHUB_REF_TYPE=tag GITHUB_REF_NAME=v1.2.3 GITHUB_OUTPUT="$base/output"
+export MOCK_STATE="$base/draft" MOCK_PUBLISHED="$base/published" MOCK_WAITS="$base/waits"
+git init --quiet --bare "$base/remote"
+mkdir "$base/source"
+cd "$base/source"
+git init --quiet
+git config user.name test
+git config user.email test@example.invalid
+git remote add origin "$base/remote"
+mkdir -p src-tauri docs/releases
+printf '{"version":"1.2.3"}\n' > src-tauri/tauri.conf.json
+printf '# Release notes\n' > docs/releases/1.2.3.md
+git add .
+git commit --quiet -m source
+export MOCK_SHA=$(git rev-parse HEAD)
+git push --quiet origin HEAD:refs/heads/master
+gate() { bash "$scripts/prepare-release.sh" "Test App" ci.yml; }
+# Only pushed tags are release triggers. No tag or version mismatch can create a draft.
+if GITHUB_REF_TYPE=branch GITHUB_REF_NAME=master gate; then echo 'branch accepted' >&2; exit 1; fi
+if GITHUB_REF_NAME=v9.9.9 gate; then echo 'wrong version tag accepted' >&2; exit 1; fi
+if gate; then echo 'missing tag accepted' >&2; exit 1; fi
+[[ ! -e "$MOCK_STATE" ]]
+# A missing or failing CI run cannot create a draft, even if the tag is present.
+git push --quiet origin "$MOCK_SHA:refs/tags/v1.2.3"
+if MOCK_CI=failure gate; then echo 'CI failure accepted' >&2; exit 1; fi
+if MOCK_SHA=0000000000000000000000000000000000000000 gate; then echo 'wrong CI commit accepted' >&2; exit 1; fi
+[[ ! -e "$MOCK_STATE" ]]
+# Valid tagged source creates only one draft, even when two API listings lag.
+gate
+[[ "$(wc -l < "$MOCK_WAITS")" == 2 ]]
+grep -Fx "source_sha=$MOCK_SHA" "$GITHUB_OUTPUT"
+grep -Fx 'release_id=123' "$GITHUB_OUTPUT"
+[[ -e "$MOCK_STATE" ]]
+# A stale/wrong draft cannot be accepted, even when the tag matches.
+if MOCK_DRAFT_SHA=0000000000000000000000000000000000000000 gate; then echo 'wrong draft target accepted' >&2; exit 1; fi
+# Reuse the same draft safely; then publish after all builds.
+gate
+export SOURCE_SHA="$MOCK_SHA" RELEASE_TAG=v1.2.3 RELEASE_ID=123
+for issue in missing empty starter no-size; do
+  if MOCK_ASSET_ISSUE="$issue" bash "$scripts/publish-release.sh"; then echo "bad asset accepted: $issue" >&2; exit 1; fi
+  [[ ! -e "$MOCK_PUBLISHED" ]]
+done
+if MOCK_DRAFT_SHA=0000000000000000000000000000000000000000 bash "$scripts/publish-release.sh"; then echo 'wrong draft target with matching tag accepted' >&2; exit 1; fi
+[[ ! -e "$MOCK_PUBLISHED" ]]
+# Missing or mismatched tags are never created or moved by the workflow.
+git push --quiet origin :refs/tags/v1.2.3
+if bash "$scripts/publish-release.sh"; then echo 'missing tag accepted by publish' >&2; exit 1; fi
+[[ -z "$(git ls-remote --tags origin)" && ! -e "$MOCK_PUBLISHED" ]]
+git commit --quiet --allow-empty -m other
+other_sha=$(git rev-parse HEAD)
+git push --quiet origin "$other_sha:refs/tags/v1.2.3"
+git checkout --quiet --detach "$MOCK_SHA"
+if gate; then echo 'wrong tag accepted by prepare' >&2; exit 1; fi
+if bash "$scripts/publish-release.sh"; then echo 'wrong tag accepted by publish' >&2; exit 1; fi
+[[ "$(git ls-remote --tags origin refs/tags/v1.2.3 | cut -f1)" == "$other_sha" && ! -e "$MOCK_PUBLISHED" ]]
+# Correct existing tag, complete and uploaded matrix: publish once.
+git push --quiet origin :refs/tags/v1.2.3
+git push --quiet origin "$MOCK_SHA:refs/tags/v1.2.3"
+bash "$scripts/publish-release.sh"
+[[ -e "$MOCK_PUBLISHED" ]]
+[[ "$(git ls-remote --tags origin refs/tags/v1.2.3 | cut -f1)" == "$MOCK_SHA" ]]
+# If a newly created draft never appears, stop after 12 attempts rather than creating again.
+rm "$MOCK_STATE" "$MOCK_WAITS" "$MOCK_PUBLISHED"
+if MOCK_VISIBILITY_DELAY=999 gate; then echo 'invisible draft accepted' >&2; exit 1; fi
+[[ "$(cat "$MOCK_STATE")" == 12 && "$(wc -l < "$MOCK_WAITS")" == 11 ]]
+[[ ! -e "$MOCK_PUBLISHED" ]]
+[[ "$(git ls-remote --tags origin refs/tags/v1.2.3 | cut -f1)" == "$MOCK_SHA" ]]

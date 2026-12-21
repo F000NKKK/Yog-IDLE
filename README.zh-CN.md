@@ -20,7 +20,7 @@
 
 Yog IDLE 是 [Yog Minecraft 模组](https://github.com/F000NKKK/Yog-Mod-Loader)的桌面开发环境。打开模组后，可以在同一窗口编辑界面和资源，并构建、运行和调试项目。项目资源管理器、属性、工具箱、输出和终端围绕当前模组组织。
 
-2.6.0 支持实时切换英语、俄语和简体中文。详见 [2.6.0 发行说明](docs/zh-CN/releases/2.6.0.md)和 [2.6.1 的 Yog Script 高亮](docs/zh-CN/releases/2.6.1.md)。
+支持英语、俄语和简体中文。[2.7.0 发布说明](docs/zh-CN/releases/2.7.0.md)介绍统一 LSP 语言智能、语义高亮、内联类型提示和引用导航。
 
 <p align="center"><img src="docs/images/screen-designer-zh-CN.png" alt="Yog-Modlist 模组列表的界面设计器" width="900"></p>
 
@@ -135,12 +135,12 @@ Rust crate 通过 crates.io 获取；Substrate UI、Substrate Data TypeScript �
 
 ```bash
 git clone https://github.com/F000NKKK/Substrate-Platform.git
-git -C Substrate-Platform checkout --detach 81a0c1527c4dc4e218de1cefc55652effbc9be79
+git -C Substrate-Platform checkout --detach 420f1524abbab8f1f509b4329f4d1e912714466f
 git clone https://github.com/F000NKKK/Substrate-Data.git
 git -C Substrate-Data checkout --detach 908920c087c15b0ac1ed5efc9d89cdfb296bffb8
 mkdir -p yog
 git clone https://github.com/F000NKKK/Yog-Mod-Loader.git yog/Yog-Mod-Loader
-git -C yog/Yog-Mod-Loader checkout --detach a161fa2d15ff84dc16b18286991fd470b25d7f58
+git -C yog/Yog-Mod-Loader checkout --detach 6febe0e1e975025a1610e8016dd85d9f57f0a48c
 git clone https://github.com/F000NKKK/Yog-IDLE.git yog/Yog-IDLE
 git clone --filter=blob:none --no-checkout https://github.com/F000NKKK/HexMod-Yog.git yog/HexMod-Yog
 git -C yog/HexMod-Yog sparse-checkout set --no-cone /resources/particle/conjure_particle.yparticle /resources/sound/abacus.ysound
@@ -150,7 +150,7 @@ git -C yog/Yog-VLSI sparse-checkout set --no-cone /resources/block/alu_side_diam
 git -C yog/Yog-VLSI checkout --detach ce919ffa883c52313a6151bd1b356e7ac1549122
 
 npm ci --prefix Substrate-Platform/ui
-cargo +1.100.0 install --locked --version 0.58.0 yog-cli
+cargo +1.100.0 install --locked --version 0.58.1 yog-cli
 cd yog/Yog-IDLE
 npm ci
 YOG_REQUIRE_CLI=1 npm test

@@ -9,33 +9,38 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: desktop-release
+  cancel-in-progress: false
 
 jobs:
-  # The release first, once: every build then uploads into it. Builds that
-  # each looked for it and created their own made two releases of one tag.
+  # The tag must point to the exact source already verified on master.
   release:
-    if: startsWith(github.ref, 'refs/tags/')
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      tag: ${{ steps.prepare.outputs.tag }}
+      source_sha: ${{ steps.prepare.outputs.source_sha }}
+      release_id: ${{ steps.prepare.outputs.release_id }}
     steps:
       - uses: actions/checkout@v7
-      - name: Validate tag and publish release notes
+        with:
+          fetch-depth: 2
+      - name: Validate source and prepare release draft
+        id: prepare
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-          version=$(jq -er .version src-tauri/tauri.conf.json)
-          notes="docs/releases/$version.md"
-          if [[ "$RELEASE_TAG" != "v$version" ]] || [[ ! -s "$notes" ]]; then
-            echo "Release tag must match the application version and have release notes: $notes" >&2
-            exit 1
-          fi
-          gh release view "$RELEASE_TAG" >/dev/null 2>&1 || \
-            gh release create "$RELEASE_TAG" --verify-tag --title "Yog IDLE $RELEASE_TAG" --notes-file "$notes"
+        run: bash .github/scripts/prepare-release.sh "Yog IDLE" "ci.yml"
 
   build:
     needs: release
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -52,11 +57,12 @@ jobs:
       # IDE's `../` and `../../` paths name, as on a developer's machine.
       - uses: actions/checkout@v7
         with:
+          ref: ${{ needs.release.outputs.source_sha }}
           path: yog/Yog-IDLE
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Substrate-Platform
-          ref: 81a0c1527c4dc4e218de1cefc55652effbc9be79 # Substrate 0.5.0 + regional locale negotiation
+          ref: 420f1524abbab8f1f509b4329f4d1e912714466f # Substrate Platform 0.5.1
           path: Substrate-Platform
       # Substrate Data's TypeScript port (substrate.paths.ts).
       - uses: actions/checkout@v7
@@ -68,7 +74,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: a161fa2d15ff84dc16b18286991fd470b25d7f58 # source corresponding to yog-cli 0.58.0
+          ref: 6febe0e1e975025a1610e8016dd85d9f57f0a48c # source corresponding to yog-cli 0.58.1
           path: yog/Yog-Mod-Loader
 
       - name: Linux libraries
@@ -101,8 +107,22 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           projectPath: yog/Yog-IDLE
-          tagName: ${{ github.ref_name }}
-          releaseName: "Yog IDLE ${{ github.ref_name }}"
-          releaseDraft: false
-          prerelease: false
+          releaseId: ${{ needs.release.outputs.release_id }}
           args: ${{ matrix.args }}
+
+  publish:
+    needs: [release, build]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release.outputs.source_sha }}
+      - name: Publish only after all platform packages are attached
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ needs.release.outputs.tag }}
+          SOURCE_SHA: ${{ needs.release.outputs.source_sha }}
+          RELEASE_ID: ${{ needs.release.outputs.release_id }}
+        run: bash .github/scripts/publish-release.sh

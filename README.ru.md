@@ -31,7 +31,7 @@ Yog IDLE — десктопная IDE для модов на
 
 <p align="center"><img src="docs/images/screen-designer-ru.png" alt="Дизайнер экранов со списком модов Yog-Modlist" width="900"></p>
 
-Версия 2.6.0 добавила переключение между английским, русским и упрощённым китайским без перезапуска. [Заметки к 2.6.0](docs/ru/releases/2.6.0.md) и [подсветка Yog Script в 2.6.1](docs/ru/releases/2.6.1.md).
+Поддерживаются английский, русский и упрощённый китайский. В [заметках о версии 2.7.0](docs/ru/releases/2.7.0.md) описаны единый LSP-движок, семантическая подсветка, встроенные подсказки типов и переходы по ссылкам.
 
 ## 📦 Скачать
 
@@ -191,12 +191,12 @@ Rust-крейты берутся из crates.io; интерфейс Substrate, T
 
 ```bash
 git clone https://github.com/F000NKKK/Substrate-Platform.git
-git -C Substrate-Platform checkout --detach 81a0c1527c4dc4e218de1cefc55652effbc9be79
+git -C Substrate-Platform checkout --detach 420f1524abbab8f1f509b4329f4d1e912714466f
 git clone https://github.com/F000NKKK/Substrate-Data.git
 git -C Substrate-Data checkout --detach 908920c087c15b0ac1ed5efc9d89cdfb296bffb8
 mkdir -p yog
 git clone https://github.com/F000NKKK/Yog-Mod-Loader.git yog/Yog-Mod-Loader
-git -C yog/Yog-Mod-Loader checkout --detach a161fa2d15ff84dc16b18286991fd470b25d7f58
+git -C yog/Yog-Mod-Loader checkout --detach 6febe0e1e975025a1610e8016dd85d9f57f0a48c
 git clone https://github.com/F000NKKK/Yog-IDLE.git yog/Yog-IDLE
 git clone --filter=blob:none --no-checkout https://github.com/F000NKKK/HexMod-Yog.git yog/HexMod-Yog
 git -C yog/HexMod-Yog sparse-checkout set --no-cone /resources/particle/conjure_particle.yparticle /resources/sound/abacus.ysound
@@ -206,7 +206,7 @@ git -C yog/Yog-VLSI sparse-checkout set --no-cone /resources/block/alu_side_diam
 git -C yog/Yog-VLSI checkout --detach ce919ffa883c52313a6151bd1b356e7ac1549122
 
 npm ci --prefix Substrate-Platform/ui
-cargo +1.100.0 install --locked --version 0.58.0 yog-cli
+cargo +1.100.0 install --locked --version 0.58.1 yog-cli
 cd yog/Yog-IDLE
 npm ci
 YOG_REQUIRE_CLI=1 npm test

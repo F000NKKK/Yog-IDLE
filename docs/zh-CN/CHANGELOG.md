@@ -1,10 +1,20 @@
 # 更新日志
 
-## 尚未发布
+## [2.7.0]
 
-- 悬停在 Yog Script 声明上可查看由解析器读取的 `///` Markdown 文档。各重载声明显示自己的文档；已解析的局部引用也可显示对应声明的文档。
+### 语言智能
 
-- 在 Yog Script 中，对已解析的局部绑定按 F12 或 Shift 加单击可跳转到当前文件中的声明。需要能返回声明范围的 Yog CLI，不会猜测重载或跨文件目标。
+- 使用 Substrate 的统一 LSP 集成支持 Yog Script、Rust 和受支持的结构化格式。仅在受信任的工作区启用语言服务器；Rust 需要 `rust-analyzer`，YAML 需要 `yaml-language-server`，TOML 需要 Taplo，XML/XSD 支持 LemMinX。JSON 和 Yog UI 标记也可使用可用的架构建议。
+- 语义高亮、自动补全、签名帮助、诊断、Markdown 文档、转到定义、查找所有引用和 CodeLens 引用计数。功能取决于服务器能力。
+- 显示语言服务器提供的内联类型和参数名称提示；语义颜色由共享呈现层统一处理。Yog Script CLI 分析未保存的编辑，并支持重载签名。
+
+### 构建和验证
+
+- Substrate Platform 0.5.1、已发布的 Yog SDK crate、Rust 1.100.0 以及用于编辑器检查的 Yog CLI 0.58.1。
+- 原生调试使用 beta.6 SDK 中的 `yog-symbols` 0.14.1 和 `yog-debugger` 0.20.1。
+- CI 必须运行真实模组内容的测试，不再静默跳过。
+
+详见 [2.7.0 发布说明](releases/2.7.0.md)。
 
 ## [2.6.2]
 
@@ -53,6 +63,7 @@
 
 请参阅 [GitHub 发布归档][releases]。
 
+[2.7.0]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.7.0
 [2.6.2]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.6.2
 [2.6.1]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.6.1
 [2.6.0]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.6.0
