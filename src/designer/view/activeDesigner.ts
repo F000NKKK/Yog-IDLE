@@ -3,6 +3,7 @@
 // shell, so the designer publishes itself here.
 
 import { useSyncExternalStore } from "react";
+import type { ContextMenuItem } from "substrate-platform-ui";
 import type { YuiDoc } from "../model/yui";
 
 export interface ActiveDesigner {
@@ -13,6 +14,8 @@ export interface ActiveDesigner {
   select: (uids: string[]) => void;
   /** Adds a new widget — a built-in kind or a component name — where the selection is (Toolbox double-click). */
   addWidget: (kind: string) => void;
+  /** Same commands as the canvas, targeted to this outline node. */
+  menuItems: (uid?: string) => (ContextMenuItem & { label: string })[];
   /** Gives the design surface keyboard focus. */
   focus: () => void;
 }

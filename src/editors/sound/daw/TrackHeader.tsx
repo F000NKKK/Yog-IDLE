@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useT } from "substrate-platform-ui";
+import { HexColorField, useT } from "substrate-platform-ui";
 import { type Mix, type Track, UNITY_GAIN } from "../montage";
 import { hexOf, trackColor } from "./grid";
 
@@ -35,9 +35,8 @@ export function TrackHeader({ n, mix, shown, readOnly, onChange }: Props) {
   const name = track.name || t("Track {n}", { n: n + 1 });
   return (
     <div className="daw-track-header" style={{ "--clip": color } as React.CSSProperties}>
-      <label className="daw-track-color" title={t("Colour")}>
-        <input type="color" value={hexOf(color)} disabled={readOnly} onChange={(e) => set({ color: parseInt(e.target.value.slice(1), 16) })} />
-      </label>
+      <HexColorField className="daw-track-color" aria-label={t("Colour")} value={hexOf(color)} disabled={readOnly}
+        onChange={(value) => set({ color: parseInt(value.slice(1), 16) })} />
       <div className="daw-track-main">
         {renaming ? (
           <input

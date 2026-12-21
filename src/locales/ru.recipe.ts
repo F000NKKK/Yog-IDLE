@@ -30,4 +30,5 @@ registerTranslations(RU, {
   "Input": "Ввод",
   "The potion in the bottle, brewed into the result.": "Зелье в бутылке, которое превращается в результат.",
   "What's put in the brewing stand's top slot.": "То, что кладут в верхнюю ячейку варочной стойки.",
+  "Clear Slot": "Очистить ячейку",
 });

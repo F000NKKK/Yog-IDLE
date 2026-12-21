@@ -250,4 +250,9 @@ registerTranslations(ZH, {
   "Min": "最小值",
   "Max": "最大值",
   "Of": "共",
+  "Remove Color": "移除颜色",
+  "Reset View": "重置视图",
+  "Orthographic": "正交投影",
+  "Clear Tint": "清除染色",
+  "Tint preview (tint index {n})": "染色预览（索引 {n}）",
 });

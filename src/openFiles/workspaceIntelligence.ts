@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { languageFor, lspExtension, lspSession } from "substrate-platform-ui";
+import { languageFor, lspExtension, useLspSession } from "substrate-platform-ui";
 import { useProject, workspaceLspHost } from "../project/ProjectContext";
 import { isWithin } from "../project/paths";
 
@@ -9,7 +9,8 @@ export function useWorkspaceIntelligence(path?: string) {
   const root = project?.root;
   const candidate = path && root && isWithin(path, root) ? languageFor(languages, path) : undefined;
   const id = candidate?.hasServer ? candidate.id : undefined;
-  return useMemo(() => root && path && id
-    ? [lspExtension(lspSession(workspaceLspHost, root, id), path, { shiftClick: true })]
-    : undefined, [root, path, id]);
+  const session=useLspSession(workspaceLspHost,root,id);
+  return useMemo(() => session && path
+    ? [lspExtension(session, path, { shiftClick: true })]
+    : undefined, [session,path]);
 }

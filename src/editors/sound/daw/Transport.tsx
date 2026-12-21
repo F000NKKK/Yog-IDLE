@@ -1,4 +1,4 @@
-import { Icon, useT } from "substrate-platform-ui";
+import { Icon, NumberField, SelectField, useT } from "substrate-platform-ui";
 import { barBeat, SNAPS, type Snap } from "./grid";
 
 // The transport, along the top as a music program has it: play and stop,
@@ -46,21 +46,16 @@ export function Transport({ playing, position, length, tempo, beatsPerBar, snap,
       </div>
       <label className="daw-field" title={t("Tempo, beats a minute (the grid; the sound doesn't change)")}>
         <span>BPM</span>
-        <input type="number" min={TEMPO.min} max={TEMPO.max} value={tempo} disabled={readOnly} onChange={(e) => onTempo(Number(e.target.value), beatsPerBar)} />
+        <NumberField aria-label="BPM" min={TEMPO.min} max={TEMPO.max} value={tempo} disabled={readOnly} onChange={(value) => onTempo(value, beatsPerBar)} />
       </label>
       <label className="daw-field" title={t("Beats a bar")}>
         <span>{t("Bar")}</span>
-        <input type="number" min={BEATS.min} max={BEATS.max} value={beatsPerBar} disabled={readOnly} onChange={(e) => onTempo(tempo, Number(e.target.value))} />
+        <NumberField aria-label={t("Bar")} integer min={BEATS.min} max={BEATS.max} value={beatsPerBar} disabled={readOnly} onChange={(value) => onTempo(tempo, value)} />
       </label>
       <label className="daw-field" title={t("What dragging snaps to")}>
         <Icon name="grid" />
-        <select value={snap} onChange={(e) => onSnap(e.target.value as Snap)}>
-          {SNAPS.map((s) => (
-            <option key={s} value={s}>
-              {t(SNAP_LABEL[s])}
-            </option>
-          ))}
-        </select>
+        <SelectField aria-label={t("What dragging snaps to")} value={snap} options={SNAPS.map((s) => ({ value: s, label: t(SNAP_LABEL[s]) }))}
+          onChange={(value) => onSnap(value as Snap)} />
       </label>
       <div className="daw-spacer" />
       <button className="daw-btn" onClick={() => onZoom(1 / ZOOM)} title={t("Zoom out")}>

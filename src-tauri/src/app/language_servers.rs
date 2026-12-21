@@ -22,6 +22,16 @@ mod tests {
     }
 
     #[test]
+    fn rust_analyzer_uses_the_yog_toolchain_not_the_rustup_default() {
+        let catalog = definitions().unwrap();
+        let rust = catalog.find("rust").unwrap().server.as_ref().unwrap();
+        assert_eq!(
+            rust.env.get("RUSTUP_TOOLCHAIN").map(String::as_str),
+            Some(env!("CARGO_PKG_RUST_VERSION"))
+        );
+    }
+
+    #[test]
     fn catalog_can_register_another_format_without_application_logic() {
         let catalog = substrate_lsp_toml::parse_languages(&format!(
             "{}\n[language.example]\nextensions = [\"example\"]\nserver = {{ command = \"example-lsp\" }}",

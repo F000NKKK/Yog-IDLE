@@ -14,7 +14,7 @@ export function useExplorerInput(explorerTreeView: ExplorerTreeView, explorerOpe
   const { run } = explorerRun;
   function handleKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     if ((e.target as HTMLElement).closest("input, textarea")) return;
-    const hit = boundCommands(false).find(([, command]) => matchesShortcut(e.nativeEvent, command.shortcut));
+    const hit = boundCommands(false).find(([id, command]) => id !== "rename" && matchesShortcut(e.nativeEvent, command.shortcut));
     if (!hit) return;
     e.preventDefault();
     e.stopPropagation();

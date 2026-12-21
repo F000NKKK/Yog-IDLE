@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Icon, useT } from "substrate-platform-ui";
+import { Icon, NumberField, useT } from "substrate-platform-ui";
 import { loadSound, play, type Playing } from "./audio";
 import { Waveform } from "./Waveform";
 import { soundLabel, soundName } from "./names";
@@ -76,14 +76,9 @@ export function VariantRow({ path, variant, readOnly, onChange, onRemove }: Prop
   };
 
   const number = (key: "volume" | "pitch" | "weight", fallback: number, step: number) => (
-    <input
-      type="number"
-      step={step}
-      min={0}
-      value={variant[key] ?? fallback}
-      disabled={readOnly}
-      onChange={(e) => onChange({ ...variant, [key]: e.target.value === "" ? null : Number(e.target.value) })}
-    />
+    <NumberField aria-label={t(key === "volume" ? "Volume" : key === "pitch" ? "Pitch" : "Weight")} step={step} min={0}
+      value={variant[key] ?? fallback} disabled={readOnly} onChange={(value) => onChange({ ...variant, [key]: value })}
+      onClear={() => onChange({ ...variant, [key]: null })} />
   );
   return (
     <div className="sound-variant">

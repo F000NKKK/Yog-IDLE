@@ -19,16 +19,8 @@
   white-space: nowrap;
 }
 
-.frame-strip-time input {
-  width: 56px;
-  height: var(--sp-control-height);
-  box-sizing: border-box;
-  padding: 0 var(--sp-space-xs);
-  border: 1px solid var(--sp-border);
-  border-radius: var(--sp-control-radius);
-  background: var(--sp-surface-0);
-  color: var(--sp-text);
-  font: inherit;
+.frame-strip-time .sp-number-field {
+  width: 76px;
   font-variant-numeric: tabular-nums;
 }
 

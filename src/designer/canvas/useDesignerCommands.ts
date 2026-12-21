@@ -17,9 +17,9 @@ export function useDesignerCommands(props: ScreenDesignerProps, designerDocument
   const xamlLink = useXamlLink(props, designerDocument, propertyPublishing, commandRegistry);
   const { openHandler, openHandlerRef } = handlerOpening;
   const { propertySet, publish, publishRef } = propertyPublishing;
-  const { commands } = commandRegistry;
+  const { commands, menuItems } = commandRegistry;
   const { selectionKey } = xamlLink;
-  return { propertySet, publish, publishRef, commands, selectionKey, openHandler, openHandlerRef };
+  return { propertySet, publish, publishRef, commands, menuItems, selectionKey, openHandler, openHandlerRef };
 }
 
 /** What `useDesignerCommands` gives the component. */

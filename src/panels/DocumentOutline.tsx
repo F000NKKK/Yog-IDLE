@@ -46,6 +46,9 @@ export function DocumentOutline() {
       selectedIds={new Set(designer.selection)}
       onSelectionChange={(ids) => designer.select([...ids])}
       onActivate={() => designer.focus()}
+      getMenuItems={(node) => designer.menuItems(node.id).map(({ label, onSelect, shortcut, disabled, destructive, separatorBefore }) => ({
+        label, onSelect, shortcut, disabled, destructive, separatorBefore,
+      }))}
     />
   );
 }

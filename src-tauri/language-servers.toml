@@ -4,6 +4,9 @@
 extensions = ["rs"]
 [language.rust.server]
 command = "rust-analyzer"
+# The rustup proxy must use the same installed channel as the Yog SDK,
+# even when the user has a different default toolchain or none at all.
+env = { RUSTUP_TOOLCHAIN = "1.100.0" }
 client_commands = [{ name = "rust-analyzer.showReferences", action = "show_references" }]
 initialization_options = { checkOnSave = false, cargo = { buildScripts = { enable = false } }, procMacro = { enable = false }, lens = { references = { adt = { enable = true }, enumVariant = { enable = true }, method = { enable = true }, trait = { enable = true } }, implementations = { enable = false }, run = { enable = false }, debug = { enable = false } } }
 

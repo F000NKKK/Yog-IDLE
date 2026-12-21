@@ -15,7 +15,7 @@ import {
 import "./Build.css";
 
 /** The Build page's labels — for Options' search. */
-export const buildSettingsKeywords = ["Build for this platform only", "Local yog-api crate", "YOG_API_PATH", "YOG_TARGETS", "Yog Installer", "Rust toolchain", "Required Rust version", "Installed Rust compiler"];
+export const buildSettingsKeywords = ["Build for this platform only", "Local yog-api crate", "YOG_API_PATH", "YOG_TARGETS", "Yog Installer", "Rust toolchain", "Required Rust version", "Installed Rust compiler", "Yog CLI version"];
 
 /** The options, read and written through `state.json`, handed to the backend on every change; undoable. */
 function useBuildSettings(): [BuildSettings, (patch: Partial<BuildSettings>) => void] {
@@ -69,6 +69,9 @@ export function BuildSettingsPage() {
       <FormSection title={t("Rust toolchain")}>
         <FormField label={t("Required Rust version")}>
           {status?.requiredRustToolchain ?? "—"}
+        </FormField>
+        <FormField label={t("Yog CLI version")}>
+          {status ? (status.cliVersion ?? t(status.yog ? "Failed" : "Not installed")) : "—"}
         </FormField>
         <FormField label={t("Yog CLI toolchain")}>
           {status?.cliRustToolchain ?? "—"}

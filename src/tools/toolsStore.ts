@@ -36,6 +36,8 @@ export interface ToolsStatus {
   hostTag: string | null;
   requiredRustToolchain: string;
   cliRustToolchain: string | null;
+  cliVersion: string | null;
+  cliCompatible: boolean;
   rustc: string | null;
   rustReady: boolean;
 }
@@ -47,8 +49,8 @@ export function toolsStatus(): Promise<ToolsStatus> {
 /** What Yog needs and this machine hasn't (English names, shown through `t`). */
 export function missingTools(status: ToolsStatus): string[] {
   return [status.yog ? null : "Yog CLI", status.loaderSdk ? null : "Yog Mod Loader SDK",
-    status.rustc ? null : "Rust toolchain",
-    status.yog && status.rustc && !status.rustReady ? "Compatible Yog CLI" : null].filter((n): n is string => n !== null);
+    status.rustReady ? null : "Rust toolchain",
+    status.yog && !status.cliCompatible ? "Compatible Yog CLI" : null].filter((n): n is string => n !== null);
 }
 
 /** The status, read once when mounted. */

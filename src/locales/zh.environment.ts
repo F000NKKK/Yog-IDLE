@@ -16,6 +16,7 @@ registerTranslations(ZH, {
   // Components (names and descriptions come from the backend in English)
   "Rust toolchain": "Rust 工具链",
   "Required Rust version": "所需 Rust 版本",
+  "Yog CLI version": "Yog CLI 版本",
   "Yog CLI toolchain": "Yog CLI 工具链",
   "Installed Rust compiler": "已安装的 Rust 编译器",
   "Compatible Yog CLI": "兼容的 Yog CLI",

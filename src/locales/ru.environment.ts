@@ -16,6 +16,7 @@ registerTranslations(RU, {
   // Components (names and descriptions come from the backend in English)
   "Rust toolchain": "Набор инструментов Rust",
   "Required Rust version": "Требуемая версия Rust",
+  "Yog CLI version": "Версия Yog CLI",
   "Yog CLI toolchain": "Версия Rust для Yog CLI",
   "Installed Rust compiler": "Установленный компилятор Rust",
   "Compatible Yog CLI": "Совместимая версия Yog CLI",

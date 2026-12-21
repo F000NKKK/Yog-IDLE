@@ -132,6 +132,11 @@ function ProjectExplorerTree(props: ExplorerTreeProps) {
             onDropNodes={(ids, folder, copyDrop) => void transfer(ids, folder.id, copyDrop)}
             highlights={filtered?.highlights}
             editingId={editing?.kind === "rename" ? editing.id : editing ? placeholderId(editing.folder) : null}
+            onRenameStart={(node) => {
+              if (isRoot(node) || node.generated || editing !== null) return false;
+              run.rename(node);
+              return true;
+            }}
             onRenameCommit={(node, name) => void commitEdit(node, name)}
             onRenameCancel={() => setEditing(null)}
             onExpandAll={(node) =>

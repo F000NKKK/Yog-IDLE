@@ -1,10 +1,11 @@
-import { Button, Icon, IconButton, Spacer } from "substrate-platform-ui";
+import { ContextMenu, useContextMenu, Button, HexColorField, Icon, IconButton, Spacer } from "substrate-platform-ui";
 import { layerIndex } from "../contentModel";
 import type { ContentView } from "../contentView";
 
 /** An item sprite's layers: their textures, tint previews, order — and converting the sprite to elements. */
 export function LayersPanel({ view }: { view: ContentView }) {
   const { readOnly } = view.props;
+  const layerMenu = useContextMenu<string>();
   const { t, resolved, setPaintSlot } = view.m;
   const { activeSlot, layers, addLayer, removeLayer, moveLayer, shownImages, convertToElements } = view.pt;
   const index = activeSlot ? layerIndex(activeSlot) : -1;
@@ -30,7 +31,12 @@ export function LayersPanel({ view }: { view: ContentView }) {
         {[...layers].reverse().map((slot) => {
           const value = resolved.textures[slot];
           return (
-            <li key={slot} role="option" aria-selected={slot === activeSlot} className={slot === activeSlot ? "selected" : undefined} onClick={() => setPaintSlot(slot)}>
+            <li key={slot} role="option" aria-selected={slot === activeSlot} className={slot === activeSlot ? "selected" : undefined} onClick={() => setPaintSlot(slot)} onContextMenu={(e) => {
+              if (e.defaultPrevented) return;
+              e.stopPropagation();
+              setPaintSlot(slot);
+              layerMenu.openAtPoint(slot, e);
+            }}>
               <span className="content-layer-thumb">{value && shownImages[value] && <img src={shownImages[value]?.url} alt="" />}</span>
               <span className="content-element-name" title={value}>
                 {slot}
@@ -41,6 +47,12 @@ export function LayersPanel({ view }: { view: ContentView }) {
           );
         })}
       </ul>
+      <ContextMenu target={layerMenu.target} items={layerMenu.target ? [
+        { label: t("Copy"), disabled: !resolved.textures[layerMenu.target.node], onSelect: () => { void navigator.clipboard.writeText(resolved.textures[layerMenu.target!.node] ?? "").catch(() => {}); } },
+        { label: t("Move Up"), disabled: readOnly || layerIndex(layerMenu.target.node) <= 0, onSelect: () => moveLayer(layerMenu.target!.node, -1) },
+        { label: t("Move Down"), disabled: readOnly || layerIndex(layerMenu.target.node) >= layers.length - 1, onSelect: () => moveLayer(layerMenu.target!.node, 1) },
+        { label: t("Remove Layer"), disabled: readOnly || layers.length < 2, destructive: true, onSelect: () => removeLayer(layerMenu.target!.node) },
+      ] : []} onClose={layerMenu.close} />
       <p className="content-note">{t("Paint the layers here or right on the model. To shape the item in 3D, convert it to elements.")}</p>
       <div className="content-pane-actions">
         <Button variant="subtle" disabled={readOnly} onClick={() => void convertToElements()}>
@@ -51,21 +63,20 @@ export function LayersPanel({ view }: { view: ContentView }) {
   );
 }
 
-/** A layer's tint preview (its tint index): a color picker, cleared by right-click. */
+/** A layer's tint preview and its explicit context actions. */
 function TintPicker({ view, index }: { view: ContentView; index: number }) {
   const { t, tints, setTints } = view.m;
+  const menu = useContextMenu<void>();
   return (
-    <label
-      className="content-tint"
-      title={t("Tint preview (tint index {n}) — right-click to clear", { n: index })}
-      onClick={(e) => e.stopPropagation()}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        setTints(({ [index]: _, ...rest }) => rest);
-      }}
-    >
-      <span style={{ background: tints[index] ?? "transparent" }} />
-      <input type="color" value={tints[index] ?? "#ffffff"} onChange={(e) => setTints((m) => ({ ...m, [index]: e.target.value }))} />
-    </label>
+    <>
+      <HexColorField className="content-tint" title={t("Tint preview (tint index {n})", { n: index })}
+        value={tints[index] ?? "#ffffff"} preview={tints[index] ?? "transparent"}
+        onContextMenu={(e) => { e.stopPropagation(); menu.openAtPoint(undefined, e); }}
+        onChange={(value) => setTints((m) => ({ ...m, [index]: value }))} />
+      <ContextMenu target={menu.target} items={[
+        { label: t("Copy"), disabled: !tints[index], onSelect: () => { void navigator.clipboard.writeText(tints[index] ?? "").catch(() => {}); } },
+        { label: t("Clear Tint"), disabled: !tints[index], onSelect: () => setTints(({ [index]: _, ...rest }) => rest) },
+      ]} onClose={menu.close} />
+    </>
   );
 }

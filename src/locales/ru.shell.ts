@@ -4,7 +4,7 @@ import { contextKey, registerTranslations, RU } from "substrate-platform-ui";
 registerTranslations(RU, {
   // Menus
   "Disable language servers": "Выключить языковые серверы",
-  "Enable language servers for this trusted workspace": "Включить языковые серверы для этой доверенной рабочей области",
+  "Enable language servers": "Включить языковые серверы",
   Edit: "Правка",
   View: "Вид",
   Debug: "Отладка",
@@ -40,14 +40,8 @@ registerTranslations(RU, {
   "Failed to open project: {error}": "Не удалось открыть проект: {error}",
   "Yog Project (yog.toml)": "Проект Yog (yog.toml)",
   // Edit menu and toolbar
-  Undo: "Отменить",
-  Redo: "Повторить",
-  "Select All": "Выделить все",
   "Go To Line…": "Перейти к строке…",
-  "Format Document": "Форматировать документ",
   "Toggle Comment": "Переключить комментарий",
-  "Comment Selection": "Закомментировать выделенные строки",
-  "Uncomment Selection": "Раскомментировать выделенные строки",
   "Make Uppercase": "Сделать прописными",
   "Make Lowercase": "Сделать строчными",
   "Cut failed: {error}": "Не удалось вырезать: {error}",

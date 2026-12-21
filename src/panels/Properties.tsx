@@ -186,11 +186,11 @@ export function Properties() {
   const rename = async (value: unknown) => {
     const to = String(value).trim();
     const from = fileNameOf(shownPath);
-    await renamePath(shownPath, to, pathRenamed);
+    if (!project || !await renamePath(project.root, shownPath, to, info.kind === "dir" ? "folder" : "file", pathRenamed)) return;
     const renamed = joinPath(shownPath.replace(/[/\\][^/\\]*$/, ""), to);
     pushDocumentStep(PROPERTIES_HISTORY, {
-      undo: () => void renamePath(renamed, from, pathRenamed).catch((e) => reportError(String(e))),
-      redo: () => void renamePath(shownPath, to, pathRenamed).catch((e) => reportError(String(e))),
+      undo: () => void renamePath(project.root, renamed, from, info.kind === "dir" ? "folder" : "file", pathRenamed).catch((e) => reportError(String(e))),
+      redo: () => void renamePath(project.root, shownPath, to, info.kind === "dir" ? "folder" : "file", pathRenamed).catch((e) => reportError(String(e))),
     });
   };
 

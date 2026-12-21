@@ -15,7 +15,7 @@ export function useXamlLink(props: ScreenDesignerProps, designerDocument: Design
   const { path, link } = props;
   const { isActive, canvasRef, setRevision, setError, sessionRef, fromTextRef, doc, selection } = designerDocument;
   const { publishRef } = propertyPublishing;
-  const { commands } = commandRegistry;
+  const { commands, menuItems } = commandRegistry;
   // ── The split view's XAML pane ────────────────────────────────────────────
 
   useEffect(
@@ -79,9 +79,10 @@ export function useXamlLink(props: ScreenDesignerProps, designerDocument: Design
         publishRef.current();
       },
       addWidget: (kind) => commands.current.addWidget(kind),
+      menuItems,
       focus: () => (canvasRef.current?.querySelector(".sp-design-surface") as HTMLElement | null)?.focus(),
     });
-  }, [isActive, path, doc, selection]);
+  }, [isActive, path, doc, selection, props.readOnly]);
   useEffect(() => () => clearActiveDesigner(path), [path]);
   useEffect(() => {
     if (!isActive) clearActiveDesigner(path);

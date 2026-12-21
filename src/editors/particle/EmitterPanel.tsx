@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useT } from "substrate-platform-ui";
+import { HexColorField, NumberField, useT } from "substrate-platform-ui";
 import type { Emitter } from "./ParticleViewport";
 
 // The preview's emitter: how many particles a tick, how fast, what colour —
@@ -41,7 +41,7 @@ export function useEmitter(): [Emitter, (next: Emitter) => void] {
 export function EmitterPanel({ emitter, onChange }: { emitter: Emitter; onChange: (next: Emitter) => void }) {
   const t = useT();
   const number = (key: "rate" | "speed", range: typeof RATE) => (
-    <input type="number" min={range.min} max={range.max} step={range.step} value={emitter[key]} onChange={(e) => onChange({ ...emitter, [key]: Number(e.target.value) })} />
+    <NumberField aria-label={t(key === "rate" ? "Particles a tick" : "Speed")} min={range.min} max={range.max} step={range.step} value={emitter[key]} onChange={(value) => onChange({ ...emitter, [key]: value })} />
   );
   return (
     <div className="particle-emitter">
@@ -56,11 +56,8 @@ export function EmitterPanel({ emitter, onChange }: { emitter: Emitter; onChange
       </label>
       <label>
         {t("Colour")}
-        <input
-          type="color"
-          value={`#${emitter.color.toString(HEX).padStart(HEX_DIGITS, "0")}`}
-          onChange={(e) => onChange({ ...emitter, color: parseInt(e.target.value.slice(1), HEX) })}
-        />
+        <HexColorField aria-label={t("Colour")} value={`#${emitter.color.toString(HEX).padStart(HEX_DIGITS, "0")}`}
+          onChange={(value) => onChange({ ...emitter, color: parseInt(value.slice(1), HEX) })} />
       </label>
     </div>
   );

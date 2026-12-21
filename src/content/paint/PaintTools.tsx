@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { formatShortcut, Icon, IconButton, pt, SelectField, TextField, useT, withShortcut, Spacer, Divider } from "substrate-platform-ui";
+import { ContextMenu, useContextMenu, formatShortcut, HexColorField, Icon, IconButton, pt, SelectField, TextField, useT, withShortcut, Spacer, Divider } from "substrate-platform-ui";
 import { hexToRgba, rgbaToCss, rgbaToHex, type PaintSettings, type PaintTool, type Rgba } from "./pixels";
 
 // The paint tools panel: tool buttons, brush size, mirror, fill mode, the
@@ -95,6 +95,7 @@ function ColorChip({ color, active, title, onClick, onContextMenu }: { color: Rg
 
 export function PaintTools({ paint, onChange, disabled }: { paint: PaintState; onChange: (patch: Partial<PaintState>) => void; disabled?: boolean }) {
   const t = useT();
+  const paletteMenu = useContextMenu<number>();
   const hex = rgbaToHex(paint.color);
   const [hexText, setHexText] = useState(hex);
   useEffect(() => setHexText(hex), [hex]);
@@ -168,17 +169,8 @@ export function PaintTools({ paint, onChange, disabled }: { paint: PaintState; o
         </div>
       )}
       <div className="paint-color">
-        <label className="paint-color-swatch" title={t("Color")}>
-          <span style={{ background: rgbaToCss(paint.color) }} />
-          <input
-            type="color"
-            value={rgbHex}
-            onChange={(e) => {
-              const c = hexToRgba(e.target.value);
-              if (c) onChange({ color: [c[0], c[1], c[2], paint.color[3]] });
-            }}
-          />
-        </label>
+        <HexColorField className="paint-color-swatch" aria-label={t("Color")} value={rgbHex} preview={rgbaToCss(paint.color)}
+          onChange={(value) => { const c = hexToRgba(value); if (c) onChange({ color: [c[0], c[1], c[2], paint.color[3]] }); }} />
         <TextField
           aria-label={t("Hex Color")}
           className="paint-hex"
@@ -217,15 +209,19 @@ export function PaintTools({ paint, onChange, disabled }: { paint: PaintState; o
             key={i}
             color={c}
             active={same(c)}
-            title={`${rgbaToHex(c)} — ${t("right-click to remove")}`}
+            title={rgbaToHex(c)}
             onClick={() => onChange({ color: c })}
             onContextMenu={(e) => {
-              e.preventDefault();
-              onChange({ palette: paint.palette.filter((_, k) => k !== i) });
+              e.stopPropagation();
+              paletteMenu.openAtPoint(i, e);
             }}
           />
         ))}
       </div>
+      <ContextMenu target={paletteMenu.target} items={paletteMenu.target && paint.palette[paletteMenu.target.node] ? [
+        { label: t("Copy"), onSelect: () => { void navigator.clipboard.writeText(rgbaToHex(paint.palette[paletteMenu.target!.node])).catch(() => {}); } },
+        { label: t("Remove Color"), destructive: true, disabled, onSelect: () => onChange({ palette: paint.palette.filter((_, k) => k !== paletteMenu.target!.node) }) },
+      ] : []} onClose={paletteMenu.close} />
       {paint.recent.length > 0 && (
         <>
           <div className="content-pane-subheader">

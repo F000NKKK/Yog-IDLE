@@ -20,7 +20,7 @@ const MIDDLE = 1;
 const RIGHT = 2;
 
 /** The props the input reads at the moment of an event (kept in a ref, so the listeners aren't rebound each render). */
-export type InputProps = Pick<ViewportProps, "parts" | "onSelect" | "onTransform" | "selected" | "onPaint">;
+export type InputProps = Pick<ViewportProps, "parts" | "onSelect" | "onTransform" | "selected" | "onPaint"> & { onContext: (x: number, y: number) => void };
 
 type Mode = "orbit" | "pan" | "handle" | "paint";
 
@@ -74,6 +74,7 @@ class ViewportInput {
   private mode: Mode | null = null;
   private last = { x: 0, y: 0 };
   private down = { x: 0, y: 0 };
+  private moved = false;
   private handleDrag: HandleDrag | null = null;
   private live: { from: Vec3; to: Vec3 } | null = null;
 
@@ -115,6 +116,7 @@ class ViewportInput {
   private readonly onDown = (e: PointerEvent) => {
     this.host.focus();
     this.down = this.last = { x: e.clientX, y: e.clientY };
+    this.moved = false;
     if (e.button === MIDDLE || e.button === RIGHT || (e.button === 0 && e.altKey)) return this.capture(e.shiftKey ? "pan" : "orbit", e);
     if (e.button !== 0) return;
     const { onPaint, parts, selected } = this.props.current;
@@ -137,6 +139,7 @@ class ViewportInput {
     const dx = e.clientX - this.last.x;
     const dy = e.clientY - this.last.y;
     this.last = { x: e.clientX, y: e.clientY };
+    this.moved ||= Math.abs(e.clientX - this.down.x) + Math.abs(e.clientY - this.down.y) >= CLICK_SLOP;
     const cam = this.three.cam;
     if (this.mode === "paint") {
       this.aim(e);
@@ -166,11 +169,13 @@ class ViewportInput {
       onPaint?.(paintHit(this.three, this.raycaster), "up", e.altKey);
     }
     if (this.mode) {
+      const contextClick = e.button === RIGHT && (this.mode === "orbit" || this.mode === "pan") && !this.moved && Math.abs(e.clientX - this.down.x) + Math.abs(e.clientY - this.down.y) < CLICK_SLOP;
       this.mode = null;
       this.handleDrag = null;
       this.live = null;
       this.setDrag(null);
       this.host.releasePointerCapture?.(e.pointerId);
+      if (contextClick) this.props.current.onContext(e.clientX, e.clientY);
       return;
     }
     const wasClick = Math.abs(e.clientX - this.down.x) + Math.abs(e.clientY - this.down.y) < CLICK_SLOP;
@@ -193,6 +198,13 @@ class ViewportInput {
   };
 
   private readonly onKey = (e: KeyboardEvent) => {
+    if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
+      const r = this.host.getBoundingClientRect();
+      this.props.current.onContext(r.left + r.width / 2, r.top + r.height / 2);
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     if (!viewKey(e, this.three, this.toggleOrtho)) return;
     this.invalidate();
     e.preventDefault();

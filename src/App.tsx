@@ -45,6 +45,9 @@ import {
   WorkspaceProvider,
   FIND_IN_FILES_PANEL,
   FIND_RESULTS_PANEL,
+  RENAME_PREVIEW_PANEL,
+  RenamePreviewPanel,
+  RenameHost,
   FindHost,
   FindInFilesWindow,
   FindResultsPanel,
@@ -124,6 +127,7 @@ function makeToolWindows() {
       { id: "terminal", title: t("Terminal"), component: TerminalPanel } satisfies PanelDef,
       { id: "debug", title: t("Debug"), component: DebugPanel } satisfies PanelDef,
       { id: FIND_RESULTS_PANEL, title: t("Find Results"), component: FindResultsPanel } satisfies PanelDef,
+      { id: RENAME_PREVIEW_PANEL, title: t("Rename Preview"), component: RenamePreviewPanel } satisfies PanelDef,
       // Transient: open floating, leave no strip tab when closed — dockable anywhere meanwhile.
       { id: FIND_IN_FILES_PANEL, title: t("Find and Replace"), component: FindInFilesWindow, floatSize: { w: 500, h: 380 } } satisfies PanelDef,
       { id: CODE_SEARCH_PANEL, title: t("Code Search"), component: CodeSearchPanel, floatSize: { w: 640, h: 460 } } satisfies PanelDef,
@@ -410,7 +414,7 @@ function Menu({ onOpenSettings, onOpenPublish, editor }: MenuProps) {
         items={[
           { label: t("Check Components..."), onClick: () => void checkComponents() },
           { label: t("Yog Installer..."), onClick: () => void openInstaller() },
-          { label: t(languageServersEnabled ? "Disable language servers" : "Enable language servers for this trusted workspace"), onClick: toggleLanguageServers, disabled: !project },
+          { label: t(languageServersEnabled ? "Disable language servers" : "Enable language servers"), onClick: toggleLanguageServers, disabled: !project },
           { label: t("Options..."), onClick: onOpenSettings, separatorBefore: true },
         ]}
       />
@@ -475,6 +479,7 @@ function ShellChrome({ onOpenSettings, onOpenPublish, run, onRunningChange }: Om
       <EditorKeybindings actions={editor} />
       <ExplorerKeybindings />
       <FindHost />
+      <RenameHost />
       <SearchHost />
       <GitHost />
       <OpenWithPickerHost />

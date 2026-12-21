@@ -27,7 +27,7 @@ Open a project, edit its screens and assets, then build, run and debug it from
 the same window. Project Explorer, Properties, Toolbox, Output and Terminal
 are built around the mod you're working on.
 
-English, Russian and Simplified Chinese are supported. The [2.7.0 release notes](docs/releases/2.7.0.md) describe the unified LSP intelligence, semantic highlighting, inline type hints and reference navigation.
+English, Russian and Simplified Chinese are supported. The [2.8.0 release notes](docs/releases/2.8.0.md) describe the unified LSP intelligence, semantic highlighting, inline type hints and reference navigation.
 
 <p align="center"><img src="docs/images/screen-designer.png" alt="The screen designer with Yog-Modlist's mod list" width="900"></p>
 

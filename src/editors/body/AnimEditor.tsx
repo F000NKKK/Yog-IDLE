@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Button, Icon, KeyHints, Toolbar, ToolbarButton, ToolbarCheck, ToolbarGroup, ToolbarModes, ToolbarSelect, eventKey, usePropertyContext, useT, type EditorProps, type KeyHint, type PropertyDescriptor } from "substrate-platform-ui";
+import { SelectField } from "substrate-platform-ui";
 import { ModelViewport, type GizmoMode } from "../../body/ModelViewport";
 import { useBodyTexture } from "../../body/useBody";
 import { useFileText } from "../../body/useFileText";
@@ -487,14 +488,9 @@ function Timeline({ clip, length, time, readOnly, bone, keySel, addable, onTime,
           </div>
         ))}
         {!readOnly && addable.length > 0 && (
-          <select className="anim-add" value={adding} onChange={(e) => (onAddTrack(e.target.value), setAdding(""))}>
-            <option value="">{t("Add a bone…")}</option>
-            {addable.map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
+          <SelectField className="anim-add" aria-label={t("Add a bone…")} value={adding}
+            options={[{ value: "", label: t("Add a bone…"), disabled: true }, ...addable.map((n) => ({ value: n, label: n }))]}
+            onChange={(value) => (onAddTrack(value), setAdding(""))} />
         )}
       </div>
       <div className="anim-lanes" ref={laneRef}>

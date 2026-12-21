@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { useTyped } from "../../data/typed";
 import { cli } from "../../toolchain/cli";
 import { ItemHeader, ItemIcons } from "../../designer/view/ItemIcons";
-import { type EditorProps, fileTypeOf, openFile, type PropertyDescriptor, type PropertySet, type PropertyValue, Toolbar, ToolbarButton, ToolbarGroup, ToolbarInput, ToolbarLabel, ToolbarSelect, useFilesChanged, usePropertyContext, useT } from "substrate-platform-ui";
+import { ContextMenu, useContextMenu, type EditorProps, fileTypeOf, openFile, type PropertyDescriptor, type PropertySet, type PropertyValue, Toolbar, ToolbarButton, ToolbarGroup, ToolbarInput, ToolbarLabel, ToolbarSelect, useFilesChanged, usePropertyContext, useT } from "substrate-platform-ui";
 import { DataEditor } from "../data/DataEditor";
 import { typedRef, useContentRefs } from "../../data/contentRefs";
 import { alternativesOf, isTag } from "../../data/ingredients";
@@ -100,7 +100,8 @@ const RECIPE_FORMAT: DataFormat<Record<string, unknown>> = { read: readObject<Re
  * kind's values.
  */
 export function RecipeEditor({ path, content, onChange, readOnly }: EditorProps) {
-    const t = useT();
+  const t = useT();
+  const slotMenu = useContextMenu<Target>();
   useSyncExternalStore(subscribeImageSources, imageSourcesVersion);
   const [kinds, reloadKinds] = useRecipeKinds(path);
   const itemRefs = useContentRefs(path, KIND.ITEM);
@@ -242,9 +243,9 @@ export function RecipeEditor({ path, content, onChange, readOnly }: EditorProps)
         title={value ? (shown && shown !== value ? `${value} — ${shown}` : value) : t("Empty — click, then pick an item")}
         onClick={() => setTarget(at)}
         onContextMenu={(e) => {
-          e.preventDefault();
+          e.stopPropagation();
           setTarget(at);
-          put(at, "");
+          slotMenu.openAtPoint(at, e);
         }}
       >
         {icon ? <img src={icon} alt="" /> : value ? <span className="recipe-cell-text">{value.split(":").pop()}</span> : null}
@@ -375,6 +376,10 @@ export function RecipeEditor({ path, content, onChange, readOnly }: EditorProps)
   return (
     <div className="recipe-editor">
       {toolbar}
+      <ContextMenu target={slotMenu.target} items={slotMenu.target && valueAt(slotMenu.target.node) ? [
+        { label: t("Copy"), onSelect: () => { void navigator.clipboard.writeText(valueAt(slotMenu.target!.node)).catch(() => {}); } },
+        ...(!readOnly ? [{ label: t("Clear Slot"), destructive: true, onSelect: () => put(slotMenu.target!.node, "") }] : []),
+      ] : []} onClose={slotMenu.close} />
       <div className="recipe-body">
         <div className="recipe-stage" ref={setStageEl}>
           {stage}

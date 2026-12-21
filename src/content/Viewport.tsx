@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ContextMenu, useContextMenu, useT } from "substrate-platform-ui";
+import { DEFAULT_DISTANCE } from "./viewport/camera";
 import type { Vec3 } from "./model";
 import { buildModel } from "./viewport/buildModel";
 import { CENTER, VIEWS } from "./viewport/scene";
@@ -19,6 +21,8 @@ export type { GizmoMode, PaintHit, Part, TextureSource, ViewName, ViewportProps 
 export function Viewport(props: ViewportProps) {
   const { parts, images, selected, selectedFace, onSelect, onTransform, gizmo, shading, showGrid, renderLayer, display, onPaint, viewRequest, style, className } = props;
   const hostRef = useRef<HTMLDivElement>(null);
+  const t = useT();
+  const menu = useContextMenu();
   const [ortho, setOrtho] = useState(false);
   const [loaded, setLoaded] = useState(0);
   /** An element being dragged: its live from/to. */
@@ -49,8 +53,9 @@ export function Viewport(props: ViewportProps) {
     };
   }, [three, parts, images, selected, selectedFace, shading, showGrid, renderLayer, display, drag, gizmo, onTransform, loaded]);
 
-  const propsRef = useRef<InputProps>({ parts, onSelect, onTransform, selected, onPaint });
-  propsRef.current = { parts, onSelect, onTransform, selected, onPaint };
+  const onContext = (x: number, y: number) => menu.openAtPosition(undefined, x, y, hostRef.current);
+  const propsRef = useRef<InputProps>({ parts, onSelect, onTransform, selected, onPaint, onContext });
+  propsRef.current = { parts, onSelect, onTransform, selected, onPaint, onContext };
   useViewportInput({ hostRef, three, ortho, propsRef, invalidate, setDrag, setOrtho });
 
   return (
@@ -61,6 +66,10 @@ export function Viewport(props: ViewportProps) {
       style={{ position: "relative", overflow: "hidden", outline: "none", cursor: onPaint ? "crosshair" : undefined, ...style }}
       data-ortho={ortho || undefined}
     >
+      <ContextMenu target={menu.target} onClose={menu.close} items={[
+        { label: t("Reset View"), shortcut: "Home", onSelect: () => { three.cam.target.copy(CENTER); three.cam.dist = DEFAULT_DISTANCE; invalidate.current(); } },
+        { label: t("Orthographic"), checked: ortho, shortcut: "5", onSelect: () => setOrtho(o => !o) },
+      ]} />
       <div className="content-viewport-hud">{ortho ? "Ortho" : "Persp"}</div>
     </div>
   );

@@ -2,7 +2,7 @@
 // moved through with the keyboard.
 
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { useT } from "substrate-platform-ui";
+import { HexColorField, SelectField, useT } from "substrate-platform-ui";
 import { RESOURCE_TYPES, type ResourceType } from "../../lang/yres";
 import { ALPHA_SHIFT, cssColor, hex, OPAQUE, rgbOf, TYPE_LABELS } from "./yresModel";
 
@@ -97,6 +97,7 @@ export function CellInput({
 
 /** A `#AARRGGBB` text with a color picker next to it (the picker keeps the alpha). */
 export function ColorEdit({ value, argb, initial, commit, cancel }: { value: string; argb?: number; initial?: string; commit: Commit; cancel: () => void }) {
+  const t = useT();
   const ref = useRef<HTMLInputElement>(null);
   const picking = useRef(false);
   const [text, setText] = useState(initial ?? value);
@@ -119,24 +120,14 @@ export function ColorEdit({ value, argb, initial, commit, cancel }: { value: str
         }}
         onKeyDown={(e) => editKeys(e, () => text.trim().toUpperCase(), commit, cancel)}
       />
-      <input
-        type="color"
-        className="yres-color-input"
-        value={rgbOf(shown)}
-        onMouseDown={() => {
-          picking.current = true;
-        }}
-        onChange={(e) => {
+      <HexColorField className="yres-color-input" aria-label={t("Colour")} value={rgbOf(shown)}
+        onOpenChange={(open) => { picking.current = open; if (!open) ref.current?.focus(); }}
+        onChange={(value) => {
           const alpha = shown === undefined ? OPAQUE : shown >>> ALPHA_SHIFT;
-          const next = ((alpha << ALPHA_SHIFT) | parseInt(e.target.value.slice(1), 16)) >>> 0;
+          const next = ((alpha << ALPHA_SHIFT) | parseInt(value.slice(1), 16)) >>> 0;
           setShown(next);
           setText(`#${hex(next, 8)}`.toUpperCase());
-        }}
-        onBlur={() => {
-          picking.current = false;
-          ref.current?.focus();
-        }}
-      />
+        }} />
     </span>
   );
 }
@@ -144,24 +135,12 @@ export function ColorEdit({ value, argb, initial, commit, cancel }: { value: str
 export function TypeSelect({ value, commit, cancel }: { value: ResourceType; commit: Commit; cancel: () => void }) {
   const t = useT();
   return (
-    <select
-      className="sp-datagrid-cell-editor yres-type-select"
-      autoFocus
-      defaultValue={value}
-      onClick={(e) => e.stopPropagation()}
-      onDoubleClick={(e) => e.stopPropagation()}
-      onChange={(e) => commit(e.target.value)}
-      onBlur={cancel}
+    <SelectField className="sp-datagrid-cell-editor yres-type-select" autoFocus autoOpen value={value}
+      aria-label={t("Type")} options={RESOURCE_TYPES.map((type) => ({ value: type, label: t(TYPE_LABELS[type]) }))}
+      onChange={(next) => commit(next)} onAccept={(next) => commit(next, "down")} onBlur={cancel}
       onKeyDown={(e) => {
-        if (e.key === "Escape" || e.key === "Enter" || e.key === "Tab") editKeys(e, () => e.currentTarget.value, commit, cancel);
+        if (e.key === "Escape" || e.key === "Tab") editKeys(e, () => value, commit, cancel);
         else e.stopPropagation();
-      }}
-    >
-      {RESOURCE_TYPES.map((type) => (
-        <option key={type} value={type}>
-          {t(TYPE_LABELS[type])}
-        </option>
-      ))}
-    </select>
+      }} />
   );
 }

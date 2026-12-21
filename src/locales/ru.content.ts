@@ -250,4 +250,9 @@ registerTranslations(RU, {
   "Min": "Мин.",
   "Max": "Макс.",
   "Of": "Из",
+  "Remove Color": "Удалить цвет",
+  "Reset View": "Сбросить вид",
+  "Orthographic": "Ортографическая проекция",
+  "Clear Tint": "Сбросить оттенок",
+  "Tint preview (tint index {n})": "Предпросмотр оттенка (индекс {n})",
 });

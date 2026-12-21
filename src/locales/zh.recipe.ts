@@ -30,4 +30,5 @@ registerTranslations(ZH, {
   "Input": "输入",
   "The potion in the bottle, brewed into the result.": "瓶内的药水，酿造后即为结果。",
   "What's put in the brewing stand's top slot.": "放入酿造台顶部槽位的物品。",
+  "Clear Slot": "清空槽位",
 });

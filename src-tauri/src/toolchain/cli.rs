@@ -23,15 +23,31 @@ const SERVE: &str = yog_ids::program::SERVE;
 
 /// A command running the CLI.
 pub fn command() -> Command {
-    substrate_process::command(binary().unwrap_or_else(|| PathBuf::from(PROGRAM)))
+    let mut command =
+        substrate_process::command(binary().unwrap_or_else(|| PathBuf::from(PROGRAM)));
+    command.env("PATH", super::tools::joined_path());
+    command
 }
 
-/// Where the CLI is: the first `yog` on `PATH`.
+/// Where the CLI is: explicit Cargo/Installer locations, then PATH.
 pub fn binary() -> Option<PathBuf> {
     let exe = format!("{PROGRAM}{}", std::env::consts::EXE_SUFFIX);
-    std::env::split_paths(&std::env::var_os("PATH")?)
+    super::tools::tool_directories()
+        .into_iter()
         .map(|d| d.join(&exe))
-        .find(|p| p.is_file())
+        .find(|p| {
+            if !p.is_file() {
+                return false;
+            }
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                p.metadata()
+                    .is_ok_and(|m| m.permissions().mode() & 0o111 != 0)
+            }
+            #[cfg(not(unix))]
+            true
+        })
 }
 
 struct Service {

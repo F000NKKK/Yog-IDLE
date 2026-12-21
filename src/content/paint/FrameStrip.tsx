@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Toolbar, ToolbarButton, ToolbarCheck, ToolbarGroup, ToolbarLabel, Spacer, useT } from "substrate-platform-ui";
+import { NumberField } from "substrate-platform-ui";
 import { addImageFrame, cropFrame, entryAt, TICKS_PER_SECOND, type TextureAnimation } from "../animation";
 import type { PixelImage } from "./pixels";
 import "./FrameStrip.css";
@@ -89,7 +90,7 @@ export function FrameStrip({ image, animation, selected, onSelect, playing, onPl
         <ToolbarGroup>
           <label className="frame-strip-time" title={t("How long this frame shows, in ticks (20 a second)")}>
             {t("Time")}
-            <input type="number" min={1} value={current.time} disabled={readOnly || playing} onChange={(e) => setTime(Number(e.target.value) || 1)} />
+            <NumberField aria-label={t("Time")} integer min={1} value={current.time} disabled={readOnly || playing} onChange={setTime} />
             <span>{t("ticks")}</span>
           </label>
         </ToolbarGroup>

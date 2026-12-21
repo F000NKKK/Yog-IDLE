@@ -17,12 +17,14 @@
 按 **Ctrl+空格** 打开建议，按 **Tab** 接受。将鼠标悬停在符号或字段上可查看文档。
 建议窗口关闭时，Tab 插入缩进。分析器能够定位定义时，按 **F12** 或 **Shift+单击** 可跳转。
 
-- **Rust (.rs)：**安装 `rust-analyzer`（例如运行 `rustup component add rust-analyzer rust-src`），打开可信工作区，然后选择 **工具 → 为此可信工作区启用语言服务器**。服务器返回的 rustdoc 注释显示在悬停提示和补全详情中。
-- **YAML (.yaml, .yml)：**将 [`yaml-language-server`](https://github.com/redhat-developer/yaml-language-server) 加入 PATH（例如运行 `npm install -g yaml-language-server`），并启用相同的工具菜单选项。可在文件首行写入 `# yaml-language-server: $schema=./schema.json` 来指定本地架构。补全和悬停文档由服务器提供；只在可信项目中启用外部语言服务器。
-- **TOML（.toml，包括 Cargo.toml）：**将[支持语言服务器的 Taplo CLI](https://taplo.tamasfe.dev/cli/installation/cargo.html) 加入 PATH，并启用同一个工作区选项。Taplo 根据架构提供补全和文档。可在文件顶部通过 `#:schema ./cargo.schema.json` 指定本地架构。
+- **Rust (.rs)：**安装 `rust-analyzer`（例如运行 `rustup component add rust-analyzer rust-src`），打开项目；IDLE 会在首次打开 Rust 文件时自动启动服务器。服务器返回的 rustdoc 注释显示在悬停提示和补全详情中。
+- **YAML (.yaml, .yml)：**将 [`yaml-language-server`](https://github.com/redhat-developer/yaml-language-server) 加入 PATH（例如运行 `npm install -g yaml-language-server`），，然后打开 YAML 文件。可在文件首行写入 `# yaml-language-server: $schema=./schema.json` 来指定本地架构。补全和悬停文档由服务器提供；仅打开可信项目，或者在工具菜单中禁用不可信工作区的语言服务器。
+- **TOML（.toml，包括 Cargo.toml）：**将[支持语言服务器的 Taplo CLI](https://taplo.tamasfe.dev/cli/installation/cargo.html) 加入 PATH，，然后打开 TOML 文件。Taplo 根据架构提供补全和文档。可在文件顶部通过 `#:schema ./cargo.schema.json` 指定本地架构。
 - **Yog Script (.ys)：**配套的 Yog CLI 提供补全、语义高亮、定义跳转及来自 `///` 注释的文档。
 - **JSON：**补全使用当前文件内容和编辑器可用的架构。已知的 JSON Schema 版本可离线使用；不会下载未知的 `$schema` 地址。架构可以提供字段说明和示例。
-- **XML：**不使用语言服务器时，仍会提供结束标签和标准属性。将 [LemMinX 原生程序](https://github.com/redhat-developer/vscode-xml#lemminx-binary) 以 `lemminx` 为程序名加入 PATH，并启用工作区语言服务器，即可分析 `.xml` 和 `.xsd`。XML 文件可使用 `xsi:noNamespaceSchemaLocation="./schema.xsd"` 引用本地架构。IDLE 禁用了 LemMinX 的外部架构下载。两种 `.yui` 源码视图仍使用 Yog UI 自有词汇表和本地化说明。
+- **XML：**不使用语言服务器时，仍会提供结束标签和标准属性。将 [LemMinX 原生程序](https://github.com/redhat-developer/vscode-xml#lemminx-binary) 以 `lemminx` 为程序名加入 PATH，，即可分析 `.xml` 和 `.xsd`。XML 文件可使用 `xsi:noNamespaceSchemaLocation="./schema.xsd"` 引用本地架构。IDLE 禁用了 LemMinX 的外部架构下载。两种 `.yui` 源码视图仍使用 Yog UI 自有词汇表和本地化说明。
+
+语言服务器进程意外退出后会自动重启，重试间隔逐步增加，并将原因记录在输出窗口。所有打开的文件（包括未保存的编辑）都会重新同步。可通过 **工具 → 关闭语言服务器** 禁用当前工作区的语言服务器。
 
 其他格式保留各自的语法高亮；上下文建议和文档需要语言提供程序。所有语言共用同一个编辑器界面。
 

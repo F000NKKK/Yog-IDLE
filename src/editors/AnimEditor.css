@@ -99,13 +99,9 @@
   display: inline-flex;
 }
 
-.anim-add {
-  width: calc(100% - 12px);
-  margin: 4px 6px;
-  background: var(--sp-surface-0);
-  color: var(--sp-text);
-  border: 1px solid var(--sp-border-strong);
-  border-radius: var(--sp-radius-sm);
+.anim-add.sp-form-select {
+  width: calc(100% - var(--sp-space-md));
+  margin: var(--sp-space-xs) var(--sp-radius-sm);
 }
 
 .anim-lanes {

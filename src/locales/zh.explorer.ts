@@ -7,7 +7,6 @@ registerTranslations(ZH, {
   "Open With": "打开方式",
   "Copy File Name": "复制文件名",
   "Folder name": "文件夹名称",
-  "New name": "新名称",
   "Delete File": "删除文件",
   "Delete Folder": "删除文件夹",
   'Delete "{name}"?': "要删除“{name}”吗？",

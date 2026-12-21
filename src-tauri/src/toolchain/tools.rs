@@ -82,13 +82,42 @@ fn installed_zig() -> Option<PathBuf> {
     components.newest(id::ZIG).map(|c| c.path.clone())
 }
 
-/// `PATH` with cargo's `bin/` and the installed zig in front.
-fn joined_path() -> String {
-    let mut all: Vec<PathBuf> = cargo_bin().into_iter().chain(installed_zig()).collect();
+/// The CLI's actual Cargo install directory, as configured by Cargo or the
+/// Installer. Old Installer receipts mistakenly named the package
+/// `yog-cli`, not its executable `yog`; use the recorded parent directory.
+fn recorded_cli_bin() -> Option<PathBuf> {
+    let components = Home::locate().ok()?.components().ok()?;
+    let path = &components.newest("yog.cli")?.path;
+    if path.is_dir() {
+        Some(path.clone())
+    } else {
+        path.parent().map(Path::to_owned)
+    }
+}
+
+/// Search the explicitly configured install root and recorded location before
+/// the default Cargo home and desktop PATH. Re-read on each request so an
+/// installation or repair takes effect without restarting the editor.
+pub(super) fn tool_directories() -> Vec<PathBuf> {
+    let mut all: Vec<PathBuf> = std::env::var_os("CARGO_INSTALL_ROOT")
+        .map(PathBuf::from)
+        .map(|p| p.join("bin"))
+        .into_iter()
+        .chain(recorded_cli_bin())
+        .chain(cargo_bin())
+        .chain(installed_zig())
+        .collect();
     if let Some(path) = std::env::var_os("PATH") {
         all.extend(std::env::split_paths(&path));
     }
-    std::env::join_paths(all)
+    let mut seen = std::collections::HashSet::new();
+    all.retain(|p| seen.insert(p.clone()));
+    all
+}
+
+/// `PATH` for direct CLI, language servers, Cargo and project workflows.
+pub(super) fn joined_path() -> String {
+    std::env::join_paths(tool_directories())
         .map(|p| p.to_string_lossy().into_owned())
         .unwrap_or_default()
 }
@@ -148,22 +177,27 @@ pub struct Status {
     pub host_tag: Option<&'static str>,
     pub required_rust_toolchain: &'static str,
     pub cli_rust_toolchain: Option<String>,
+    pub cli_version: Option<String>,
+    pub cli_compatible: bool,
     pub rustc: Option<String>,
     pub rust_ready: bool,
 }
 
 const REQUIRED_RUST: &str = env!("CARGO_PKG_RUST_VERSION");
+/// Published CLI used for IDLE 2.7 editor integration tests.
+const REQUIRED_CLI: &str = ">=0.58.1";
 
 #[derive(Deserialize)]
 struct Doctor {
+    cli_version: String,
     rust_toolchain: String,
     rustc: Option<String>,
 }
 
-fn read_doctor() -> Option<Doctor> {
-    let binary = crate::toolchain::cli::binary()?;
+fn read_doctor(binary: &Path) -> Option<Doctor> {
     let out = process::command(binary)
         .args(["doctor", "--json"])
+        .env("PATH", joined_path())
         .output()
         .ok()?;
     if !out.status.success() {
@@ -177,33 +211,46 @@ fn stable_version(version: &str) -> bool {
     (2..=3).contains(&parts.len()) && parts.iter().all(|part| part.parse::<u32>().is_ok())
 }
 
+fn cli_compatible(doctor: Option<&Doctor>) -> bool {
+    doctor.is_some_and(|d| {
+        yog_home::version::meets(&d.cli_version, REQUIRED_CLI)
+            && stable_version(&d.rust_toolchain)
+            && yog_home::version::compare(&d.rust_toolchain, REQUIRED_RUST).is_ge()
+    })
+}
+
+fn compiler_matches(line: &str, required: &str) -> bool {
+    line.strip_prefix("rustc ")
+        .and_then(|line| line.split_whitespace().next())
+        .is_some_and(|version| {
+            stable_version(version) && yog_home::version::compare(version, required).is_ge()
+        })
+}
+
 fn rust_status(
-    doctor: Option<Doctor>,
+    doctor: Option<&Doctor>,
     installed: Option<String>,
 ) -> (Option<String>, Option<String>, bool) {
-    let selected = doctor.as_ref().map(|d| d.rust_toolchain.clone());
-    let compatible = selected.as_deref().is_some_and(|version| {
-        stable_version(version) && yog_home::version::compare(version, REQUIRED_RUST).is_ge()
-    });
-    let compiler = if compatible {
-        doctor.and_then(|d| d.rustc)
-    } else {
-        installed
-    };
-    let ready = compatible
-        && compiler
-            .as_deref()
-            .and_then(|line| line.strip_prefix("rustc ")?.split_whitespace().next())
-            .zip(selected.as_deref())
-            .is_some_and(|(version, channel)| {
-                stable_version(version) && yog_home::version::compare(version, channel).is_ge()
-            });
+    let selected = doctor.map(|d| d.rust_toolchain.clone());
+    let channel = selected
+        .as_deref()
+        .filter(|v| stable_version(v) && yog_home::version::compare(v, REQUIRED_RUST).is_ge())
+        .unwrap_or(REQUIRED_RUST);
+    let compiler = doctor
+        .filter(|_| selected.as_deref() == Some(channel))
+        .and_then(|d| d.rustc.clone())
+        .filter(|line| compiler_matches(line, channel))
+        .or(installed);
+    let ready = compiler
+        .as_deref()
+        .is_some_and(|line| compiler_matches(line, channel));
     (selected, compiler, ready)
 }
 
-fn installed_required_rust() -> Option<String> {
+fn installed_rust(channel: &str) -> Option<String> {
     let out = process::command("rustup")
-        .args(["run", REQUIRED_RUST, "rustc", "--version"])
+        .args(["run", channel, "rustc", "--version"])
+        .env("PATH", joined_path())
         .output()
         .ok()?;
     if !out.status.success() {
@@ -212,7 +259,7 @@ fn installed_required_rust() -> Option<String> {
     let text = String::from_utf8_lossy(&out.stdout);
     text.lines()
         .next()
-        .filter(|line| line.starts_with("rustc "))
+        .filter(|line| compiler_matches(line, channel))
         .map(str::to_owned)
 }
 
@@ -225,18 +272,27 @@ pub fn status() -> Status {
         .as_ref()
         .and_then(|h| h.components().ok())
         .and_then(|c| c.newest(id::INSTALLER).map(|i| i.path.clone()));
-    let doctor = read_doctor();
-    let installed = if doctor.as_ref().is_some_and(|d| {
-        stable_version(&d.rust_toolchain)
-            && yog_home::version::compare(&d.rust_toolchain, REQUIRED_RUST).is_ge()
-    }) {
+    let binary = crate::toolchain::cli::binary();
+    let doctor = binary.as_deref().and_then(read_doctor);
+    let channel = doctor
+        .as_ref()
+        .map(|d| d.rust_toolchain.as_str())
+        .filter(|v| stable_version(v) && yog_home::version::compare(v, REQUIRED_RUST).is_ge())
+        .unwrap_or(REQUIRED_RUST);
+    let installed = if doctor
+        .as_ref()
+        .and_then(|d| d.rustc.as_deref())
+        .is_some_and(|line| compiler_matches(line, channel))
+    {
         None
     } else {
-        installed_required_rust()
+        installed_rust(channel)
     };
-    let (cli_rust_toolchain, rustc, rust_ready) = rust_status(doctor, installed);
+    let (cli_rust_toolchain, rustc, rust_ready) = rust_status(doctor.as_ref(), installed);
     Status {
-        yog: crate::toolchain::cli::binary().map(|p| p.display().to_string()),
+        yog: binary.map(|p| p.display().to_string()),
+        cli_version: doctor.as_ref().map(|d| d.cli_version.clone()),
+        cli_compatible: cli_compatible(doctor.as_ref()),
         loader_sdk: resolver
             .and_then(|r| r.loader_sdk())
             .map(|p| p.display().to_string()),
@@ -276,25 +332,49 @@ pub fn open_installer() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn doctor(cli_version: &str, rust_toolchain: &str, rustc: Option<&str>) -> Doctor {
+        Doctor {
+            cli_version: cli_version.into(),
+            rust_toolchain: rust_toolchain.into(),
+            rustc: rustc.map(str::to_owned),
+        }
+    }
+
     #[test]
-    fn old_cli_cannot_hide_a_correct_installed_compiler() {
-        let old = Doctor {
-            rust_toolchain: "1.99".into(),
-            rustc: Some("rustc 1.99.1".into()),
-        };
-        let (required, compiler, ready) = rust_status(Some(old), Some("rustc 1.100.0".into()));
-        assert_eq!(required.as_deref(), Some("1.99"));
+    fn cli_compatibility_and_rust_installation_are_distinct() {
+        let old = doctor("0.57.0", "1.99", Some("rustc 1.99.1"));
+        assert!(!cli_compatible(Some(&old)));
+        let (_, compiler, ready) = rust_status(Some(&old), Some("rustc 1.100.0".into()));
         assert_eq!(compiler.as_deref(), Some("rustc 1.100.0"));
-        assert!(!ready);
-        let new = Doctor {
-            rust_toolchain: REQUIRED_RUST.into(),
-            rustc: Some("rustc 1.100.0".into()),
-        };
-        assert!(rust_status(Some(new), None).2);
-        let missing = Doctor {
-            rust_toolchain: REQUIRED_RUST.into(),
-            rustc: None,
-        };
-        assert!(!rust_status(Some(missing), None).2);
+        assert!(ready);
+
+        let new = doctor("0.58.1", "1.100.0", Some("rustc 1.100.0"));
+        assert!(cli_compatible(Some(&new)));
+        assert!(rust_status(Some(&new), None).2);
+
+        let missing = doctor("0.58.1", "1.100.0", None);
+        assert!(cli_compatible(Some(&missing)));
+        assert!(!rust_status(Some(&missing), None).2);
+        assert!(rust_status(Some(&missing), Some("rustc 1.100.0".into())).2);
+        assert!(!cli_compatible(None));
+        assert!(rust_status(None, Some("rustc 1.100.0".into())).2);
+    }
+
+    #[test]
+    fn incompatible_or_unstable_cli_is_not_ready() {
+        assert!(!cli_compatible(Some(&doctor("0.58.0", "1.100.0", None))));
+        assert!(!cli_compatible(Some(&doctor("0.58.1", "nightly", None))));
+        let new = doctor("0.58.1", "1.100.0", Some("rustc 1.99.1"));
+        assert!(cli_compatible(Some(&new)));
+        assert!(!rust_status(Some(&new), None).2);
+    }
+
+    #[test]
+    #[ignore = "needs installed yog-cli 0.58.1 or later"]
+    fn installed_cli_reports_its_real_identity() {
+        let binary = crate::toolchain::cli::binary().expect("installed yog");
+        let doctor = read_doctor(&binary).expect("working yog doctor");
+        assert!(cli_compatible(Some(&doctor)));
     }
 }

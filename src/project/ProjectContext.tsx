@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { yog } from "../host.generated";
 import { invokeCommand, reportError, stopLspSessions, tauriLspHost, type LanguageInfo } from "substrate-platform-ui";
 
@@ -84,12 +84,18 @@ const NO_LANGUAGES: readonly LanguageInfo[] = [];
  */
 export function ProjectProvider({ children }: { children: ReactNode }) {
   const [project, setProject] = useState<ProjectInfo | null>(null);
-  const [trustedLanguageRoot, setTrustedLanguageRoot] = useState<string | null>(null);
+  const [disabledLanguageRoot,setDisabledLanguageRoot]=useState<string|null>(null);
+  const pendingStops=useRef(new Map<string,ReturnType<typeof setTimeout>>());
+  const openEpoch=useRef(0);
   const [catalog, setCatalog] = useState<{ root: string; languages: LanguageInfo[] } | null>(null);
   const root = project?.root ?? null;
-  const languageServersEnabled = root !== null && trustedLanguageRoot === root;
+  const languageServersEnabled = root !== null && disabledLanguageRoot !== root;
   useEffect(() => {
     if (!root || !languageServersEnabled) return;
+    // StrictMode's setup/cleanup/setup for the same workspace is not an
+    // actual close. Cancel the pending stop before attaching its views.
+    clearTimeout(pendingStops.current.get(root));
+    pendingStops.current.delete(root);
     let active = true;
     void workspaceLspHost.languages().then((languages) => {
       if (active) setCatalog({ root, languages });
@@ -98,14 +104,18 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     });
     return () => {
       active = false;
-      void stopLspSessions(root);
+      const timer=setTimeout(()=>{
+        pendingStops.current.delete(root);
+        void stopLspSessions(root);
+      },0);
+      pendingStops.current.set(root,timer);
     };
   }, [root, languageServersEnabled]);
 
   function toggleLanguageServers() {
     if (!root) return;
     setCatalog(null);
-    setTrustedLanguageRoot((trusted) => trusted === root ? null : root);
+    setDisabledLanguageRoot(disabled=>disabled===root?null:root);
   }
   const languages = languageServersEnabled && catalog?.root === root ? catalog.languages : NO_LANGUAGES;
   const [error, setError] = useState<string | null>(null);
@@ -123,15 +133,18 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
   }
 
   async function openPath(path: string, kind: OpenKind) {
+    const epoch=++openEpoch.current;
     try {
       const opened = await invokeCommand<ProjectInfo>(yog.project.projectOpen, { path });
-      if (opened.root !== root) setTrustedLanguageRoot(null);
+      if(epoch!==openEpoch.current)return;
+      if (opened.root !== root) setDisabledLanguageRoot(null);
       setProject(opened);
       setError(null);
       const entry: RecentEntry = { root: opened.root, name: kind === "project" ? opened.name : baseName(opened.root) };
       updateRecent(kind, (prev) => [entry, ...prev.filter((e) => e.root !== opened.root && e.root !== path)].slice(0, MAX_RECENT));
       localStorage.setItem(LAST_KEY, JSON.stringify({ root: opened.root, kind }));
     } catch (err) {
+      if(epoch!==openEpoch.current)return;
       setError(String(err));
       // Moved or deleted since — no point offering it again.
       updateRecent(kind, (prev) => prev.filter((e) => e.root !== path));
@@ -139,7 +152,8 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
   }
 
   function closeProject() {
-    setTrustedLanguageRoot(null);
+    openEpoch.current++;
+    setDisabledLanguageRoot(null);
     setProject(null);
     setError(null);
     localStorage.removeItem(LAST_KEY);

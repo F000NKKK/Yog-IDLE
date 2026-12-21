@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.8.0]
+
+- Automatically start language servers for opened workspaces, restart failed servers with bounded backoff, and restore unsaved editor buffers.
+- Use the required Rust toolchain for rust-analyzer, detect the actual Yog CLI version and report incompatible components.
+- Use shared Substrate 0.5.2 themed context menus, select, number and color controls throughout editors and designers.
+- Dock workspace rename reviews and handle file renames with LSP workspace edits and atomic moves.
+
+[Release notes](docs/releases/2.8.0.md).
+
 ## [2.7.0]
 
 ### Language intelligence

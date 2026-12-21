@@ -7,7 +7,6 @@ registerTranslations(RU, {
   "Open With": "Открыть с помощью",
   "Copy File Name": "Копировать имя файла",
   "Folder name": "Имя папки",
-  "New name": "Новое имя",
   "Delete File": "Удалить файл",
   "Delete Folder": "Удалить папку",
   'Delete "{name}"?': "Удалить «{name}»?",

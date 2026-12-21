@@ -10,14 +10,13 @@ import {
   ToolbarGroup,
   ToolbarLabel,
   ToolbarSelect,
-  type ContextMenuItem,
 } from "substrate-platform-ui";
 import { TOOLBOX_MIME } from "./activeDesigner";
 import { findNode, findParent, isGrid, mapNode, type YuiDoc } from "../model/yui";
 import { type GridGeo, GridLines, GridRails } from "./GridAdorner";
 import "../ScreenDesigner.css";
 import { BookPagePreview, isBookPage } from "./BookPagePreview";
-import { clipboard, defaultEvent, GRID, nodeLabel, RESOLUTIONS, ZOOMS } from "../canvas/designerModel";
+import { defaultEvent, GRID, nodeLabel, RESOLUTIONS, ZOOMS } from "../canvas/designerModel";
 import { box, DesignOutlines, McWidget } from "../canvas/overlays";
 import { useDesignerDocument } from "../canvas/useDesignerDocument";
 import { useDesignerPicture } from "../canvas/useDesignerPicture";
@@ -76,8 +75,8 @@ function CanvasDesigner(props: ScreenDesignerProps) {
   const designerPreview = useDesignerPreview(props, designerDocument, designerPicture, designerCommands);
   const { t, canvasRef, view, error, sessionRef, draggingRef, menu, railMenu, setRailMenu, doc, selection, commit, select } = designerDocument;
   const { res, layout, previewing, focusedBox, setFocusedBox, hovered, setHovered, pressed, setPressed, lastEvent, rendered, renderError, picture, geo, items } = designerPicture;
-  const { gridGeo, addWidget, movable, deleteSelection, copySelection, paste, duplicate, reorder, onCommit } = designerEdits;
-  const { publish, publishRef, openHandlerRef } = designerCommands;
+  const { gridGeo, addWidget, movable, reorder, onCommit } = designerEdits;
+  const { publish, publishRef, openHandlerRef, menuItems } = designerCommands;
   const { pageRef, sendEvent, togglePreview, guiPoint, fmt, textBoxAt, onPreviewKey, updateView } = designerPreview;
 
   if (error !== null || !doc || !layout) {
@@ -92,25 +91,7 @@ function CanvasDesigner(props: ScreenDesignerProps) {
 
   const canEdit = !readOnly;
   const hasMovable = movable(doc, selection).length > 0;
-  const contextItems: ContextMenuItem[] = [
-    { label: t("Cut"), shortcut: "Ctrl+X", disabled: !canEdit || !hasMovable, onSelect: () => copySelection() && deleteSelection() },
-    { label: t("Copy"), shortcut: "Ctrl+C", disabled: !hasMovable, onSelect: () => void copySelection() },
-    { label: t("Paste"), shortcut: "Ctrl+V", disabled: !canEdit || !clipboard, onSelect: () => paste() },
-    { label: t("Duplicate"), shortcut: "Ctrl+D", disabled: !canEdit || !hasMovable, onSelect: duplicate },
-    { label: t("Delete"), shortcut: "Delete", disabled: !canEdit || !hasMovable, destructive: true, onSelect: deleteSelection },
-    { label: t("Bring to Front"), disabled: !canEdit || !hasMovable, onSelect: () => reorder(true), separatorBefore: true },
-    { label: t("Send to Back"), disabled: !canEdit || !hasMovable, onSelect: () => reorder(false) },
-    {
-      label: t("Select Parent"),
-      shortcut: "Escape",
-      disabled: selection.length === 0 || selection[0] === doc.root.uid,
-      onSelect: () => {
-        const parent = findParent(doc.root, selection[0]);
-        select(parent ? [parent.uid] : []);
-      },
-      separatorBefore: true,
-    },
-  ];
+  const contextItems = menuItems();
 
   const primary = selection[0] ? findNode(doc.root, selection[0]) : null;
   const notice = renderError

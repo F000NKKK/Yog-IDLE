@@ -4,7 +4,7 @@ import { contextKey, registerTranslations, ZH } from "substrate-platform-ui";
 registerTranslations(ZH, {
   // Menus
   "Disable language servers": "关闭语言服务器",
-  "Enable language servers for this trusted workspace": "为此可信工作区启用语言服务器",
+  "Enable language servers": "启用语言服务器",
   Edit: "编辑",
   View: "视图",
   Debug: "调试",
@@ -40,14 +40,8 @@ registerTranslations(ZH, {
   "Failed to open project: {error}": "无法打开项目：{error}",
   "Yog Project (yog.toml)": "Yog 项目 (yog.toml)",
   // Edit menu and toolbar
-  Undo: "撤销",
-  Redo: "重做",
-  "Select All": "全选",
   "Go To Line…": "转到行…",
-  "Format Document": "格式化文档",
   "Toggle Comment": "切换注释",
-  "Comment Selection": "注释选中行",
-  "Uncomment Selection": "取消选中行的注释",
   "Make Uppercase": "转换为大写",
   "Make Lowercase": "转换为小写",
   "Cut failed: {error}": "剪切失败：{error}",

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ContextMenu, useContextMenu, useT } from "substrate-platform-ui";
 import type { PixelImage } from "./pixels";
 
 // A 2D pixel-art canvas: the image magnified over a checkerboard, a pixel
@@ -32,6 +33,8 @@ const MIN_ZOOM = 1;
 const MAX_ZOOM = 128;
 
 export function PaintCanvas({ image, overlays = [], grid, brushSize, mirrorX, onPaint, emptyText, className }: PaintCanvasProps) {
+  const t = useT();
+  const menu = useContextMenu();
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [view, setView] = useState({ zoom: 8, x: 0, y: 0 });
@@ -168,19 +171,26 @@ export function PaintCanvas({ image, overlays = [], grid, brushSize, mirrorX, on
     host.setPointerCapture(e.pointerId);
     if (e.button === 1 || e.button === 2 || (e.button === 0 && space.current)) {
       e.preventDefault();
-      let last = { x: e.clientX, y: e.clientY };
+      const origin = { x: e.clientX, y: e.clientY };
+      let last = origin;
+      let moved = false;
+      const right = e.button === 2;
       const move = (ev: PointerEvent) => {
         const dx = ev.clientX - last.x;
         const dy = ev.clientY - last.y;
+        moved ||= Math.abs(ev.clientX - origin.x) + Math.abs(ev.clientY - origin.y) >= 4;
         last = { x: ev.clientX, y: ev.clientY };
         setView((v) => ({ ...v, x: v.x + dx, y: v.y + dy }));
       };
-      const up = () => {
+      const up = (ev: PointerEvent) => {
         host.removeEventListener("pointermove", move);
         host.removeEventListener("pointerup", up);
+        host.removeEventListener("pointercancel", up);
+        if (ev.type === "pointerup" && right && !moved && Math.abs(ev.clientX - origin.x) + Math.abs(ev.clientY - origin.y) < 4 && image) menu.openAtPosition(undefined, ev.clientX, ev.clientY, host);
       };
       host.addEventListener("pointermove", move);
       host.addEventListener("pointerup", up);
+      host.addEventListener("pointercancel", up);
       return;
     }
     if (e.button !== 0 || !image || !onPaintRef.current) return;
@@ -229,7 +239,11 @@ export function PaintCanvas({ image, overlays = [], grid, brushSize, mirrorX, on
   }, []);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.code === "Space") {
+    if (image && (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey))) {
+      e.preventDefault();
+      const r = e.currentTarget.getBoundingClientRect();
+      menu.openAtPosition(undefined, r.left + r.width / 2, r.top + r.height / 2, e.currentTarget as HTMLElement);
+    } else if (e.code === "Space") {
       space.current = true;
       e.preventDefault();
     } else if (e.code === "Home" || e.code === "Digit0" || e.code === "Numpad0") {
@@ -252,6 +266,10 @@ export function PaintCanvas({ image, overlays = [], grid, brushSize, mirrorX, on
       onKeyUp={(e) => e.code === "Space" && (space.current = false)}
       onContextMenu={(e) => e.preventDefault()}
     >
+      <ContextMenu target={menu.target} onClose={menu.close} items={image ? [
+        { label: t("Fit to window"), shortcut: "Home", onSelect: fit },
+        { label: t("Actual size"), checked: view.zoom === 1, onSelect: () => setView({ zoom: 1, x: Math.round((size.w - image.w) / 2), y: Math.round((size.h - image.h) / 2) }) },
+      ] : []} />
       <canvas ref={canvasRef} style={{ display: "block" }} />
       <div className="paint-canvas-hud">
         {image

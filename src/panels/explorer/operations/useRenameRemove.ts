@@ -12,7 +12,7 @@ import type { ExplorerTargets } from "./useExplorerTargets";
 
 /** Renaming and deleting items. */
 export function useRenameRemove(explorerTreeView: ExplorerTreeView, explorerTargets: ExplorerTargets, addItems: AddItems) {
-  const { scopeRoot, tree, pathRenamed, pathRemoved, setSelectedIds, editing, setEditing, shownNodes } = explorerTreeView;
+  const { projectRoot, scopeRoot, tree, pathRenamed, pathRemoved, setSelectedIds, editing, setEditing, shownNodes } = explorerTreeView;
   const { changedDisk, isRoot, targetsOf } = explorerTargets;
   const { addPlain } = addItems;
   function startRename(node: FileTreeNode) {
@@ -36,7 +36,7 @@ export function useRenameRemove(explorerTreeView: ExplorerTreeView, explorerTarg
     if (problem) return reportError(problem);
     // Open tabs and the selection under the old path follow it to the new one.
     await attempt(t("Failed to rename {name}", { name: node.name }), async () => {
-      await renamePath(node.id, name, pathRenamed);
+      if (!await renamePath(projectRoot, node.id, name, node.kind, pathRenamed)) return;
       changedDisk();
       // Another view's rename doesn't go through this tree's `renameNode`.
       await tree.reload(parentOf(node.id));

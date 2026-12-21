@@ -22,13 +22,16 @@ it("switches the shared settings in place, persists the choice, and uses the sys
     await act(async () => { setLocale(null); });
     expect(resolvedLocale()).toBe("zh-CN");
     expect(box.textContent).toContain("语言");
-    const select = box.querySelector("select")!;
-    expect([...select.options].map((option) => option.value)).toEqual(["", "en", "ru", "zh-CN"]);
-    for (const [locale, title] of [["en", "Project Explorer"], ["ru", "Обозреватель проекта"], ["zh-CN", "项目资源管理器"]]) {
+    const select = box.querySelector<HTMLButtonElement>('[role="combobox"]')!;
+    await act(async () => { select.click(); });
+    const options = () => [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+    expect(options()).toHaveLength(4);
+    expect(options().slice(1).map((option) => option.querySelector("span")?.textContent)).toEqual(["English", "Русский", "简体中文"]);
+    for (const [index, locale, title] of [[1, "en", "Project Explorer"], [2, "ru", "Обозреватель проекта"], [3, "zh-CN", "项目资源管理器"]] as const) {
       await act(async () => {
-        select.value = locale;
-        select.dispatchEvent(new Event("change", { bubbles: true }));
+        if (select.getAttribute("aria-expanded") !== "true") select.click();
       });
+      await act(async () => { options()[index].click(); });
       expect(localStorage.getItem("substrate.locale")).toBe(locale);
       expect(t("Project Explorer")).toBe(title);
     }
@@ -37,9 +40,9 @@ it("switches the shared settings in place, persists the choice, and uses the sys
     expect(running).toContain("3");
     expect(running).not.toContain("{");
     await act(async () => {
-      select.value = "";
-      select.dispatchEvent(new Event("change", { bubbles: true }));
+      select.click();
     });
+    await act(async () => { options()[0].click(); });
     expect(localStorage.getItem("substrate.locale")).toBeNull();
     expect(resolvedLocale()).toBe("zh-CN");
   } finally {

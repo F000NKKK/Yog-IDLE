@@ -4,8 +4,8 @@ import { type FocusEvent, useEffect, useMemo, useRef, useState } from "react";
 import { type ChangeKind, changeKindLabel, changeLetter, fileNameOf, fileTreeFromEntries, type FileTreeNode, filterFileTree, joinPath, nestFiles, t, useContextMenu, useDirectoryTree, useFilesChanged, useGit, useShell, useStoredState, useT, useWatchedFolders } from "substrate-platform-ui";
 import { useActiveFileTab, useOpenFiles } from "../../openFiles/OpenFilesContext";
 import { files } from "../../project/files";
-import { registerExplorerRename, selectMultiple, selectPath } from "../../app/ideSelection";
-import { isWithin, renamedPath } from "../../project/paths";
+import { registerExplorerRenamed, selectMultiple, selectPath } from "../../app/ideSelection";
+import { isWithin } from "../../project/paths";
 import { changedFiles, type Editing, explorerClipboard, type ListFilter, type ScopeHistory, useGeneratedCode } from "./explorerModel";
 import { reportListError } from "./listError";
 import { useContentMatches, useProjectItems } from "./projectItems";
@@ -105,13 +105,9 @@ export function useExplorerTreeView(props: ExplorerTreeProps) {
   // tree, so the tree re-lists its folder.
   useEffect(() => {
     if (!main) return;
-    return registerExplorerRename(async (path, newName) => {
-      const node = findNode(treeRef.current.nodes, path);
-      if (!node) return false;
-      await treeRef.current.renameNode(node, newName);
-      const to = renamedPath(path, newName);
+    return registerExplorerRenamed(async (path, to) => {
+      await treeRef.current.entryRenamed(path, to);
       setSelectedIds((prev) => new Set([...prev].map((id) => (isWithin(id, path) ? to + id.slice(path.length) : id))));
-      return true;
     });
   }, [main]);
 
@@ -131,7 +127,7 @@ export function useExplorerTreeView(props: ExplorerTreeProps) {
 
   /** Something the explorer itself did changed the disk: re-read what depends on it. */
 
-  return { shell, scopes, setScopes, scopeRoot, scoped, tree, tabs, pathRenamed, pathRemoved, activeTab, git, selectedIds, setSelectedIds, newItem, setNewItem, editing, setEditing, query, setQuery, listFilter, setListFilter, showAllFiles, setShowAllFiles, trackActive, setTrackActive, searchContents, setSearchContents, revision, setRevision, setClipboardSeq, reveal, setReveal, pendingReveal, setPendingReveal, backgroundMenu, filterMenu, searchRef, treeRef, entries, projectItems, contentHits, changed, only, filtering, baseNodes, generated, decorated, filtered, filterKey, filterExpanded, setFilterExpanded, expandedIds, onExpandedChange, clip, shownNodes, publishSelection, handleFocus };
+  return { projectRoot: project.root, shell, scopes, setScopes, scopeRoot, scoped, tree, tabs, pathRenamed, pathRemoved, activeTab, git, selectedIds, setSelectedIds, newItem, setNewItem, editing, setEditing, query, setQuery, listFilter, setListFilter, showAllFiles, setShowAllFiles, trackActive, setTrackActive, searchContents, setSearchContents, revision, setRevision, setClipboardSeq, reveal, setReveal, pendingReveal, setPendingReveal, backgroundMenu, filterMenu, searchRef, treeRef, entries, projectItems, contentHits, changed, only, filtering, baseNodes, generated, decorated, filtered, filterKey, filterExpanded, setFilterExpanded, expandedIds, onExpandedChange, clip, shownNodes, publishSelection, handleFocus };
 }
 
 /** What `useExplorerTreeView` gives the component. */

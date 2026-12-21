@@ -27,19 +27,18 @@
   user-select: none;
 }
 
-.daw button {
+.daw button:not(.sp-form-select):not(.sp-number-step):not(.sp-hex-color) {
   background: var(--sp-surface-2);
   color: var(--daw-text);
   border: 1px solid var(--sp-control-border);
   border-radius: var(--sp-control-radius);
 }
 
-.daw button:hover {
+.daw button:not(.sp-form-select):not(.sp-number-step):not(.sp-hex-color):hover {
   background: var(--sp-hover);
 }
 
-.daw input,
-.daw select {
+.daw input:not(.sp-textfield) {
   height: var(--sp-control-height-sm);
   background: var(--sp-surface-0);
   color: var(--daw-text);
@@ -102,8 +101,8 @@
   color: var(--daw-dim);
 }
 
-.daw-field input {
-  width: 52px;
+.daw-field .sp-number-field {
+  width: 72px;
 }
 
 .daw-spacer {
@@ -218,18 +217,12 @@
   border-bottom: 1px solid var(--daw-line);
 }
 
-.daw-track-color {
-  width: 8px;
-  background: var(--clip);
-  cursor: pointer;
-  position: relative;
-}
-
-.daw-track-color input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
+.daw-track-color.sp-hex-color {
+  width: var(--sp-space-md);
+  height: auto;
+  align-self: stretch;
+  border: none;
+  border-radius: 0;
 }
 
 .daw-track-main {
