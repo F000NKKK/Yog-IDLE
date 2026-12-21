@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Substrate-Platform
-          ref: 5acb231c86a851240be21ff2348b656e9ef5a604 # refresh and version-safe diagnostics
+          ref: 337da26fbf8dce4ded92c2dae67cd3d65755d49d # LSP document highlights and version-safe navigation
           path: Substrate-Platform
       - uses: actions/checkout@v7
         with:
@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: 55602d2d32e39baa0fbc4fcfbdfda3a14efa69a2 # live sibling overlays and LSP overload documentation
+          ref: 01ad658fa1779000b9bb3ba19ea65d2c81de1eb0 # LSP scope and overload-aware document highlights
           path: yog/Yog-Mod-Loader
 
       - uses: actions/setup-node@v7
