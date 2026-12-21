@@ -389,6 +389,7 @@ export const substrateChinese = {
   "Invalid file mask {mask}: {error}": "无效的文件掩码 {mask}：{error}",
   "Find and Replace": "查找和替换",
   "Find in Files": "在文件中查找",
+  "References: {count}": "引用：{count}",
   "Find All References": "查找所有引用",
   "References to {symbol}": "对 {symbol} 的引用",
   "References: {count}  Matching files: {files}": "引用：{count}，匹配文件：{files}",
