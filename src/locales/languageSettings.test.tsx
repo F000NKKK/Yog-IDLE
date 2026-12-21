@@ -15,12 +15,16 @@ it("switches the shared settings in place, persists the choice, and uses the sys
   try {
     setLocale(null);
     await act(async () => { root.render(<InternationalSettings />); });
-    expect(availableLocales().map(({ id }) => id)).toEqual(["en", "ru", "zh"]);
-    expect(resolvedLocale()).toBe("zh");
+    expect(availableLocales().map(({ id }) => id)).toEqual(["en", "ru", "zh-CN"]);
+    await act(async () => { setLocale("zh"); });
+    expect(resolvedLocale()).toBe("zh-CN");
+    expect(t("Open")).toBe("打开");
+    await act(async () => { setLocale(null); });
+    expect(resolvedLocale()).toBe("zh-CN");
     expect(box.textContent).toContain("语言");
     const select = box.querySelector("select")!;
-    expect([...select.options].map((option) => option.value)).toEqual(["", "en", "ru", "zh"]);
-    for (const [locale, title] of [["en", "Project Explorer"], ["ru", "Обозреватель проекта"], ["zh", "项目资源管理器"]]) {
+    expect([...select.options].map((option) => option.value)).toEqual(["", "en", "ru", "zh-CN"]);
+    for (const [locale, title] of [["en", "Project Explorer"], ["ru", "Обозреватель проекта"], ["zh-CN", "项目资源管理器"]]) {
       await act(async () => {
         select.value = locale;
         select.dispatchEvent(new Event("change", { bubbles: true }));
@@ -37,7 +41,7 @@ it("switches the shared settings in place, persists the choice, and uses the sys
       select.dispatchEvent(new Event("change", { bubbles: true }));
     });
     expect(localStorage.getItem("substrate.locale")).toBeNull();
-    expect(resolvedLocale()).toBe("zh");
+    expect(resolvedLocale()).toBe("zh-CN");
   } finally {
     await act(async () => { root.unmount(); });
     box.remove();

@@ -1,7 +1,7 @@
-import { contextKey, registerTranslations } from "substrate-platform-ui";
+import { contextKey, registerTranslations, ZH } from "substrate-platform-ui";
 
 /** Project Properties, building and publishing in Simplified Chinese. */
-registerTranslations("zh", {
+registerTranslations(ZH, {
   // Publish
   Profiles: "配置",
   "No publish profiles yet — create one below.": "尚无发布配置，请在下方创建。",

@@ -1,7 +1,7 @@
-import { registerTranslations } from "substrate-platform-ui";
+import { registerTranslations, ZH } from "substrate-platform-ui";
 
 /** The Properties window in Simplified Chinese. */
-registerTranslations("zh", {
+registerTranslations(ZH, {
   // Properties
   "Select a file or folder in Project Explorer, or click into an editor.": "请在项目资源管理器中选择文件或文件夹，或点击编辑器。",
   "Multiple items are selected.": "已选择多个项目。",

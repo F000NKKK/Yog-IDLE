@@ -3528,9 +3528,9 @@ dependencies = [
 
 [[package]]
 name = "substrate-host-contract"
-version = "0.1.0"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ebabcfb1d39b1733ebc6b4fa91dd21f85fcc548181f4db208fa3cd946ed66844"
+checksum = "b1b58252b1ee545888629d45bebc286c29babf3eb65e58562590526513d5d56e"
 dependencies = [
  "substrate-message",
  "substrate-process",
@@ -3545,9 +3545,9 @@ checksum = "856ed76c8d76cbb83f588ea06f0a6f5def83b639c7277b42da852d51f05ab8f0"
 
 [[package]]
 name = "substrate-lsp-app"
-version = "0.2.1"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7b2e333353bc2c36a958be6c0a38df207b230506ee5d7d75f361e43249666a01"
+checksum = "19fede0b9e23ce4bca3f90a7734514b7d3c0d491016f0c6bbef1a9d7f15fa0cc"
 dependencies = [
  "serde_json",
  "substrate-framing",
@@ -3559,9 +3559,9 @@ dependencies = [
 
 [[package]]
 name = "substrate-lsp-domain"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7a8ae7a3d5daff53418e70dcc5679894388788e00188a661f85f58323a176630"
+checksum = "356ef3e1dc9d9f49219dc8c5431d8c86b4a658daa41c3ae25fb48012c1bdffd7"
 dependencies = [
  "serde_json",
  "substrate-message",
@@ -3570,9 +3570,9 @@ dependencies = [
 
 [[package]]
 name = "substrate-lsp-toml"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b491ba27a218fdd53ada8b24287cf41f814c4e40fd625eacf19ea27f87ae7b70"
+checksum = "06b3925437b9549be78df002760c0703b09ff3eae1ff10d4bf11db4fd222f6f9"
 dependencies = [
  "serde",
  "serde_json",
@@ -4080,9 +4080,9 @@ dependencies = [
 
 [[package]]
 name = "tauri-plugin-substrate"
-version = "0.2.0"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4ef09c5db693c9bd70b3d9d63bd1b437aeab6c32c8c3552cbb588e8987e860dc"
+checksum = "d143d53b06449f30480703108a3ea03560d69b5c1c2132ada091fcbe61a187b3"
 dependencies = [
  "serde",
  "serde_json",

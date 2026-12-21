@@ -4,9 +4,7 @@ import { contextKey, registerTranslations, RU } from "substrate-platform-ui";
 registerTranslations(RU, {
   // Project Explorer
   "No project open — use File > Open Project or Open Folder.": "Проект не открыт — используйте Файл > Открыть проект или Открыть папку.",
-  Open: "Открыть",
   "Open With": "Открыть с помощью",
-  "Copy Full Path": "Копировать полный путь",
   "Copy File Name": "Копировать имя файла",
   "Folder name": "Имя папки",
   "New name": "Новое имя",

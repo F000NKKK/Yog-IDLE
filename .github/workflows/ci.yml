@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Substrate-Platform
-          ref: a5f3f6b4033af8b917d81efb0738373760c469e3 # common LSP Find All References
+          ref: 81a0c1527c4dc4e218de1cefc55652effbc9be79 # Substrate 0.5.0 + regional locale negotiation
           path: Substrate-Platform
       - uses: actions/checkout@v7
         with:

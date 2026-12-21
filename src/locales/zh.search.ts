@@ -1,7 +1,7 @@
-import { registerTranslations } from "substrate-platform-ui";
+import { registerTranslations, ZH } from "substrate-platform-ui";
 
 /** Code Search and the Edit menu's search items in Simplified Chinese (Find and Replace is Substrate's). */
-registerTranslations("zh", {
+registerTranslations(ZH, {
   "Quick Find": "快速查找",
   "Quick Replace": "快速替换",
   "Go To": "转到",

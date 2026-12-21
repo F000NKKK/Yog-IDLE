@@ -1,7 +1,7 @@
-import { registerTranslations } from "substrate-platform-ui";
+import { registerTranslations, ZH } from "substrate-platform-ui";
 
 /** The recipe editor in Simplified Chinese. */
-registerTranslations("zh", {
+registerTranslations(ZH, {
   // Recipe editor
   Recipe: "配方",
   "This isn't a recipe (a JSON object) — fix it in the Code view.": "这不是配方（需要 JSON 对象），请在代码视图中修正。",

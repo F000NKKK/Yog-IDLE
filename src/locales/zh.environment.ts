@@ -1,7 +1,7 @@
-import { registerTranslations } from "substrate-platform-ui";
+import { registerTranslations, ZH } from "substrate-platform-ui";
 
 /** Yog's tools and components (Tools > Yog Installer, Options > Environment) in Simplified Chinese. */
-registerTranslations("zh", {
+registerTranslations(ZH, {
   "Check Components...": "检查组件…",
   "Yog Installer...": "Yog Installer…",
   "Yog needs components that aren't installed: {names}. Tools > Yog Installer... sets them up.": "缺少 Yog 所需的组件：{names}。请通过“工具 > Yog Installer…”安装。",

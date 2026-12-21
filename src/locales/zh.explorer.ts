@@ -1,12 +1,10 @@
-import { contextKey, registerTranslations } from "substrate-platform-ui";
+import { contextKey, registerTranslations, ZH } from "substrate-platform-ui";
 
 /** Project Explorer and Add New Item in Simplified Chinese. */
-registerTranslations("zh", {
+registerTranslations(ZH, {
   // Project Explorer
   "No project open — use File > Open Project or Open Folder.": "未打开项目，请使用“文件 > 打开项目”或“打开文件夹”。",
-  Open: "打开",
   "Open With": "打开方式",
-  "Copy Full Path": "复制完整路径",
   "Copy File Name": "复制文件名",
   "Folder name": "文件夹名称",
   "New name": "新名称",

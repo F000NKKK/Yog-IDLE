@@ -1,7 +1,7 @@
-import { registerTranslations } from "substrate-platform-ui";
+import { registerTranslations, ZH } from "substrate-platform-ui";
 
 /** The resource (.yres) and translations editors in Simplified Chinese. */
-registerTranslations("zh", {
+registerTranslations(ZH, {
   // Translations editor
   Text: "文本",
   Action: "操作",

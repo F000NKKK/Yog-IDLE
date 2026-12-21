@@ -1,7 +1,7 @@
-import { registerTranslations } from "substrate-platform-ui";
+import { registerTranslations, ZH } from "substrate-platform-ui";
 
 /** Videos (.yvideo): the video designer in Simplified Chinese. */
-registerTranslations("zh", {
+registerTranslations(ZH, {
   "Video": "视频",
   "Videos": "视频",
   "Video Designer": "视频设计器",

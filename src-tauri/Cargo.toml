@@ -17,7 +17,7 @@ name = "yog_idle_tauri_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
-substrate-host-contract = "0.1.0"
+substrate-host-contract = "0.1.1"
 tauri-build = { version = "2.7", features = [] }
 # The front end's copy of the shared names (`src/data/yogIds.generated.ts`).
 yog-ids = "0.10.0"
@@ -43,7 +43,7 @@ substrate-workspace-domain = "0.1.0"
 substrate-workspace-fs = "0.1.0"
 # Substrate's split contexts: the host contract (commands, events), searching,
 # running workflows, git.
-substrate-host-contract = "0.1.0"
+substrate-host-contract = "0.1.1"
 substrate-search-app = "0.1.0"
 substrate-search-domain = "0.1.0"
 substrate-search-ignore = "0.1.0"
@@ -55,9 +55,9 @@ substrate-git-gitcli = "0.1.0"
 substrate-process = "0.1.0"
 substrate-run-toml = "0.1.0"
 # Substrate's host commands (the workspace, Source Control), as its UI calls them.
-substrate-lsp-domain = "0.1.0"
-substrate-lsp-toml = "0.1.0"
-tauri-plugin-substrate = { version = "0.2.0", features = ["fs", "git", "lsp", "search", "state", "terminal"] }
+substrate-lsp-domain = "0.2.0"
+substrate-lsp-toml = "0.2.0"
+tauri-plugin-substrate = { version = "0.3.0", features = ["fs", "git", "lsp", "search", "state", "terminal"] }
 tauri-plugin-window-state = "2"
 # Find in Files / Code Search (`search.rs`, `symbols.rs`): a .gitignore-aware
 # walk, the pattern engine, file-type masks, and the Rust symbol index

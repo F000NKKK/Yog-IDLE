@@ -90,5 +90,4 @@ registerTranslations(RU, {
   "Compiled Yog Data Viewer": "Просмотр скомпилированных Yog Data",
   "Body Model Designer": "Конструктор модели тела",
   "Body Model Source Editor": "Редактор исходного кода модели тела",
-  Retry: "Повторить попытку",
 });

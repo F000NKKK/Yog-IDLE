@@ -1,7 +1,7 @@
-import { contextKey, registerTranslations } from "substrate-platform-ui";
+import { contextKey, registerTranslations, ZH } from "substrate-platform-ui";
 
 /** The screen designer (.yui), its components, Toolbox and Document Outline in Simplified Chinese. */
-registerTranslations("zh", {
+registerTranslations(ZH, {
   // Toolbox and properties (designer)
   "Scroll Viewer": "滚动视图",
   "A column that clips its children and scrolls them, with a scrollbar when they overflow (scroll_y in code).": "按列排列子控件并裁剪超出的部分；内容溢出时可通过滚动条查看（代码中为 scroll_y）。",

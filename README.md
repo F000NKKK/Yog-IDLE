@@ -189,7 +189,7 @@ and `Substrate-Data/`:
 
 ```bash
 git clone https://github.com/F000NKKK/Substrate-Platform.git
-git -C Substrate-Platform checkout --detach d4dd76a63fd7ef7ecee1df5d8141c8d2a2b1c74e
+git -C Substrate-Platform checkout --detach 81a0c1527c4dc4e218de1cefc55652effbc9be79
 git clone https://github.com/F000NKKK/Substrate-Data.git
 git -C Substrate-Data checkout --detach 908920c087c15b0ac1ed5efc9d89cdfb296bffb8
 mkdir -p yog

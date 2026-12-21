@@ -4,7 +4,8 @@
 extensions = ["rs"]
 [language.rust.server]
 command = "rust-analyzer"
-initialization_options = { checkOnSave = false, cargo = { buildScripts = { enable = false } }, procMacro = { enable = false } }
+client_commands = [{ name = "rust-analyzer.showReferences", action = "show_references" }]
+initialization_options = { checkOnSave = false, cargo = { buildScripts = { enable = false } }, procMacro = { enable = false }, lens = { references = { adt = { enable = true }, enumVariant = { enable = true }, method = { enable = true }, trait = { enable = true } }, implementations = { enable = false }, run = { enable = false }, debug = { enable = false } } }
 
 [language.yaml]
 extensions = ["yml", "yaml"]

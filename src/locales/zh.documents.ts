@@ -1,7 +1,7 @@
-import { registerTranslations } from "substrate-platform-ui";
+import { registerTranslations, ZH } from "substrate-platform-ui";
 
 /** Open files, tabs and the editors they open with in Simplified Chinese. */
-registerTranslations("zh", {
+registerTranslations(ZH, {
   // Open files, tabs
   "Unsaved Changes": "未保存的更改",
   "Save Changes": "保存更改",
@@ -90,5 +90,4 @@ registerTranslations("zh", {
   "Compiled Yog Data Viewer": "编译后的 Yog 数据查看器",
   "Body Model Designer": "主体模型设计器",
   "Body Model Source Editor": "主体模型源码编辑器",
-  Retry: "重试",
 });

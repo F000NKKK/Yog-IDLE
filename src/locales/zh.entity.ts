@@ -1,7 +1,7 @@
-import { registerTranslations } from "substrate-platform-ui";
+import { registerTranslations, ZH } from "substrate-platform-ui";
 
 /** The entity and animation designers in Simplified Chinese. */
-registerTranslations("zh", {
+registerTranslations(ZH, {
   // Entity designer
   "Entity Designer": "实体设计器",
   "Entity Source Editor": "实体源码编辑器",

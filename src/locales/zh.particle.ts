@@ -1,7 +1,7 @@
-import { registerTranslations } from "substrate-platform-ui";
+import { registerTranslations, ZH } from "substrate-platform-ui";
 
 /** Particles (.yparticle): the particle designer in Simplified Chinese. */
-registerTranslations("zh", {
+registerTranslations(ZH, {
   "Particle": "粒子",
   "Particle Designer": "粒子设计器",
   "Particle Source Editor": "粒子源码编辑器",

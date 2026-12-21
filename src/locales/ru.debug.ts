@@ -8,7 +8,6 @@ registerTranslations(RU, {
   "Hot Reload": "Горячая перезагрузка",
   "Hot Reloading…": "Горячая перезагрузка…",
   Stop: "Остановить",
-  "Loading…": "Загрузка…",
   "No locals in this frame.": "В этом кадре нет локальных переменных.",
   "Can't open {file}: Rust's standard library sources aren't installed — install rust-src (`rustup component add rust-src`).":
     "Не удалось открыть {file}: исходники стандартной библиотеки Rust не установлены — установите rust-src (`rustup component add rust-src`).",

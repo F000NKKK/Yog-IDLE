@@ -1,7 +1,7 @@
-import { registerTranslations } from "substrate-platform-ui";
+import { registerTranslations, ZH } from "substrate-platform-ui";
 
 /** Blocks and items (.yblock/.yitem): the model editor, painting, block states, in Simplified Chinese. */
-registerTranslations("zh", {
+registerTranslations(ZH, {
   // Blocks and items (.yblock/.yitem): model editor, import
   "Can't load the parent model {id}: {error}": "无法加载父模型 {id}：{error}",
   "Add Texture Slot": "添加纹理槽",

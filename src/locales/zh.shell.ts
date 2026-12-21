@@ -1,7 +1,7 @@
-import { contextKey, registerTranslations } from "substrate-platform-ui";
+import { contextKey, registerTranslations, ZH } from "substrate-platform-ui";
 
 /** Menus, the toolbar, the status bar and tool windows in Simplified Chinese. */
-registerTranslations("zh", {
+registerTranslations(ZH, {
   // Menus
   "Disable language servers": "关闭语言服务器",
   "Enable language servers for this trusted workspace": "为此可信工作区启用语言服务器",

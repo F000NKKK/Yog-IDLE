@@ -1,7 +1,7 @@
-import { registerTranslations } from "substrate-platform-ui";
+import { registerTranslations, ZH } from "substrate-platform-ui";
 
 /** The definition designers in Simplified Chinese. */
-registerTranslations("zh", {
+registerTranslations(ZH, {
   // Definition designers
   Advancement: "进度",
   "Its id: a path of the mod's (lore/cardamom1).": "此进度的 ID：模组内的路径（lore/cardamom1）。",

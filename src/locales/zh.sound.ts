@@ -1,7 +1,7 @@
-import { registerTranslations } from "substrate-platform-ui";
+import { registerTranslations, ZH } from "substrate-platform-ui";
 
 /** Sound events (.ysound): the sound designer in Simplified Chinese. */
-registerTranslations("zh", {
+registerTranslations(ZH, {
   "Sound Designer": "音效设计器",
   "Sound Source Editor": "音效源码编辑器",
   "Volume": "音量",

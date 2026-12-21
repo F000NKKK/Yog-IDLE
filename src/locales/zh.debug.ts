@@ -1,14 +1,13 @@
-import { registerTranslations } from "substrate-platform-ui";
+import { registerTranslations, ZH } from "substrate-platform-ui";
 
 /** Debugging in Simplified Chinese. */
-registerTranslations("zh", {
+registerTranslations(ZH, {
   // Debug
   "Break All": "全部中断",
   Restart: "重新启动",
   "Hot Reload": "热重载",
   "Hot Reloading…": "正在热重载…",
   Stop: "停止",
-  "Loading…": "正在加载…",
   "No locals in this frame.": "此栈帧没有局部变量。",
   "Can't open {file}: Rust's standard library sources aren't installed — install rust-src (`rustup component add rust-src`).":
     "无法打开 {file}：尚未安装 Rust 标准库源码，请执行 `rustup component add rust-src` 安装。",

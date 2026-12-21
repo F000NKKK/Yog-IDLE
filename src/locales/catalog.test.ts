@@ -6,7 +6,7 @@ import type { LocaleInfo, Messages } from "substrate-platform-ui";
 
 const capture = vi.hoisted(() => {
   const local: { locale: string; messages: Messages }[] = [];
-  const shared: Messages[] = [];
+  const shared: { locale: string; messages: Messages }[] = [];
   return {
     local, shared,
     contextKey: (context: string, text: string) => `${context}\u0004${text}`,
@@ -16,22 +16,22 @@ const capture = vi.hoisted(() => {
 vi.mock("substrate-platform-ui", () => ({
   contextKey: capture.contextKey,
   RU: { id: "ru", name: "Русский" },
+  ZH: { id: "zh-CN", name: "简体中文" },
   registerTranslations: (locale: LocaleInfo | string, messages: Messages) => {
     capture.local.push({ locale: typeof locale === "string" ? locale : locale.id, messages });
   },
 }));
 
 vi.mock("../../node_modules/substrate-platform-ui/src/infra/i18n/i18n.tsx", () => ({
-  registerTranslations: (_locale: LocaleInfo, messages: Messages) => capture.shared.push(messages),
+  registerTranslations: (locale: LocaleInfo, messages: Messages) => capture.shared.push({ locale: locale.id, messages }),
 }));
 
 import "../../node_modules/substrate-platform-ui/src/infra/i18n/index.tsx";
 import "./ru";
 import "./zh";
-import { substrateChinese } from "./zh.substrate";
 
 function ownCatalog(locale: string) {
-  return capture.local.filter((entry) => entry.locale === locale && entry.messages !== substrateChinese).map((entry) => entry.messages);
+  return capture.local.filter((entry) => entry.locale === locale).map((entry) => entry.messages);
 }
 
 function collect(catalogs: Messages[]) {
@@ -44,8 +44,8 @@ function placeholders(text: string) {
 
 it("keeps all IDLE keys in Russian and Chinese without shadowing Substrate", () => {
   const ru = collect(ownCatalog("ru"));
-  const zh = collect(ownCatalog("zh"));
-  const shared = new Set(collect(capture.shared));
+  const zh = collect(ownCatalog("zh-CN"));
+  const shared = new Set(collect(capture.shared.map(entry => entry.messages)));
   expect(ru.length).toBeGreaterThan(1_500);
   expect(new Set(ru).size).toBe(ru.length);
   expect(new Set(zh).size).toBe(zh.length);
@@ -53,10 +53,12 @@ it("keeps all IDLE keys in Russian and Chinese without shadowing Substrate", () 
   expect(ru.filter((key) => shared.has(key))).toEqual([]);
 });
 
-it("keeps the companion Chinese catalog in sync with all Substrate keys", () => {
-  const expected = new Set(collect(capture.shared));
-  expect(expected.size).toBeGreaterThan(500);
-  expect(Object.keys(substrateChinese).sort()).toEqual([...expected].sort());
+it("uses the platform-owned Chinese catalog with Russian key parity", () => {
+  const keys = (locale: string) => new Set(collect(capture.shared.filter(entry => entry.locale === locale).map(entry => entry.messages)));
+  const ru = keys("ru");
+  const zh = keys("zh-CN");
+  expect(ru.size).toBeGreaterThan(500);
+  expect([...zh].sort()).toEqual([...ru].sort());
 });
 
 it("preserves interpolation tokens in every catalog and plural form", () => {
@@ -87,7 +89,7 @@ function literals(node: ESTree.Node | undefined): string[] {
 }
 
 it("does not leave literal UI strings to the English fallback", () => {
-  const covered = new Set([...collect(ownCatalog("ru")), ...collect(capture.shared)]);
+  const covered = new Set([...collect(ownCatalog("ru")), ...collect(capture.shared.map(entry => entry.messages))]);
   const missing: string[] = [];
   const src = new URL("../", import.meta.url);
   for (const file of sourceFiles(src)) {

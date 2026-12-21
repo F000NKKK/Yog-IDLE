@@ -1,7 +1,7 @@
-import { registerTranslations } from "substrate-platform-ui";
+import { registerTranslations, ZH } from "substrate-platform-ui";
 
 /** The book designer in Simplified Chinese. */
-registerTranslations("zh", {
+registerTranslations(ZH, {
   // Book designer
   Book: "书籍",
   "This isn't a book (a JSON object) — fix it in the Code view.": "这不是书籍（需要 JSON 对象），请在代码视图中修正。",
