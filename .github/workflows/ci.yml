@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Substrate-Platform
-          ref: 91490090124cd1f5deef75b20bf4c52cb5658240 # common completion colors and sibling semantic refresh
+          ref: 5acb231c86a851240be21ff2348b656e9ef5a604 # refresh and version-safe diagnostics
           path: Substrate-Platform
       - uses: actions/checkout@v7
         with:

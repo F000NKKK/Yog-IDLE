@@ -650,7 +650,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 3.0.9",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -3545,9 +3545,9 @@ checksum = "856ed76c8d76cbb83f588ea06f0a6f5def83b639c7277b42da852d51f05ab8f0"
 
 [[package]]
 name = "substrate-lsp-app"
-version = "0.2.0"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5771e789d240cabd5971edcaa27d223767275f23d9a23f38d1703891aad90499"
+checksum = "7b2e333353bc2c36a958be6c0a38df207b230506ee5d7d75f361e43249666a01"
 dependencies = [
  "serde_json",
  "substrate-framing",
