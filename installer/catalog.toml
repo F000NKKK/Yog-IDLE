@@ -1,0 +1,43 @@
+# Repository-owned installer catalog fragment. Cross-repository references are resolved by the installer.
+schema = 1
+
+[[product]]
+id = "yog.idle"
+name = "Yog IDLE"
+description = "The editor, launcher and debugger for Yog mods."
+workloads = ["yog.workload.mods", "yog.workload.loader"]
+# What starts it (on macOS, the .app inside the package).
+program = "yog-idle"
+icon = "https://raw.githubusercontent.com/F000NKKK/Yog-IDLE/master/src-tauri/icons/128x128@2x.png"
+[product.source]
+kind = "github"
+repo = "F000NKKK/Yog-IDLE"
+channel = { kind = "stable" }
+# The package each platform runs from: an asset whose name ends so.
+assets = { "linux-x86_64" = "_amd64.AppImage", "windows-x86_64" = "_x64-setup.exe", "macos-x86_64" = "_universal.app.tar.gz", "macos-aarch64" = "_universal.app.tar.gz" }
+# Where the system has WebKitGTK 4.1, its .deb's program runs on the system's
+# WebKit and GStreamer: the AppImage's older ones break against the system's
+# plugins (sound dying on Bluetooth outputs) and composite without the GPU.
+[product.source.system]
+assets = { "linux-x86_64" = "_amd64.deb" }
+needs = ["libwebkit2gtk-4.1.so.0", "libjavascriptcoregtk-4.1.so.0", "libsoup-3.0.so.0", "libgtk-3.so.0"]
+
+# ── Workloads ──────────────────────────────────────────────────────────────
+
+[[workload]]
+id = "yog.workload.mods"
+name = "Mod development"
+description = "Write, build, run and debug Yog mods in Rust: the Yog CLI, the Rust toolchain for every platform a .yog carries, and the game to test in."
+icon = "puzzle"
+required = ["yog.cli", "rust.toolchain", "rust.analyzer", "rust.src"]
+recommended = ["rust.targets", "zig", "cargo-zigbuild", "yog.sdk.loader", "yog.jdk.21"]
+optional = ["yog.jdk.17", "yog.jdk.25", "yog.symbols.runtime"]
+
+[[workload]]
+id = "yog.workload.loader"
+name = "Loader development"
+description = "Work on Yog Mod Loader itself: its source and the JDK of every Minecraft version it runs on."
+icon = "layers"
+required = ["yog.sdk.loader", "rust.toolchain", "rust.analyzer", "rust.src", "yog.jdk.17", "yog.jdk.21", "yog.jdk.25"]
+recommended = ["rust.targets", "zig", "cargo-zigbuild", "yog.cli"]
+optional = ["yog.symbols.runtime"]
