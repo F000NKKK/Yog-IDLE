@@ -18,7 +18,7 @@ const src = join(root, "src");
 await mkdir(src);
 await mkdir(shots, { recursive: true });
 await writeFile(join(root, "yog.toml"), '[mod]\nid = "search-probe"\nname = "Search probe"\nversion = "0.1.0"\ndescription = "Search test"\n');
-await writeFile(join(src, "lib.rs"), "mod support;\npub fn run() -> u32 { support::read_symbol() }\ntrait Readable { fn read(&self); }\nstruct First;\nstruct Second;\nimpl Readable for First { fn read(&self) {} }\nimpl Readable for Second { fn read(&self) {} }\nfn use_type() { let reader = First; reader.read(); }\nfn assist_probe() {\n    let inferred = 41_u32;\n    let _ = inferred;\n}\nfn snippet_target(value: u32) -> u32 { value }\nfn snippet_probe() {\n    snip\n}\n");
+await writeFile(join(src, "lib.rs"), "mod support;\npub fn run() -> u32 { support::read_symbol() }\ntrait Readable { fn read(&self); }\nstruct First;\nstruct Second;\nimpl Readable for First { fn read(&self) {} }\nimpl Readable for Second { fn read(&self) {} }\nfn use_type() { let reader = First; reader.read(); }\nfn assist_probe() {\n    let inferred = 41_u32;\n    let _ = inferred;\n}\nfn snippet_target(value: u32) -> u32 { value }\nfn snippet_probe() {\n    snip\n}\n\nfn refactor_probe(value: u32) -> u32 { value + 1 }\ntrait ImplementProbe { fn produce(&self) -> u32; }\nstruct ImplementTarget;\nimpl ImplementProbe for ImplementTarget {}\n");
 await writeFile(join(src, "support.rs"), "pub struct RustReader;\npub fn read_symbol() -> u32 { 4 }\n");
 await writeFile(join(src, "Reader.ys"), "class ScriptReader {\n    static i32 ReadSymbol() => 3;\n}\n");
 await writeFile(join(src, "Use.ys"), "ScriptReader UseReader() { let reader = new ScriptReader(); return reader; }\ninterface ScriptContract { i32 Read(i32 value); }\nclass ScriptFold {\n    i32 Value;\n}\ni32 RunHierarchy() => HierarchyTarget.Compute(3);\ni32 RefactorProbe(i32 value) { return value + 1; }\n");
@@ -231,6 +231,32 @@ try {
   await page.keyboard.press("Tab");
   await page.waitForFunction(() => window.navigationDocument().includes("snippet_target(42_u32)"));
   await page.screenshot({ animations: "disabled", path: join(shots, "rust-snippet-applied.png") });
+
+  // The actual rust-analyzer assists use the same context menu and WorkspaceEdit path.
+  const rustRefactor = async (label, line, selection, name, changed, caret = false) => {
+    await page.evaluate(({line,selection,caret}) => window.navigationSelect(line, selection, caret), {line,selection,caret});
+    await page.keyboard.press("Control+.");
+    const action = page.getByRole("menuitem", { name }).first();
+    await action.waitFor({ timeout: 30000 });
+    assert.equal(await page.locator(".sp-contextmenu").count(), 1);
+    await page.screenshot({ animations: "disabled", path: join(shots, label + "-menu.png") });
+    const before = await page.evaluate(() => window.navigationDocument());
+    await action.click();
+    await page.waitForFunction(({before,changed}) => {
+      const after = window.navigationDocument();
+      return after !== before && new RegExp(changed).test(after);
+    }, {before,changed});
+    await page.screenshot({ animations: "disabled", path: join(shots, label + "-applied.png") });
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Control+z");
+    await page.waitForFunction(before => window.navigationDocument() === before, before);
+  };
+  await rustRefactor("rust-extract-variable", "fn refactor_probe", "value + 1", /extract.*variable/i, "let\\s+\\w+\\s*=\\s*value \\+ 1");
+  await rustRefactor("rust-extract-function", "fn refactor_probe", "value + 1", /extract.*function/i, "fn\\s+(?!refactor_probe)\\w+\\([^)]*value[^)]*\\)[^{]*\\{\\s*value \\+ 1");
+  await rustRefactor("rust-inline-variable", "let _ = inferred", "inferr", /inline.*(local|variable)/i, "let _ = 41_u32", true);
+  await rustRefactor("rust-implement-trait", "impl ImplementProbe", "ImplementPr", /implement.*missing|add.*missing.*member/i, "impl ImplementProbe for ImplementTarget\\s*\\{[\\s\\S]*fn produce", true);
+  console.log("Live rust-analyzer extract variable/function, inline variable and missing trait members");
+
   await page.goto(new URL("e2e/code-search.html?hierarchyNavigation", server.resolvedUrls.local[0]).href);
   await page.waitForFunction(() => typeof window.navigationPoint === "function");
   const run = await page.evaluate(() => window.navigationPoint("pub fn run()", "run"));

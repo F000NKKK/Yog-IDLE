@@ -34,7 +34,7 @@ function exposeNavigationPoint(view: EditorView) {
       const start = lines[index].indexOf(word);
       if (start < 0) throw new Error("Missing selection source text");
       const from = view.state.doc.line(index + 1).from + start;
-      view.dispatch({selection:{anchor:caret?from+word.length:from,head:from+word.length}});
+      view.dispatch({selection:{anchor:caret?from+word.length:from,head:from+word.length},scrollIntoView:true});
       view.focus();
     },
     navigationSelection: () => view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to),
@@ -51,7 +51,7 @@ function exposeNavigationPoint(view: EditorView) {
   });
 }
 
-const navigationText = "mod support;\npub fn run() -> u32 { support::read_symbol() }\ntrait Readable { fn read(&self); }\nstruct First;\nstruct Second;\nimpl Readable for First { fn read(&self) {} }\nimpl Readable for Second { fn read(&self) {} }\nfn use_type() { let reader = First; reader.read(); }\nfn assist_probe() {\n    let inferred = 41_u32;\n    let _ = inferred;\n}\nfn snippet_target(value: u32) -> u32 { value }\nfn snippet_probe() {\n    snip\n}\n";
+const navigationText = "mod support;\npub fn run() -> u32 { support::read_symbol() }\ntrait Readable { fn read(&self); }\nstruct First;\nstruct Second;\nimpl Readable for First { fn read(&self) {} }\nimpl Readable for Second { fn read(&self) {} }\nfn use_type() { let reader = First; reader.read(); }\nfn assist_probe() {\n    let inferred = 41_u32;\n    let _ = inferred;\n}\nfn snippet_target(value: u32) -> u32 { value }\nfn snippet_probe() {\n    snip\n}\n\nfn refactor_probe(value: u32) -> u32 { value + 1 }\ntrait ImplementProbe { fn produce(&self) -> u32; }\nstruct ImplementTarget;\nimpl ImplementProbe for ImplementTarget {}\n";
 function RustNavigationEditor({ root }: { root: string }) {
   const path = root + "/src/lib.rs";
   const extensions = useMemo(() => [lspExtension(lspSession(workspaceLspHost, root, "rust"), path)], [root, path]);

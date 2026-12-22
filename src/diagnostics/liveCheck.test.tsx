@@ -14,7 +14,8 @@ vi.mock("../app/events", async original => ({
 }));
 vi.mock("../toolchain/cli", async original => ({ ...(await original<typeof import("../toolchain/cli")>()), cli:vi.fn() }));
 
-const PATH="/p/src/editor.yui";
+// Use a binary Yog Data format, not a text-only .yui screen.
+const PATH="/p/src/editor.yitem";
 const problem=(message:string):YogDiagnostic=>({severity:severity.ERROR,code:"TEST",message,file:PATH,line:1,col:1});
 const tab=(content:string)=>({path:PATH,content,textLoaded:true,contentVersion:1} as FileTab);
 const messages=()=>getDiagnostics().filter(d=>d.file===PATH).map(d=>d.message);
