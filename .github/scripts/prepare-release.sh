@@ -1,18 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
-product=$1
-ci_workflow=$2
+ci_workflow=$1
+source "$(dirname "$0")/release-identity.sh"
 source_sha=$(git rev-parse HEAD)
 [[ "$GITHUB_REF_TYPE" == tag ]]
-version=$(jq -er .version src-tauri/tauri.conf.json)
 tag=$GITHUB_REF_NAME
-[[ "$tag" == "v$version" ]]
+release_identity "$tag"
 # Release only the exact tagged commit whose CI succeeded on master.
 gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/$ci_workflow/runs" -f head_sha="$source_sha" -f branch=master -f status=success \
   | jq -e --arg sha "$source_sha" '.workflow_runs | any(.head_sha == $sha and .conclusion == "success" and .event == "push")' >/dev/null
-[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-notes="docs/releases/$version.md"
-[[ -s "$notes" ]]
 # An existing tag must dereference to the approved source. Never move a tag.
 remote=$(git ls-remote --tags origin "refs/tags/$tag" "refs/tags/$tag^{}")
 [[ -n "$remote" ]]
@@ -27,7 +23,9 @@ lookup_release() {
 }
 release=$(lookup_release)
 if [[ -z "$release" ]]; then
-  gh release create "$tag" --draft --verify-tag --target "$source_sha" --title "$product $tag" --notes-file "$notes"
+  flags=()
+  if [[ "$release_prerelease" == true ]]; then flags+=(--prerelease); fi
+  gh release create "$tag" --draft --verify-tag --target "$source_sha" --title "$release_product $tag" --notes-file "$release_notes" "${flags[@]}"
   # The release listing may lag a successful create. Poll read-only, never create again.
   for attempt in {1..12}; do
     if release=$(lookup_release) && [[ -n "$release" ]]; then
@@ -41,12 +39,12 @@ if [[ -z "$release" ]]; then
     exit 1
   fi
 fi
-release_id=$(jq -er --arg tag "$tag" '
-  select(.tag_name == $tag) | .id | select(type == "number" and . > 0 and . == floor)' <<< "$release")
+release_id=$(jq -er --arg tag "$tag" --argjson pre "$release_prerelease" '
+  select(.tag_name == $tag and .prerelease == $pre) | .id | select(type == "number" and . > 0 and . == floor)' <<< "$release")
 # A draft must target the approved commit even when a matching tag already exists.
 if jq -e '.draft == true' <<< "$release" >/dev/null; then
   jq -e --arg sha "$source_sha" '.target_commitish == $sha' <<< "$release" >/dev/null
 else
   jq -e '.draft == false' <<< "$release" >/dev/null
 fi
-printf 'tag=%s\nsource_sha=%s\nrelease_id=%s\n' "$tag" "$source_sha" "$release_id" >> "$GITHUB_OUTPUT"
+printf 'tag=%s\nsource_sha=%s\nrelease_id=%s\nprerelease=%s\n' "$tag" "$source_sha" "$release_id" "$release_prerelease" >> "$GITHUB_OUTPUT"

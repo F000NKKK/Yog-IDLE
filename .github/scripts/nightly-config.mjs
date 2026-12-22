@@ -29,6 +29,6 @@ export function nightlyConfig(stable, tag) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [tag, output] = process.argv.slice(2);
   if (!output) throw new Error("Usage: node .github/scripts/nightly-config.mjs TAG OUTPUT");
-  const stable = JSON.parse(readFileSync(new URL("../../src-tauri/tauri.conf.json", import.meta.url), "utf8"));
+  const stable = JSON.parse(readFileSync("src-tauri/tauri.conf.json", "utf8"));
   writeFileSync(output, `${JSON.stringify(nightlyConfig(stable, tag), null, 2)}\n`);
 }

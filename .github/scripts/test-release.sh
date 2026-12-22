@@ -8,6 +8,9 @@ mkdir "$base/bin"
 cat > "$base/bin/gh" <<'MOCK'
 #!/usr/bin/env bash
 set -euo pipefail
+tag=${MOCK_TAG:-v1.2.3}
+pre=${MOCK_PRERELEASE:-false}
+prefix=${MOCK_PREFIX:-Test.App_1.2.3_}
 case "$*" in
   'api --method GET '*'/actions/workflows/'*'/runs '*)
     printf '{"workflow_runs":[{"head_sha":"%s","conclusion":"%s","event":"push"}]}\n' "$MOCK_SHA" "${MOCK_CI:-success}";;
@@ -18,26 +21,27 @@ case "$*" in
       if (( count < ${MOCK_VISIBILITY_DELAY:-2} )); then
         printf '[]\n'
       else
-        printf '[{"id":123,"tag_name":"v1.2.3","draft":true,"target_commitish":"%s"}]\n' "${MOCK_DRAFT_SHA:-$MOCK_SHA}"
+        jq -nc --arg tag "$tag" --arg sha "${MOCK_DRAFT_SHA:-$MOCK_SHA}" --argjson pre "$pre" '[{id:123,tag_name:$tag,draft:true,target_commitish:$sha,prerelease:$pre}]'
       fi
     else
       printf '[]\n'
     fi;;
-  'release create v1.2.3 --draft --verify-tag --target '*)
+  "release create $tag --draft --verify-tag --target "*)
+    if [[ "$tag" == nightly-* ]]; then [[ " $* " == *" --prerelease "* ]]; else [[ " $* " != *" --prerelease "* ]]; fi
     [[ ! -e "$MOCK_STATE" ]] || { echo 'Duplicate create attempted' >&2; exit 99; }
     printf '0\n' > "$MOCK_STATE";;
   'api '*'/releases/123')
     draft=true
     [[ ! -e "$MOCK_PUBLISHED" ]] || draft=false
-    names='["app_1.2.3_amd64.AppImage","app_1.2.3_x64-setup.exe","app_1.2.3_universal.app.tar.gz","app_1.2.3_amd64.deb","installer-catalog.toml"]'
-    jq -nc --arg sha "${MOCK_DRAFT_SHA:-$MOCK_SHA}" --argjson draft "$draft" --argjson names "$names" --arg issue "${MOCK_ASSET_ISSUE:-}" '
-      {id:123,tag_name:"v1.2.3",draft:$draft,target_commitish:$sha,assets:($names | map({name:.,state:"uploaded",size:42}))}
+    names=$(jq -nc --arg prefix "$prefix" '["amd64.AppImage","x64-setup.exe","universal.app.tar.gz","amd64.deb"] | map($prefix + .) | . + ["installer-catalog.toml"]')
+    jq -nc --arg tag "$tag" --argjson pre "$pre" --arg sha "${MOCK_DRAFT_SHA:-$MOCK_SHA}" --argjson draft "$draft" --argjson names "$names" --arg issue "${MOCK_ASSET_ISSUE:-}" '
+      {id:123,tag_name:$tag,prerelease:$pre,draft:$draft,target_commitish:$sha,assets:($names | map({name:.,state:"uploaded",size:42}))}
       | if $issue == "missing" then .assets |= .[:-1]
         elif $issue == "empty" then .assets[-1].size = 0
         elif $issue == "starter" then .assets[-1].state = "starter"
         elif $issue == "no-size" then del(.assets[-1].size)
         else . end';;
-  'release edit v1.2.3 --draft=false') touch "$MOCK_PUBLISHED";;
+  "release edit $tag --draft=false") touch "$MOCK_PUBLISHED";;
   *) printf 'Unexpected gh invocation: %s\n' "$*" >&2; exit 99;;
 esac
 MOCK
@@ -59,13 +63,14 @@ git config user.name test
 git config user.email test@example.invalid
 git remote add origin "$base/remote"
 mkdir -p src-tauri docs/releases
-printf '{"version":"1.2.3"}\n' > src-tauri/tauri.conf.json
+printf '{"version":"1.2.3","productName":"Test App","identifier":"dev.test.app","mainBinaryName":"test-app","app":{"windows":[{"title":"Test App"}]}}\n' > src-tauri/tauri.conf.json
 printf '# Release notes\n' > docs/releases/1.2.3.md
+printf '# Nightly notes\n' > docs/releases/nightly.md
 git add .
 git commit --quiet -m source
 export MOCK_SHA=$(git rev-parse HEAD)
 git push --quiet origin HEAD:refs/heads/master
-gate() { bash "$scripts/prepare-release.sh" "Test App" ci.yml; }
+gate() { bash "$scripts/prepare-release.sh" ci.yml; }
 # Only pushed tags are release triggers. No tag or version mismatch can create a draft.
 if GITHUB_REF_TYPE=branch GITHUB_REF_NAME=master gate; then echo 'branch accepted' >&2; exit 1; fi
 if GITHUB_REF_NAME=v9.9.9 gate; then echo 'wrong version tag accepted' >&2; exit 1; fi
@@ -116,3 +121,18 @@ if MOCK_VISIBILITY_DELAY=999 gate; then echo 'invisible draft accepted' >&2; exi
 [[ "$(cat "$MOCK_STATE")" == 12 && "$(wc -l < "$MOCK_WAITS")" == 11 ]]
 [[ ! -e "$MOCK_PUBLISHED" ]]
 [[ "$(git ls-remote --tags origin refs/tags/v1.2.3 | cut -f1)" == "$MOCK_SHA" ]]
+
+# Nightly is a separate prerelease with its own exact asset identity.
+rm "$MOCK_STATE" "$MOCK_WAITS"
+export MOCK_TAG=nightly-20261223-031020 MOCK_PRERELEASE=true MOCK_PREFIX=Test.App.Nightly_1.2.3-nightly.20261223.31020_
+export GITHUB_REF_NAME="$MOCK_TAG" RELEASE_TAG="$MOCK_TAG"
+git push --quiet origin "$MOCK_SHA:refs/tags/$MOCK_TAG"
+gate
+grep -Fx 'prerelease=true' "$GITHUB_OUTPUT"
+if MOCK_PRERELEASE=false gate; then echo 'wrong Nightly prerelease flag accepted' >&2; exit 1; fi
+if MOCK_PRERELEASE=false bash "$scripts/publish-release.sh"; then echo 'wrong Nightly publish flag accepted' >&2; exit 1; fi
+if MOCK_PREFIX=Test.App_1.2.3_ bash "$scripts/publish-release.sh"; then echo 'Stable packages accepted for Nightly' >&2; exit 1; fi
+[[ ! -e "$MOCK_PUBLISHED" ]]
+bash "$scripts/publish-release.sh"
+[[ -e "$MOCK_PUBLISHED" ]]
+[[ "$(git ls-remote --tags origin "refs/tags/$MOCK_TAG" | cut -f1)" == "$MOCK_SHA" ]]

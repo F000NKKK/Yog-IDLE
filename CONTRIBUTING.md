@@ -52,8 +52,10 @@ npm run tauri build -- --config /tmp/idle-nightly.json --bundles deb
 ```
 
 This builds a local package only (Linux example). CI checks its Debian package
-and executable identities. Nightly release publication and Installer catalog
-integration are still in development; this does not create a release or tag.
+and executable identities. Release publication accepts an exact, previously verified `nightly-YYYYMMDD-HHMMSS`
+tag and checks its own prerelease asset matrix. Nightly builds are not promoted
+to Stable. This local command does not create a release or tag; Installer
+catalog integration and validation on all platforms are still in development.
 
 ## Style
 

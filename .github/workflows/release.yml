@@ -1,11 +1,11 @@
 # Builds Yog IDLE for Linux, Windows and macOS and attaches the packages to
-# the release of the pushed tag (v1.0.0, …). Substrate UI sources are
+# the release of the pushed Stable or Nightly tag. Substrate UI sources are
 # checked out next to it; Rust dependencies come from crates.io.
 name: Release
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["v*", "nightly-*"]
   workflow_dispatch:
 
 permissions:
@@ -27,15 +27,19 @@ jobs:
       tag: ${{ steps.prepare.outputs.tag }}
       source_sha: ${{ steps.prepare.outputs.source_sha }}
       release_id: ${{ steps.prepare.outputs.release_id }}
+      prerelease: ${{ steps.prepare.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
       - name: Validate source and prepare release draft
         id: prepare
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash .github/scripts/prepare-release.sh "Yog IDLE" "ci.yml"
+        run: bash .github/scripts/prepare-release.sh ci.yml
 
   build:
     needs: release
@@ -47,10 +51,13 @@ jobs:
         include:
           - os: ubuntu-22.04
             args: ""
+            nightly_args: "--bundles appimage,deb"
           - os: windows-latest
             args: ""
+            nightly_args: "--bundles nsis"
           - os: macos-latest
             args: "--target universal-apple-darwin"
+            nightly_args: "--bundles app,dmg"
     runs-on: ${{ matrix.os }}
     steps:
       # The Yog repositories in `yog/`, Substrate's beside it: the layout the
@@ -102,13 +109,21 @@ jobs:
         working-directory: yog/Yog-IDLE
         run: npm ci
 
+      - name: Generate the isolated Nightly package configuration
+        if: needs.release.outputs.prerelease == 'true'
+        working-directory: yog/Yog-IDLE
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ needs.release.outputs.tag }}
+        run: node .github/scripts/nightly-config.mjs "$RELEASE_TAG" src-tauri/tauri.nightly.generated.json
+
       - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           projectPath: yog/Yog-IDLE
           releaseId: ${{ needs.release.outputs.release_id }}
-          args: ${{ matrix.args }}
+          args: ${{ matrix.args }} ${{ needs.release.outputs.prerelease == 'true' && '--config src-tauri/tauri.nightly.generated.json' || '' }} ${{ needs.release.outputs.prerelease == 'true' && matrix.nightly_args || '' }}
 
   publish:
     needs: [release, build]
@@ -119,6 +134,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.release.outputs.source_sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
       - name: Attach the repository's catalog before publication
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

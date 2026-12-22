@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 [[ "$(git rev-parse HEAD)" == "$SOURCE_SHA" ]]
-[[ "v$(jq -er .version src-tauri/tauri.conf.json)" == "$RELEASE_TAG" ]]
+source "$(dirname "$0")/release-identity.sh"
+release_identity "$RELEASE_TAG"
 release=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID")
 # Only completed, nonempty uploads count toward the required IDLE package matrix.
 validate_assets() {
-  jq -e --arg tag "$RELEASE_TAG" --argjson id "$RELEASE_ID" '
+  jq -e --arg tag "$RELEASE_TAG" --argjson id "$RELEASE_ID" --argjson pre "$release_prerelease" --arg prefix "$release_prefix" '
     . as $release
-    | .id == $id and .tag_name == $tag
-    and all(["_amd64.AppImage", "_x64-setup.exe", "_universal.app.tar.gz", "_amd64.deb", "installer-catalog.toml"][];
-      . as $suffix | any($release.assets[];
-        (.name | endswith($suffix)) and .state == "uploaded"
+    | .id == $id and .tag_name == $tag and .prerelease == $pre
+    and all(["amd64.AppImage", "x64-setup.exe", "universal.app.tar.gz", "amd64.deb"] | map($prefix + .) | . + ["installer-catalog.toml"] | .[];
+      . as $name | any($release.assets[];
+        .name == $name and .state == "uploaded"
         and (.size | type == "number" and . > 0)))' >/dev/null
 }
 validate_assets <<< "$release"
