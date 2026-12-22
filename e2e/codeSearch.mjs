@@ -307,7 +307,10 @@ try {
   assert.equal(await page.evaluate(()=>window.navigationDocument()),beforeFile);
   assert(!(await readdir(src)).includes("split_probe.rs"));
   await preview.getByRole("button",{name:"Expand all",exact:true}).click();
-  await preview.getByText("pub fn greet()",{exact:false}).first().waitFor();
+  const createdGroup=preview.locator("details.sp-rename-file-group").filter({has:page.getByText("split_probe.rs",{exact:true})});
+  await createdGroup.locator("ins").waitFor();
+  assert.match(await createdGroup.locator("ins").textContent(),/pub fn greet\(\).*42/s);
+  assert(await createdGroup.locator("ins span").count()>0,"new file has lexical highlighting");
   await page.screenshot({animations:"disabled",path:join(shots,"rust-extract-file-preview.png")});
   await preview.getByRole("button",{name:"Apply",exact:true}).click();
   await page.waitForFunction(()=>window.navigationDocument().includes("mod split_probe;"));
@@ -594,6 +597,55 @@ try {
   await page.screenshot({animations:"disabled",path:join(shots,"yog-format-document.png")});
   assert.deepEqual(pageErrors,[]);
   console.log("Live Yog document and selection formatting preserve unselected source");
+  // Compiler-checked interface extraction, available on the class body or name.
+  const extractedSource="public class ExtractExample { public i32 Measure(i32 value) => value; public i32 Measure(string value) => 0; private i32 Hidden() => 5; }\n";
+  await writeFile(join(src,"ExtractContract.ys"),extractedSource);
+  await page.goto(new URL("e2e/code-search.html?scriptNavigation&extractContract",server.resolvedUrls.local[0]).href);
+  await page.waitForFunction(()=>typeof window.navigationSelect==="function");
+  await page.evaluate(()=>window.navigationSelect("public class ExtractExample","Hidden",true));
+  const classPoint=await page.evaluate(()=>window.navigationPoint("public class ExtractExample","Hidden"));
+  await page.mouse.click(classPoint.x,classPoint.y,{button:"right"});
+  await page.locator(".sp-contextmenu").getByRole("menuitem",{name:/^Quick Actions and Refactorings/}).hover();
+  const extractContract=page.locator(".sp-contextmenu-submenu").getByRole("menuitem",{name:/Extract interface IExtractExample/});
+  await extractContract.waitFor({timeout:30000});
+  assert(await page.locator(".sp-contextmenu svg.sp-quick-action-icon").isVisible());
+  await page.screenshot({animations:"disabled",path:join(shots,"yog-extract-interface-menu.png")});
+  await extractContract.click();
+  const contractPreview=page.locator(".sp-rename-dock");
+  await contractPreview.getByRole("button",{name:"Apply",exact:true}).waitFor({timeout:30000});
+  assert.equal(await page.evaluate(()=>window.navigationDocument()),extractedSource);
+  const interfaceInsert=(await contractPreview.locator("ins").allTextContents()).join("\n");
+  assert(interfaceInsert.includes("IExtractExample")&&interfaceInsert.includes("Measure(i32 value);")&&interfaceInsert.includes("Measure(string value);")&&!interfaceInsert.includes("Hidden"));
+  await page.screenshot({animations:"disabled",path:join(shots,"yog-extract-interface-preview.png")});
+  await contractPreview.getByRole("button",{name:"Apply",exact:true}).click();
+  await page.waitForFunction(()=>window.navigationDocument().includes("class ExtractExample : IExtractExample")&&window.navigationDocument().includes("public interface IExtractExample"));
+  await page.screenshot({animations:"disabled",path:join(shots,"yog-extract-interface-applied.png")});
+  // A second closed class already has the exact method; the analyzer must
+  // preserve it when moving only the signature up to the shared contract.
+  const pullSource="interface PullContract {}\nclass PullReader : PullContract { public i32 Read(i32 value) => value + 1; }\ni32 UsePull(PullReader reader) => reader.Read(2);\n";
+  await writeFile(join(src,"PullContract.ys"),pullSource);
+  await writeFile(join(src,"PullSibling.ys"),"class PullSecond : PullContract { public i32 Read(i32 value) => value * 2; }\n");
+  await page.goto(new URL("e2e/code-search.html?scriptNavigation&pullContract",server.resolvedUrls.local[0]).href);
+  await page.waitForFunction(()=>typeof window.navigationSelect==="function");
+  await page.evaluate(()=>window.navigationSelect("class PullReader","Read(i32",true));
+  const memberPoint=await page.evaluate(()=>window.navigationPoint("class PullReader","Read(i32"));
+  await page.mouse.click(memberPoint.x,memberPoint.y,{button:"right"});
+  await page.locator(".sp-contextmenu").getByRole("menuitem",{name:/^Quick Actions and Refactorings/}).hover();
+  const pullAction=page.locator(".sp-contextmenu-submenu").getByRole("menuitem",{name:"Pull member up to PullContract",exact:true});
+  await pullAction.waitFor({timeout:30000});
+  await page.screenshot({animations:"disabled",path:join(shots,"yog-pull-member-menu.png")});
+  await pullAction.click();
+  await contractPreview.getByRole("button",{name:"Apply",exact:true}).waitFor({timeout:30000});
+  assert.equal(await page.evaluate(()=>window.navigationDocument()),pullSource);
+  assert((await contractPreview.locator("ins").allTextContents()).join("\n").includes("i32 Read(i32 value);"));
+  await page.screenshot({animations:"disabled",path:join(shots,"yog-pull-member-preview.png")});
+  await contractPreview.getByRole("button",{name:"Apply",exact:true}).click();
+  await page.waitForFunction(()=>window.navigationDocument().includes("interface PullContract {\n    i32 Read(i32 value);\n}")&&window.navigationDocument().includes("public i32 Read(i32 value) => value + 1;"));
+  assert.match(await readFile(join(src,"PullSibling.ys"),"utf8"),/public i32 Read\(i32 value\) => value \* 2/);
+  await page.screenshot({animations:"disabled",path:join(shots,"yog-pull-member-applied.png")});
+  assert.deepEqual(pageErrors,[]);
+  console.log("Live Yog interface extraction and Pull Members Up with reviewed exact contracts");
+
 
 
 

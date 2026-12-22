@@ -2,6 +2,7 @@ import { contextKey, registerTranslations, ZH } from "substrate-platform-ui";
 
 /** Menus, the toolbar, the status bar and tool windows in Simplified Chinese. */
 registerTranslations(ZH, {
+  "Preview Changes": "预览更改",
   // Menus
   "Disable language servers": "关闭语言服务器",
   "Enable language servers": "启用语言服务器",

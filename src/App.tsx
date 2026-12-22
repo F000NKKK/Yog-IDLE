@@ -130,7 +130,7 @@ function makeToolWindows() {
       { id: "terminal", title: t("Terminal"), component: TerminalPanel } satisfies PanelDef,
       { id: "debug", title: t("Debug"), component: DebugPanel } satisfies PanelDef,
       { id: FIND_RESULTS_PANEL, title: t("Find Results"), component: FindResultsPanel } satisfies PanelDef,
-      { id: RENAME_PREVIEW_PANEL, title: t("Rename Preview"), component: RenamePreviewPanel } satisfies PanelDef,
+      { id: RENAME_PREVIEW_PANEL, title: t("Preview Changes"), component: RenamePreviewPanel } satisfies PanelDef,
       { id: HIERARCHY_PANEL, title: t("Hierarchy"), component: HierarchyPanel } satisfies PanelDef,
       // Transient: open floating, leave no strip tab when closed — dockable anywhere meanwhile.
       { id: FIND_IN_FILES_PANEL, title: t("Find and Replace"), component: FindInFilesWindow, floatSize: { w: 500, h: 380 } } satisfies PanelDef,

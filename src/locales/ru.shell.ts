@@ -2,6 +2,7 @@ import { contextKey, registerTranslations, RU } from "substrate-platform-ui";
 
 /** Menus, the toolbar, the status bar and tool windows in Russian. */
 registerTranslations(RU, {
+  "Preview Changes": "Предпросмотр изменений",
   // Menus
   "Disable language servers": "Выключить языковые серверы",
   "Enable language servers": "Включить языковые серверы",
