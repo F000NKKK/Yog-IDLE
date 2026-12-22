@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import { yui } from "../data/yogIds.generated";
-import { Tree, useT, type TreeNode } from "substrate-platform-ui";
-import { useActiveDesigner } from "../designer/view/activeDesigner";
+import { DocumentSymbolOutline, Tree, type TreeNode } from "substrate-platform-ui";
+import { useActiveDesigner, type ActiveDesigner } from "../designer/view/activeDesigner";
+import { useActiveFileTab } from "../openFiles/OpenFilesContext";
 import { isComponentDoc } from "../designer/model/components";
 import { isContainer, isPropertyElement, type YuiNode } from "../designer/model/yui";
 
@@ -18,26 +19,27 @@ function toTree(node: YuiNode): TreeNode<YuiNode> {
   };
 }
 
-/** Visual Studio's Document Outline: the open screen's widget tree, selection shared with the designer. */
+/** The designer owns its widget tree; all text documents use the shared language-neutral outline. */
 export function DocumentOutline() {
-  const t = useT();
+  const active = useActiveFileTab();
   const designer = useActiveDesigner();
-  const nodes = useMemo(() => (designer ? [toTree(designer.doc.root)] : []), [designer]);
+  return designer && designer.path === active?.path
+    ? <DesignerOutline designer={designer} />
+    : <DocumentSymbolOutline path={active?.path} />;
+}
+
+/** Visual Studio's visual outline keeps selection in sync with the canvas. */
+function DesignerOutline({ designer }: { designer: ActiveDesigner }) {
+  const nodes = useMemo(() => [toTree(designer.doc.root)], [designer]);
   const expanded = useMemo(() => {
     const ids = new Set<string>();
     const visit = (n: YuiNode) => {
       if (branches(n)) ids.add(n.uid);
       n.children.forEach(visit);
     };
-    if (designer) visit(designer.doc.root);
+    visit(designer.doc.root);
     return ids;
   }, [designer]);
-  if (!designer)
-    return (
-      <div className="panel-placeholder">
-        <p>{t("Open a .yui screen in the designer to see its outline.")}</p>
-      </div>
-    );
   return (
     <Tree
       key={designer.path}

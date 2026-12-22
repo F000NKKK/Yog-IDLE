@@ -189,9 +189,11 @@ Rust-крейты берутся из crates.io; интерфейс Substrate, T
 
 Пять зафиксированных файлов модов обязательны для строгого режима тестов: CI проверяет редакторы опубликованным CLI.
 
+Структура текстового документа использует общий UI Substrate, следует за курсором и позволяет искать имена и сигнатуры. Конструктор сохраняет дерево виджетов. Зафиксированный UI Substrate — снимок разработки; Rust-крейты по-прежнему берутся из опубликованных версий crates.io.
+
 ```bash
 git clone https://github.com/F000NKKK/Substrate-Platform.git
-git -C Substrate-Platform checkout --detach 420f1524abbab8f1f509b4329f4d1e912714466f
+git -C Substrate-Platform checkout --detach aa55652b8dad35640fa842d89f79256419794168
 git clone https://github.com/F000NKKK/Substrate-Data.git
 git -C Substrate-Data checkout --detach 908920c087c15b0ac1ed5efc9d89cdfb296bffb8
 mkdir -p yog

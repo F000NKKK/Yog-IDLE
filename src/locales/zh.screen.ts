@@ -156,7 +156,6 @@ registerTranslations(ZH, {
   "No Wrap": "不换行",
   "On Click": "点击时",
   "Open a .yui screen in the designer to add widgets to it.": "在设计器中打开 .yui 界面，即可添加控件。",
-  "Open a .yui screen in the designer to see its outline.": "在设计器中打开 .yui 界面，即可查看文档大纲。",
   "Padding": "内边距",
   "Pauses Game": "暂停游戏",
   "Screen": "界面",

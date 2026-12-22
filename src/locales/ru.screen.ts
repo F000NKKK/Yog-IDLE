@@ -156,7 +156,6 @@ registerTranslations(RU, {
   "No Wrap": "Без переноса",
   "On Click": "При щелчке",
   "Open a .yui screen in the designer to add widgets to it.": "Откройте экран .yui в конструкторе, чтобы добавлять на него элементы.",
-  "Open a .yui screen in the designer to see its outline.": "Откройте экран .yui в конструкторе, чтобы увидеть его структуру.",
   "Padding": "Внутренний отступ",
   "Pauses Game": "Приостанавливает игру",
   "Screen": "Экран",
