@@ -55,8 +55,7 @@ const yogNavigationText = "ScriptReader UseReader() { let reader = new ScriptRea
 function YogNavigationEditor({ root }: { root: string }) {
   const path = root + "/src/Use.ys";
   const extensions = useMemo(() => [lspExtension(lspSession(workspaceLspHost, root, "yog-script"), path)], [root, path]);
-  const language = useMemo(() => yogScriptLanguage(), []);
-  return <CodeEditor path={path} content={yogNavigationText} onChange={() => {}} language={language} extensions={extensions}
+  return <CodeEditor path={path} content={yogNavigationText} onChange={() => {}} language={yogScriptLanguage} extensions={extensions}
     onViewReady={exposeNavigationPoint} />;
 }
 function NavigationPanel() {
