@@ -2,7 +2,7 @@
 // to real stdio language servers. No generated symbol fixtures are used.
 import { useMemo } from "react";
 import { createRoot } from "react-dom/client";
-import { RustEditor, CodeEditor, type EditorView, FindResultsPanel, HierarchyHost, HierarchyPanel, HIERARCHY_PANEL, lspExtension, lspSession, onOpenFileRequest, PlatformShell, ThemeProvider, StateStoreProvider, localStorageStore } from "substrate-platform-ui";
+import { RustEditor, CodeEditor, type EditorView, FindResultsPanel, RenameHost, RenamePreviewPanel, RENAME_PREVIEW_PANEL, HierarchyHost, HierarchyPanel, HIERARCHY_PANEL, lspExtension, lspSession, onOpenFileRequest, PlatformShell, ThemeProvider, StateStoreProvider, localStorageStore } from "substrate-platform-ui";
 import { OpenFilesContext, type OpenFilesContextValue } from "../src/openFiles/OpenFilesContext";
 import { ProjectProvider, useProject, workspaceLspHost } from "../src/project/ProjectContext";
 import { CodeSearch } from "../src/search/CodeSearch";
@@ -51,7 +51,7 @@ function exposeNavigationPoint(view: EditorView) {
   });
 }
 
-const navigationText = "mod support;\npub fn run() -> u32 { support::read_symbol() }\ntrait Readable { fn read(&self); }\nstruct First;\nstruct Second;\nimpl Readable for First { fn read(&self) {} }\nimpl Readable for Second { fn read(&self) {} }\nfn use_type() { let reader = First; reader.read(); }\nfn assist_probe() {\n    let inferred = 41_u32;\n    let _ = inferred;\n}\nfn snippet_target(value: u32) -> u32 { value }\nfn snippet_probe() {\n    snip\n}\n\nfn refactor_probe(value: u32) -> u32 { value + 1 }\ntrait ImplementProbe { fn produce(&self) -> u32; }\nstruct ImplementTarget;\nimpl ImplementProbe for ImplementTarget {}\nstruct ExtractProbe;\nimpl ExtractProbe { fn measure(&self) -> u32 { 4 } }\n";
+const navigationText = "mod support;\npub fn run() -> u32 { support::read_symbol() }\ntrait Readable { fn read(&self); }\nstruct First;\nstruct Second;\nimpl Readable for First { fn read(&self) {} }\nimpl Readable for Second { fn read(&self) {} }\nfn use_type() { let reader = First; reader.read(); }\nfn assist_probe() {\n    let inferred = 41_u32;\n    let _ = inferred;\n}\nfn snippet_target(value: u32) -> u32 { value }\nfn snippet_probe() {\n    snip\n}\n\nfn refactor_probe(value: u32) -> u32 { value + 1 }\ntrait ImplementProbe { fn produce(&self) -> u32; }\nstruct ImplementTarget;\nimpl ImplementProbe for ImplementTarget {}\nstruct ExtractProbe;\nimpl ExtractProbe { fn measure(&self) -> u32 { 4 } }\nmod split_probe { pub fn greet() -> u32 { 42 } }\n";
 function RustNavigationEditor({ root }: { root: string }) {
   const path = root + "/src/lib.rs";
   const extensions = useMemo(() => [lspExtension(lspSession(workspaceLspHost, root, "rust"), path)], [root, path]);
@@ -103,9 +103,9 @@ createRoot(document.getElementById("root")!).render(
     <ProjectProvider>
       <OpenFilesContext.Provider value={fixtureTabs}>
         <PlatformShell main={{ id: "fixture", title: new URLSearchParams(location.search).has("scriptNavigation") ? "src/" + scriptFixture().file : "src/lib.rs", component: location.search ? NavigationPanel : Panel }}
-          toolWindows={{ bottom: [{ id: HIERARCHY_PANEL, title: "Hierarchy", component: HierarchyPanel }] }}
+          toolWindows={{ bottom: [{ id: HIERARCHY_PANEL, title: "Hierarchy", component: HierarchyPanel }, { id: RENAME_PREVIEW_PANEL, title: "Preview Changes", component: RenamePreviewPanel }] }}
           defaultPinned={new URLSearchParams(location.search).has("hierarchyNavigation") ? { bottom: HIERARCHY_PANEL } : undefined}
-          menu={<HierarchyHost />} />
+          menu={<><HierarchyHost /><RenameHost /></>} />
       </OpenFilesContext.Provider>
     </ProjectProvider>
   </StateStoreProvider></ThemeProvider>,

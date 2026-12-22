@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Substrate-Platform
-          ref: 5a8eb9c0c71d7f3f19e7a73052c4fd1d54dfee73
+          ref: 73c2816ab11f4582a610391e9b58f600684dd70f
           path: Substrate-Platform
       - uses: actions/checkout@v7
         with:

@@ -2,7 +2,7 @@
 // language servers. Only the Tauri IPC boundary is bridged for this test.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -18,7 +18,7 @@ const src = join(root, "src");
 await mkdir(src);
 await mkdir(shots, { recursive: true });
 await writeFile(join(root, "yog.toml"), '[mod]\nid = "search-probe"\nname = "Search probe"\nversion = "0.1.0"\ndescription = "Search test"\n');
-await writeFile(join(src, "lib.rs"), "mod support;\npub fn run() -> u32 { support::read_symbol() }\ntrait Readable { fn read(&self); }\nstruct First;\nstruct Second;\nimpl Readable for First { fn read(&self) {} }\nimpl Readable for Second { fn read(&self) {} }\nfn use_type() { let reader = First; reader.read(); }\nfn assist_probe() {\n    let inferred = 41_u32;\n    let _ = inferred;\n}\nfn snippet_target(value: u32) -> u32 { value }\nfn snippet_probe() {\n    snip\n}\n\nfn refactor_probe(value: u32) -> u32 { value + 1 }\ntrait ImplementProbe { fn produce(&self) -> u32; }\nstruct ImplementTarget;\nimpl ImplementProbe for ImplementTarget {}\nstruct ExtractProbe;\nimpl ExtractProbe { fn measure(&self) -> u32 { 4 } }\n");
+await writeFile(join(src, "lib.rs"), "mod support;\npub fn run() -> u32 { support::read_symbol() }\ntrait Readable { fn read(&self); }\nstruct First;\nstruct Second;\nimpl Readable for First { fn read(&self) {} }\nimpl Readable for Second { fn read(&self) {} }\nfn use_type() { let reader = First; reader.read(); }\nfn assist_probe() {\n    let inferred = 41_u32;\n    let _ = inferred;\n}\nfn snippet_target(value: u32) -> u32 { value }\nfn snippet_probe() {\n    snip\n}\n\nfn refactor_probe(value: u32) -> u32 { value + 1 }\ntrait ImplementProbe { fn produce(&self) -> u32; }\nstruct ImplementTarget;\nimpl ImplementProbe for ImplementTarget {}\nstruct ExtractProbe;\nimpl ExtractProbe { fn measure(&self) -> u32 { 4 } }\nmod split_probe { pub fn greet() -> u32 { 42 } }\n");
 await writeFile(join(src, "support.rs"), "pub struct RustReader;\npub fn read_symbol() -> u32 { 4 }\n");
 await writeFile(join(src, "Reader.ys"), "class ScriptReader {\n    static i32 ReadSymbol() => 3;\n}\n");
 await writeFile(join(src, "Use.ys"), "ScriptReader UseReader() { let reader = new ScriptReader(); return reader; }\ninterface ScriptContract { i32 Read(i32 value); }\nclass ScriptFold {\n    i32 Value;\n}\ni32 RunHierarchy() => HierarchyTarget.Compute(3);\ni32 RefactorProbe(i32 value) { return value + 1; }\n");
@@ -53,7 +53,7 @@ async function start(language) {
     const uri = pathToFileURL(root).href;
     const result = await bridge.request("initialize", {
       processId: process.pid, rootUri: uri, workspaceFolders: [{ uri, name: "Code search probe" }],
-      capabilities: { textDocument: { completion: { completionItem: { snippetSupport: true } }, callHierarchy: { dynamicRegistration: false }, typeHierarchy: { dynamicRegistration: false }, definition: { linkSupport: true }, typeDefinition: { linkSupport: true }, implementation: { linkSupport: true }, foldingRange: { lineFoldingOnly: false }, codeAction: { codeActionLiteralSupport: { codeActionKind: { valueSet: ["", "quickfix", "refactor", "refactor.rewrite"] } }, dataSupport: true, resolveSupport: { properties: ["edit"] } } } },
+      capabilities: { workspace: { workspaceEdit: { documentChanges: true, resourceOperations: ["create"] } }, textDocument: { completion: { completionItem: { snippetSupport: true } }, callHierarchy: { dynamicRegistration: false }, typeHierarchy: { dynamicRegistration: false }, definition: { linkSupport: true }, typeDefinition: { linkSupport: true }, implementation: { linkSupport: true }, foldingRange: { lineFoldingOnly: false }, codeAction: { codeActionLiteralSupport: { codeActionKind: { valueSet: ["", "quickfix", "refactor", "refactor.rewrite"] } }, dataSupport: true, resolveSupport: { properties: ["edit"] } } } },
       initializationOptions: rust ? {
         linkedProjects: [manifest], checkOnSave: false,
         cargo: { buildScripts: { enable: false } }, procMacro: { enable: false },
@@ -77,7 +77,16 @@ async function host(command, params = {}) {
   ];
   if (command.endsWith("|lsp_start")) {
     assert.equal(params.root, root);
-    return (await start(params.language)).capabilities;
+    const capabilities = (await start(params.language)).capabilities;
+    return {...capabilities,_substrateResourceCreate:params.resourceCreate===true};
+  }
+  if (command.endsWith("|file_create_workspace")) {
+    // Bridge the guarded, exclusive native command at the IPC boundary.
+    // The Rust host's no-clobber/security tests run separately.
+    assert.equal(params.root, root);
+    assert.equal(params.path,join(src,"split_probe.rs"));
+    await writeFile(params.path,params.contents,{flag:"wx"});
+    return;
   }
   if (command.endsWith("|lsp_request")) {
     assert.equal(params.root, root);
@@ -242,6 +251,8 @@ try {
     assert.equal(await page.locator(".sp-contextmenu").count(), 1);
     assert.equal(await page.locator(".sp-contextmenu-submenu").count(), 1);
     assert(await page.locator(".sp-contextmenu").getByRole("menuitem", {name:/^Copy/}).isVisible());
+    assert(await page.locator(".sp-contextmenu svg.sp-quick-action-icon").isVisible());
+    assert(await action.locator("svg[data-code-action-icon]").count()>0);
     await page.screenshot({ animations: "disabled", path: join(shots, label + "-menu.png") });
     const before = await page.evaluate(() => window.navigationDocument());
     await action.click();
@@ -277,6 +288,38 @@ try {
   await page.screenshot({animations:"disabled",path:join(shots,"rust-extract-trait-applied.png")});
   await page.keyboard.press("Control+z");
   await page.waitForFunction(before=>window.navigationDocument()===before,beforeTrait);
+  // Rust Analyzer actually supplies CreateFile and source changes. The same
+  // review dock shows the new file and existing text before either is changed.
+  await page.evaluate(()=>window.navigationSelect("mod split_probe","split_probe",true));
+  const modulePoint=await page.evaluate(()=>window.navigationPoint("mod split_probe","split_probe"));
+  await page.mouse.click(modulePoint.x,modulePoint.y,{button:"right"});
+  await page.locator(".sp-contextmenu").getByRole("menuitem",{name:/^Quick Actions and Refactorings/}).hover();
+  const toFile=page.locator(".sp-contextmenu-submenu").getByRole("menuitem",{name:"Extract module to file",exact:true});
+  await toFile.waitFor({timeout:30000});
+  assert(await page.locator(".sp-contextmenu svg.sp-quick-action-icon").isVisible());
+  await page.screenshot({animations:"disabled",path:join(shots,"rust-extract-file-menu.png")});
+  const beforeFile=await page.evaluate(()=>window.navigationDocument());
+  await toFile.click();
+  const preview=page.locator(".sp-rename-dock");
+  await preview.getByRole("button",{name:"Apply",exact:true}).waitFor({timeout:30000});
+  assert.equal(await preview.locator(".sp-rename-file-group").count(),2);
+  assert(await preview.getByText("New File",{exact:true}).isVisible());
+  assert.equal(await page.evaluate(()=>window.navigationDocument()),beforeFile);
+  assert(!(await readdir(src)).includes("split_probe.rs"));
+  await preview.getByRole("button",{name:"Expand all",exact:true}).click();
+  await preview.getByText("pub fn greet()",{exact:false}).first().waitFor();
+  await page.screenshot({animations:"disabled",path:join(shots,"rust-extract-file-preview.png")});
+  await preview.getByRole("button",{name:"Apply",exact:true}).click();
+  await page.waitForFunction(()=>window.navigationDocument().includes("mod split_probe;"));
+  assert.match(await readFile(join(src,"split_probe.rs"),"utf8"),/pub fn greet\(\).*42/s);
+  await page.screenshot({animations:"disabled",path:join(shots,"rust-extract-file-applied.png")});
+  // Reset only this disposable test fixture for the remaining scenarios.
+  await page.evaluate(()=>window.navigationSelect("mod split_probe;","split_probe",true));
+  await page.keyboard.press("Control+z");
+  await page.waitForFunction(before=>window.navigationDocument()===before,beforeFile);
+  await rm(join(src,"split_probe.rs"));
+  console.log("Live rust-analyzer module extraction previewed both files; exclusive bridge created exact new source");
+
   // Format Document is the actual rustfmt result, through the same full menu.
   await page.evaluate(()=>window.navigationSelect("fn refactor_probe","value + 1",true));
   const formatPoint=await page.evaluate(()=>window.navigationPoint("fn refactor_probe","value + 1"));
