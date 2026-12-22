@@ -28,6 +28,8 @@ assert.equal(prepare.status, 0, prepare.stderr);
 const manifest = JSON.parse(prepare.stdout).manifestPath;
 assert.equal(resolve(manifest), join(root, "obj/Cargo.toml"));
 
+let releaseScriptResults;
+const scriptResultsGate = new Promise(resolve => { releaseScriptResults = resolve; });
 const sessions = new Map();
 const live = [];
 async function start(language) {
@@ -70,7 +72,10 @@ async function host(command, params = {}) {
   if (command.endsWith("|lsp_request")) {
     assert.equal(params.root, root);
     assert.equal(params.method, "workspace/symbol");
-    return (await start(params.language)).bridge.request(params.method, params.params);
+    const result = await (await start(params.language)).bridge.request(params.method, params.params);
+    // Deliberately hold only the real script result; Rust must be visible first.
+    if (params.language === "yog-script" && params.params.query === "Reader") await scriptResultsGate;
+    return result;
   }
   if (command.endsWith("|code_search")) return []; // File mode is tested separately; no synthetic declarations.
   if (command === "plugin:event|listen") return 1;
@@ -114,7 +119,14 @@ try {
       }
     }
   }
-  await search("t: Reader", ["RustReader", "ScriptReader"]);
+  await search("t: Reader", ["RustReader"]);
+  assert(!((await page.getByRole("option").allTextContents()).some(row => row.includes("ScriptReader"))));
+  await input.press("ArrowDown"); // explicitly select the only available declaration
+  releaseScriptResults();
+  await page.getByRole("option").filter({ hasText: "ScriptReader" }).first().waitFor({ timeout: 30000 });
+  assert.match(await page.getByRole("option").first().textContent(), /ScriptReader/);
+  assert.match(await page.getByRole("option", { selected: true }).textContent(), /RustReader/);
+  await page.screenshot({ animations: "disabled", path: join(shots, "code-search-selection.png") });
   assert(!((await page.getByRole("option").allTextContents()).some(row => row.includes("read_symbol"))));
   await page.screenshot({ animations: "disabled", path: join(shots, "code-search-types.png") });
   await search("m: read", ["read_symbol", "ReadSymbol"]);
@@ -129,6 +141,7 @@ try {
   if (page && !page.isClosed()) await page.screenshot({ path: join(shots, "code-search-failure.png") }).catch(() => {});
   throw error;
 } finally {
+  releaseScriptResults();
   await browser?.close();
   await server.close();
   await Promise.allSettled(live.map(bridge => bridge.close()));

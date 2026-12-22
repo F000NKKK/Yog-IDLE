@@ -140,13 +140,16 @@ export function CodeSearch({ onClose, onDock, embedded, focusKey }: { onClose?: 
         }));
         if (!current()) return;
         const sessions = [...ids].map(id => lspSession(workspaceLspHost, root, id));
-        const found = await searchWorkspaceSymbols(root, query, sessions, cancellation.signal);
+        const publishSymbols = (found: { hits: Parameters<typeof codeSymbolResults>[0] }) => {
+          if (!current()) return;
+          symbolRows = codeSymbolResults(found.hits, mode, query);
+          publish();
+        };
+        const found = await searchWorkspaceSymbols(root, query, sessions, cancellation.signal, publishSymbols);
         if (!found || !current()) return;
-        symbolRows = codeSymbolResults(found.hits, mode, query);
         if (!fileSearch && !found.providers && (inventory?.root === root || !languages.length)) {
           setError(found.failed ? t("Language server search failed.") : t("No language server provides declaration search."));
         }
-        publish();
       })() : Promise.resolve();
       void Promise.allSettled([disk, semantic]).then(() => { if (current()) setBusy(false); });
     }, mode === "text" ? 200 : 120);
@@ -155,8 +158,8 @@ export function CodeSearch({ onClose, onDock, embedded, focusKey }: { onClose?: 
 
   const items = useMemo<Item[]>(
     () =>
-      results.map((r, i) => ({
-        key: `${i}:${r.path}:${r.line ?? 0}:${r.name}`,
+      results.map(r => ({
+        key: JSON.stringify([r.path, r.line, r.column, r.kind, r.name, r.container]),
         icon: <SymbolIcon kind={r.kind} size={16} />,
         label: r.name,
         highlights: r.highlights,
