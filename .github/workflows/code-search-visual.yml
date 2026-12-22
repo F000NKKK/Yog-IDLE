@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Substrate-Platform
-          ref: 3b8ee406475de7d3b6df4dee1660e558902cdbe7
+          ref: b74630bfe89c5beec240b06d760b89edd0c8073a
           path: Substrate-Platform
       - uses: actions/checkout@v7
         with:
@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: 5e9e2d3b3ae198d3b383d465c79ec62a771f72af
+          ref: f8134eebdd84ec373d8e7a8ed979b844e042b807
           path: yog/Yog-Mod-Loader
       - uses: actions/setup-node@v7
         with:

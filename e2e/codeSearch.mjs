@@ -21,8 +21,9 @@ await writeFile(join(root, "yog.toml"), '[mod]\nid = "search-probe"\nname = "Sea
 await writeFile(join(src, "lib.rs"), "mod support;\npub fn run() -> u32 { support::read_symbol() }\ntrait Readable { fn read(&self); }\nstruct First;\nstruct Second;\nimpl Readable for First { fn read(&self) {} }\nimpl Readable for Second { fn read(&self) {} }\nfn use_type() { let reader = First; reader.read(); }\nfn assist_probe() {\n    let inferred = 41_u32;\n    let _ = inferred;\n}\nfn snippet_target(value: u32) -> u32 { value }\nfn snippet_probe() {\n    snip\n}\n");
 await writeFile(join(src, "support.rs"), "pub struct RustReader;\npub fn read_symbol() -> u32 { 4 }\n");
 await writeFile(join(src, "Reader.ys"), "class ScriptReader {\n    static i32 ReadSymbol() => 3;\n}\n");
-await writeFile(join(src, "Use.ys"), "ScriptReader UseReader() { let reader = new ScriptReader(); return reader; }\ninterface ScriptContract { i32 Read(i32 value); }\nclass ScriptFold {\n    i32 Value;\n}\n");
+await writeFile(join(src, "Use.ys"), "ScriptReader UseReader() { let reader = new ScriptReader(); return reader; }\ninterface ScriptContract { i32 Read(i32 value); }\nclass ScriptFold {\n    i32 Value;\n}\ni32 RunHierarchy() => HierarchyTarget.Compute(3);\n");
 await writeFile(join(src, "Implementation.ys"), "class ScriptImplementation : ScriptContract { public i32 Read(i32 value) => value; public i32 Read(string value) => 0; }\n");
+await writeFile(join(src, "Hierarchy.ys"), "class HierarchyTarget { public static i32 Compute(i32 value) => value; public static i32 Compute(i32 a, i32 b) => a+b; }\n");
 const env = { ...process.env, RUSTUP_TOOLCHAIN: "1.100.0", YOG_API_VERSION: "0.110.0", YOG_HOME: join(root, "home") };
 delete env.YOG_API_PATH;
 const prepare = spawnSync(yog, ["prepare", "--json"], { cwd: root, env, encoding: "utf8", timeout: 30000 });
@@ -274,6 +275,53 @@ try {
   await fold.click();
   await page.locator(".cm-foldPlaceholder").waitFor({ state: "detached" });
   console.log("Live Yog Script implementation and authored folding; actual Rust code action applied");
+  // Both hierarchy requests go through the actual editor menu and a pinned shell panel.
+  await page.goto(new URL("e2e/code-search.html?scriptNavigation&hierarchyNavigation", server.resolvedUrls.local[0]).href);
+  await page.waitForFunction(() => typeof window.navigationPoint === "function");
+  const scriptContract = await page.evaluate(() => window.navigationPoint("interface ScriptContract", "ScriptContract"));
+  const typeHierarchy = page.getByRole("menuitem", { name: "Type Hierarchy", exact: true });
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await page.mouse.click(scriptContract.x, scriptContract.y, { button: "right" });
+    if (await typeHierarchy.isEnabled()) break;
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+  }
+  assert(await typeHierarchy.isEnabled(), "Yog Script advertises type hierarchy");
+  await typeHierarchy.hover();
+  await page.getByRole("menuitem", { name: "Subtypes", exact: true }).click();
+  await hierarchy.getByText("Subtypes", { exact: true }).waitFor();
+  const contractRoot = hierarchy.getByRole("treeitem").filter({ hasText: /^ScriptContract/ }).first();
+  await contractRoot.waitFor({ timeout: 30000 });
+  await contractRoot.locator(".sp-tree-chevron").click();
+  const derived = hierarchy.getByRole("treeitem").filter({ hasText: "ScriptImplementation" }).first();
+  await derived.waitFor({ timeout: 30000 });
+  await page.screenshot({ animations: "disabled", path: join(shots, "yog-type-hierarchy.png") });
+  await derived.dblclick();
+  await page.waitForFunction(() => window.codeSearchOpened?.path?.endsWith("/Implementation.ys"));
+  assert.deepEqual(await page.evaluate(() => window.codeSearchOpened), { path: join(src, "Implementation.ys"), line: 1, column: 7 });
+  const scriptCaller = await page.evaluate(() => window.navigationPoint("i32 RunHierarchy", "RunHierarchy"));
+  await page.mouse.click(scriptCaller.x, scriptCaller.y, { button: "right" });
+  assert(await calls.isEnabled(), "Yog Script advertises call hierarchy");
+  await calls.hover();
+  await page.getByRole("menuitem", { name: "Outgoing Calls", exact: true }).click();
+  await hierarchy.getByText("Outgoing Calls", { exact: true }).waitFor();
+  const callerRoot = hierarchy.getByRole("treeitem").filter({ hasText: /^RunHierarchy/ }).first();
+  await callerRoot.waitFor({ timeout: 30000 });
+  await callerRoot.locator(".sp-tree-chevron").click();
+  const compute = hierarchy.getByRole("treeitem").filter({ hasText: "Compute" }).first();
+  await compute.waitFor({ timeout: 30000 });
+  await compute.dblclick();
+  await page.waitForFunction(() => window.codeSearchOpened?.path?.endsWith("/Hierarchy.ys"));
+  assert.deepEqual(await page.evaluate(() => window.codeSearchOpened), { path: join(src, "Hierarchy.ys"), line: 1, column: "class HierarchyTarget { public static i32 ".length + 1 });
+  await compute.locator(".sp-tree-chevron").click();
+  const scriptSite = hierarchy.getByRole("treeitem").filter({ hasText: "Call site" }).first();
+  await scriptSite.waitFor({ timeout: 30000 });
+  await page.screenshot({ animations: "disabled", path: join(shots, "yog-call-hierarchy.png") });
+  await scriptSite.dblclick();
+  await page.waitForFunction(() => window.codeSearchOpened?.path?.endsWith("/Use.ys"));
+  assert.deepEqual(await page.evaluate(() => window.codeSearchOpened), { path: join(src, "Use.ys"), line: 6, column: "i32 RunHierarchy() => HierarchyTarget.".length + 1 });
+  console.log("Live Yog Script type and call hierarchies: pinned panel, exact overload and callsite in separate files");
+
   await page.close();
 } catch (error) {
   if (page && !page.isClosed()) await page.screenshot({ path: join(shots, "code-search-failure.png") }).catch(() => {});
