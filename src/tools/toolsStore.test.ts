@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { missingTools, type ToolsStatus } from "./toolsStore";
+import { missingTools, watchToolsStatus, type ToolsStatus } from "./toolsStore";
 
 const installed: ToolsStatus = {
   yog: "/home/user/.cargo/bin/yog",
@@ -36,5 +36,64 @@ describe("missing toolchain components", () => {
 
   it("reports a missing CLI only once", () => {
     expect(missingTools({ ...installed, yog: null, cliVersion: null, cliCompatible: false })).toEqual(["Yog CLI"]);
+  });
+});
+
+describe("toolchain status refresh", () => {
+  function deferred() {
+    let resolve!: (value: ToolsStatus) => void;
+    let reject!: () => void;
+    const promise = new Promise<ToolsStatus>((res, rej) => {
+      resolve = res;
+      reject = () => rej(new Error("probe failed"));
+    });
+    return { promise, resolve, reject };
+  }
+
+  it("refreshes on focus and never publishes an older in-flight probe", async () => {
+    const events = new EventTarget();
+    const first = deferred();
+    const second = deferred();
+    const third = deferred();
+    const reads = [first, second, third];
+    let calls = 0;
+    const seen: (ToolsStatus | null)[] = [];
+    const stop = watchToolsStatus(() => reads[calls++].promise, (value) => seen.push(value), events);
+    expect(calls).toBe(1);
+    events.dispatchEvent(new Event("focus"));
+    events.dispatchEvent(new Event("focus"));
+    expect(calls).toBe(1);
+    first.resolve({ ...installed, cliVersion: "0.57.1", cliCompatible: false });
+    await Promise.resolve();
+    expect(calls).toBe(2);
+    expect(seen).toEqual([]);
+    second.resolve(installed);
+    await Promise.resolve();
+    expect(seen).toEqual([installed]);
+    events.dispatchEvent(new Event("focus"));
+    expect(calls).toBe(3);
+    stop();
+    third.resolve({ ...installed, cliVersion: "0.59.0" });
+    await Promise.resolve();
+    events.dispatchEvent(new Event("focus"));
+    expect(calls).toBe(3);
+    expect(seen).toEqual([installed]);
+  });
+
+  it("can recover from a failed probe on the next focus", async () => {
+    const events = new EventTarget();
+    const first = deferred();
+    const second = deferred();
+    let calls = 0;
+    const seen: (ToolsStatus | null)[] = [];
+    const stop = watchToolsStatus(() => [first, second][calls++].promise, (value) => seen.push(value), events);
+    first.reject();
+    await Promise.resolve();
+    expect(seen).toEqual([null]);
+    events.dispatchEvent(new Event("focus"));
+    second.resolve(installed);
+    await Promise.resolve();
+    expect(seen).toEqual([null, installed]);
+    stop();
   });
 });

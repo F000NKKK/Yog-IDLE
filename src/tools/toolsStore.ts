@@ -57,12 +57,46 @@ export function missingTools(status: ToolsStatus): string[] {
     status.yog && !status.cliCompatible ? "Compatible Yog CLI" : null].filter((n): n is string => n !== null);
 }
 
-/** The status, read once when mounted. */
+/** Refresh when a user returns from Installer; coalesce overlapping probes. */
+export function watchToolsStatus(
+  read: () => Promise<ToolsStatus>,
+  publish: (status: ToolsStatus | null) => void,
+  events: EventTarget,
+): () => void {
+  let disposed = false;
+  let running = false;
+  let pending = false;
+  const refresh = () => {
+    if (disposed) return;
+    if (running) {
+      pending = true;
+      return;
+    }
+    running = true;
+    const complete = (status: ToolsStatus | null) => {
+      running = false;
+      if (disposed) return;
+      if (pending) {
+        pending = false;
+        refresh();
+      } else {
+        publish(status);
+      }
+    };
+    void read().then(complete, () => complete(null));
+  };
+  events.addEventListener("focus", refresh);
+  refresh();
+  return () => {
+    disposed = true;
+    events.removeEventListener("focus", refresh);
+  };
+}
+
+/** Read the current toolchain when mounted and after returning to IDLE. */
 export function useToolsStatus(): ToolsStatus | null {
   const [status, setStatus] = useState<ToolsStatus | null>(null);
-  useEffect(() => {
-    toolsStatus().then(setStatus, () => setStatus(null));
-  }, []);
+  useEffect(() => watchToolsStatus(toolsStatus, setStatus, window), []);
   return status;
 }
 
