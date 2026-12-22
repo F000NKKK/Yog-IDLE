@@ -408,8 +408,14 @@ mod tests {
 
     #[test]
     fn legacy_cli_banner_reports_the_installed_version_only() {
-        assert_eq!(version_from_banner("yog 0.57.1\n").as_deref(), Some("0.57.1"));
-        assert_eq!(version_from_banner("yog 0.59.0\r\n").as_deref(), Some("0.59.0"));
+        assert_eq!(
+            version_from_banner("yog 0.57.1\n").as_deref(),
+            Some("0.57.1")
+        );
+        assert_eq!(
+            version_from_banner("yog 0.59.0\r\n").as_deref(),
+            Some("0.59.0")
+        );
         assert!(version_from_banner("cargo 0.59.0").is_none());
         assert!(version_from_banner("yog error").is_none());
         assert!(version_from_banner("yog 0.59").is_none());
