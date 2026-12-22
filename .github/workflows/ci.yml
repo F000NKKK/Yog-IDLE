@@ -82,6 +82,10 @@ jobs:
         working-directory: yog/Yog-IDLE
         run: npm ci
 
+      - name: Nightly packaging identity tests
+        working-directory: yog/Yog-IDLE
+        run: node --test .github/scripts/nightly-config.test.mjs
+
       - name: Types
         working-directory: yog/Yog-IDLE
         run: npx tsc --noEmit -p .
@@ -123,3 +127,18 @@ jobs:
       - name: Real published CLI prepares a project for rust-analyzer
         working-directory: yog/Yog-IDLE
         run: python3 ../Yog-Mod-Loader/scripts/test-ide-rust-analyzer.py "${{ runner.temp }}/yog-cli/bin/yog" 1.100.0 --catalog src-tauri/language-servers.toml
+
+      - name: Build and verify an unpublished Nightly Debian package
+        working-directory: yog/Yog-IDLE
+        run: |
+          set -euo pipefail
+          config="$RUNNER_TEMP/idle-nightly.json"
+          node .github/scripts/nightly-config.mjs nightly-20261223-000001 "$config"
+          npm run tauri build -- --config "$config" --bundles deb
+          shopt -s nullglob
+          packages=(src-tauri/target/release/bundle/deb/*.deb)
+          [[ ${#packages[@]} == 1 ]]
+          [[ "$(dpkg-deb -f "${packages[0]}" Package)" == yog-idle-nightly ]]
+          dpkg-deb -c "${packages[0]}" > "$RUNNER_TEMP/idle-nightly-files.txt"
+          grep -E '\./usr/bin/yog-idle-nightly$' "$RUNNER_TEMP/idle-nightly-files.txt"
+          if grep -E '\./usr/bin/yog-idle$' "$RUNNER_TEMP/idle-nightly-files.txt"; then exit 1; fi

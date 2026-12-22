@@ -38,6 +38,23 @@ code, so we can agree on the approach first.
 
 Use the [checkout layout in the README](README.md#-building-from-source) first. IDLE loads the Substrate UI sources by relative path and the Rust crates from crates.io. Generic IDE pieces (docking, editors, widgets) belong in Substrate-Platform; Yog-specific features stay here. Use English source keys for interface text and add Russian and Simplified Chinese translations in matching `src/locales/ru.*.ts` and `src/locales/zh.*.ts` files. Keep placeholders unchanged and do not duplicate keys provided by Substrate.
 
+## Nightly packaging
+
+The Stable config remains `src-tauri/tauri.conf.json`. A Nightly package uses
+its own application identifier, executable, package name and version; the
+app's configuration and WebView storage are therefore separate from Stable.
+It uses the same project files and installed development tools, not copies of
+those tools. Generate a local Nightly config from a UTC build stamp:
+
+```bash
+node .github/scripts/nightly-config.mjs nightly-20261223-031020 /tmp/idle-nightly.json
+npm run tauri build -- --config /tmp/idle-nightly.json --bundles deb
+```
+
+This builds a local package only (Linux example). CI checks its Debian package
+and executable identities. Nightly release publication and Installer catalog
+integration are still in development; this does not create a release or tag.
+
 ## Style
 
 - Code reads like the code around it: same naming, idioms and comment density.

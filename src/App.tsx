@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { getVersion } from "@tauri-apps/api/app";
+import { getName, getVersion } from "@tauri-apps/api/app";
 import { message, open, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
@@ -377,11 +377,11 @@ function DebugMenu() {
 const REPO_URL = "https://github.com/F000NKKK/Yog-IDLE";
 const YOG_URL = "https://github.com/F000NKKK/Yog-Mod-Loader";
 
-function HelpMenu() {
+function HelpMenu({ appName }: { appName: string }) {
   const t = useT();
   async function about() {
     const version = await getVersion().catch(() => t("unknown"));
-    await message(`Yog IDLE ${version}\n\n${t("An IDE for Yog Minecraft mods, built on Substrate Platform.")}\n\n${REPO_URL}`, { title: t("About Yog IDLE") });
+    await message(`${appName} ${version}\n\n${t("An IDE for Yog Minecraft mods, built on Substrate Platform.")}\n\n${REPO_URL}`, { title: t("About Yog IDLE") });
   }
   return (
     <MenuBarItem
@@ -404,8 +404,10 @@ interface MenuProps {
 function Menu({ onOpenSettings, onOpenPublish, editor }: MenuProps) {
   const t = useT();
   const { project, languageServersEnabled, toggleLanguageServers } = useProject();
+  const [appName, setAppName] = useState("Yog IDLE");
+  useEffect(() => { void getName().then(setAppName).catch(() => undefined); }, []);
   return (
-    <MenuBar title="Yog IDLE" windowControls={<WindowControls />}>
+    <MenuBar title={appName} windowControls={<WindowControls />}>
       <FileMenu editor={editor} />
       <EditMenu actions={editor} />
       <ViewMenu />
@@ -422,7 +424,7 @@ function Menu({ onOpenSettings, onOpenPublish, editor }: MenuProps) {
           { label: t("Options..."), onClick: onOpenSettings, separatorBefore: true },
         ]}
       />
-      <HelpMenu />
+      <HelpMenu appName={appName} />
     </MenuBar>
   );
 }
