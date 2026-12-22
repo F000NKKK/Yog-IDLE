@@ -5347,8 +5347,6 @@ version = "2.8.0"
 dependencies = [
  "criterion",
  "dirs",
- "proc-macro2",
- "regex",
  "serde",
  "serde_json",
  "substrate-data",
@@ -5371,7 +5369,6 @@ dependencies = [
  "substrate-state-json",
  "substrate-workspace-domain",
  "substrate-workspace-fs",
- "syn 3.0.9",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",

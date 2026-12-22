@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 
 pub use substrate_search_domain::project::OpenDocument;
 
-pub use crate::symbols::{extract_symbols, fuzzy_match};
+pub use crate::symbols::fuzzy_match;
 
 /// A call of the CLI service, as the front end makes it: a request's
 /// binary form in, the answer's out.
@@ -24,19 +24,17 @@ pub fn tools_status() -> serde_json::Value {
     serde_json::to_value(crate::toolchain::tools::status()).unwrap_or_default()
 }
 
-/// A Code Search index over in-memory `(absolute, relative, source)` files.
+/// A Code Search index over in-memory absolute and relative file paths.
 pub struct CodeIndex(crate::symbols::RootIndex);
 
 impl CodeIndex {
-    pub fn new(files: &[(PathBuf, String, String)]) -> Self {
-        CodeIndex(crate::symbols::RootIndex::from_sources(files))
+    pub fn new(files: &[(PathBuf, String)]) -> Self {
+        CodeIndex(crate::symbols::RootIndex::from_paths(files))
     }
 
-    /// Code Search's answer for `query` (all kinds), as sent to the frontend.
+    /// Code Search's file answer for `query`, as sent to the frontend.
     pub fn search(&self, query: &str, limit: usize) -> String {
-        let items = self
-            .0
-            .search(query, crate::symbols::CodeSearchMode::All, limit);
+        let items = self.0.search(query, limit);
         serde_json::to_string(&items).unwrap_or_default()
     }
 }

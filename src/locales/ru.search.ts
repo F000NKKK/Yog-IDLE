@@ -24,4 +24,7 @@ registerTranslations(RU, {
   open: "открыть",
   "next filter": "следующий фильтр",
   line: "строка",
+  "Enable language servers to search declarations.": "Включите языковые серверы для поиска объявлений.",
+  "Language server search failed.": "Не удалось выполнить поиск через языковой сервер.",
+  "No language server provides declaration search.": "Ни один языковой сервер не поддерживает поиск объявлений.",
 });

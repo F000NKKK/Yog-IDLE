@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { bufferText, formatShortcut, getEditorView, Icon, IconButton, invokeCommand, openFile, QuickPick, type QuickPickFilter, type QuickPickItem, revealLine, SymbolIcon, useT } from "substrate-platform-ui";
+import { bufferText, formatShortcut, getEditorView, Icon, IconButton, invokeCommand, languageFor, lspSession, openFile, QuickPick, type QuickPickFilter, type QuickPickItem, revealLine, searchWorkspaceSymbols, SymbolIcon, useT } from "substrate-platform-ui";
 import { useActiveFileTab, useOpenFiles } from "../openFiles/OpenFilesContext";
-import { useProject } from "../project/ProjectContext";
+import { useProject, workspaceLspHost } from "../project/ProjectContext";
+import { files } from "../project/files";
+import { isWithin } from "../project/paths";
+import { codeSymbolResults, mergeCodeSearchResults, type CodeSearchResult } from "./codeSearchResults";
 import { searchDrafts, useSearchUi } from "./searchUi";
 import "./search.css";
 import { yog } from "../host.generated";
@@ -22,17 +25,6 @@ function withMode(text: string, mode: Mode): string {
   const rest = splitQuery(text).mode === "all" ? text : text.replace(/^\s*[a-z]:\s*/i, "");
   const prefix = Object.keys(PREFIXES).find((p) => PREFIXES[p] === mode);
   return prefix ? `${prefix} ${rest}` : rest;
-}
-
-interface CodeSearchResult {
-  kind: string;
-  name: string;
-  container: string | null;
-  path: string;
-  relPath: string;
-  line: number | null;
-  column: number | null;
-  highlights: number[];
 }
 
 interface Item extends QuickPickItem {
@@ -56,7 +48,7 @@ function parseLineQuery(query: string): { line: number; column?: number } | null
  */
 export function CodeSearch({ onClose, onDock, embedded, focusKey }: { onClose?: () => void; onDock?: () => void; embedded?: boolean; focusKey?: unknown }) {
   const t = useT();
-  const { project } = useProject();
+  const { project, languages, languageServersEnabled } = useProject();
   const { tabs } = useOpenFiles();
   const activeTab = useActiveFileTab();
   // The box's whole text, prefix included — editing `x:` into `f:` switches the tab.
@@ -66,7 +58,10 @@ export function CodeSearch({ onClose, onDock, embedded, focusKey }: { onClose?: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The first query of a session re-checks the index against disk.
-  const refreshed = useRef(false);
+  const refreshed = useRef<string | null>(null);
+  const [inventory, setInventory] = useState<{ root: string; paths: string[] } | null>(null);
+  const tabsRef = useRef(tabs);
+  tabsRef.current = tabs;
   const requestSeq = useRef(0);
 
   const lineQuery = parseLineQuery(query);
@@ -85,40 +80,78 @@ export function CodeSearch({ onClose, onDock, embedded, focusKey }: { onClose?: 
     setTextState(next);
   }
 
+  useEffect(() => { refreshed.current = null; }, [root]);
+
+  useEffect(() => {
+    if (!root || !languageServersEnabled) return;
+    let active = true;
+    void files.projectItems(root).then(entries => {
+      if (active) setInventory({ root, paths: entries.filter(entry => entry.kind === "file").map(entry => entry.path) });
+    }).catch(() => {
+      if (active) setInventory({ root, paths: [] });
+    });
+    return () => { active = false; };
+  }, [root, languageServersEnabled]);
+
   useEffect(() => {
     const seq = ++requestSeq.current;
+    const cancellation = new AbortController();
+    const current = () => seq === requestSeq.current && !cancellation.signal.aborted;
+    setResults([]);
+    setError(null);
     if (!root || lineQuery || query.trim() === "") {
-      setResults([]);
       setBusy(false);
-      setError(null);
       return;
     }
-    // Warm the index the moment the popup opens; later queries debounce.
-    const delay = mode === "text" ? 200 : 60;
+    const symbols = mode === "all" || mode === "types" || mode === "members";
+    const fileSearch = mode === "all" || mode === "files" || mode === "text";
+    const limit = mode === "text" ? 100 : 200;
+    setBusy(true);
     const timer = setTimeout(() => {
-      setBusy(true);
-      const refresh = !refreshed.current;
-      refreshed.current = true;
-      const documents = mode === "text" ? tabs.filter((tab) => tab.textLoaded).map((tab) => ({ path: tab.path, text: bufferText(tab) })) : [];
-      invokeCommand<CodeSearchResult[]>(yog.code.codeSearch, { request: { root, query, mode, refresh, limit: mode === "text" ? 100 : 200, documents } })
-        .then((found) => {
-          if (seq !== requestSeq.current) return;
-          setResults(found);
-          setError(null);
-        })
-        .catch((err) => seq === requestSeq.current && setError(String(err)))
-        .finally(() => seq === requestSeq.current && setBusy(false));
-    }, delay);
-    return () => clearTimeout(timer);
-    // `tabs` only matter for text mode's buffers at the time of the query.
-  }, [root, query, mode, lineQuery !== null]);
-
-  // Build the index in the background as soon as the popup opens, so the first keystrokes are quick.
-  useEffect(() => {
-    if (!root) return;
-    refreshed.current = true;
-    void invokeCommand(yog.code.codeSearch, { request: { root, query: "", mode: "types", refresh: true, limit: 1 } }).catch(() => {});
-  }, [root]);
+      let fileRows: CodeSearchResult[] = [];
+      let symbolRows: CodeSearchResult[] = [];
+      const publish = () => {
+        if (current()) setResults(mergeCodeSearchResults(fileRows, symbolRows, limit));
+      };
+      const disk = fileSearch ? (async () => {
+        try {
+          const refresh = mode !== "text" && refreshed.current !== root;
+          if (mode !== "text") refreshed.current = root;
+          const documents = mode === "text" ? tabsRef.current.filter(tab => tab.textLoaded).map(tab => ({ path: tab.path, text: bufferText(tab) })) : [];
+          fileRows = await invokeCommand<CodeSearchResult[]>(yog.code.codeSearch, {
+            request: { root, query, mode: mode === "text" ? "text" : "files", refresh, limit, documents },
+          });
+          publish();
+        } catch (failure) {
+          if (current()) setError(String(failure));
+        }
+      })() : Promise.resolve();
+      const semantic = symbols ? (async () => {
+        if (!languageServersEnabled) {
+          if (current() && !fileSearch) setError(t("Enable language servers to search declarations."));
+          return;
+        }
+        // Discover languages from the product catalog, never from hand-coded
+        // Rust/Yog syntax. A closed file's language can start on search.
+        const paths = [...(inventory?.root === root ? inventory.paths : []), ...tabsRef.current.map(tab => tab.path).filter(path => isWithin(path, root))];
+        const ids = new Set(paths.flatMap(path => {
+          const language = languageFor(languages, path);
+          return language?.hasServer ? [language.id] : [];
+        }));
+        if (!current()) return;
+        const sessions = [...ids].map(id => lspSession(workspaceLspHost, root, id));
+        const found = await searchWorkspaceSymbols(root, query, sessions, cancellation.signal);
+        if (!found || !current()) return;
+        symbolRows = codeSymbolResults(found.hits, mode, query);
+        if (!fileSearch && !found.providers && (inventory?.root === root || !languages.length)) {
+          setError(found.failed ? t("Language server search failed.") : t("No language server provides declaration search."));
+        }
+        publish();
+      })() : Promise.resolve();
+      void Promise.allSettled([disk, semantic]).then(() => { if (current()) setBusy(false); });
+    }, mode === "text" ? 200 : 120);
+    return () => { clearTimeout(timer); cancellation.abort(); };
+  }, [root, query, mode, lineQuery !== null, inventory, languageServersEnabled, languages, t]);
 
   const items = useMemo<Item[]>(
     () =>
@@ -128,7 +161,7 @@ export function CodeSearch({ onClose, onDock, embedded, focusKey }: { onClose?: 
         label: r.name,
         highlights: r.highlights,
         description: r.container ?? undefined,
-        detail: r.kind === "file" ? undefined : `${r.relPath}${r.line ? `:${r.line}` : ""}`,
+        detail: r.kind === "file" && r.line === null ? undefined : `${r.relPath}${r.line ? `:${r.line}` : ""}`,
         result: r,
       })),
     [results],

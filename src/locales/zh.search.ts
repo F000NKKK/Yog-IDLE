@@ -24,4 +24,7 @@ registerTranslations(ZH, {
   open: "打开",
   "next filter": "下一个筛选条件",
   line: "行",
+  "Enable language servers to search declarations.": "启用语言服务器以搜索声明。",
+  "Language server search failed.": "语言服务器搜索失败。",
+  "No language server provides declaration search.": "没有语言服务器提供声明搜索。",
 });

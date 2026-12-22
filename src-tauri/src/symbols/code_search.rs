@@ -1,4 +1,4 @@
-//! Code Search: files, symbols and text matching a query, ranked.
+//! Code Search: ranked files and text matching a query.
 
 use substrate_lock::Locked;
 
@@ -13,10 +13,7 @@ pub struct SymbolIndexState {
 #[derive(Clone, Copy, Deserialize, PartialEq, Eq, Debug)]
 #[serde(rename_all = "camelCase")]
 pub enum CodeSearchMode {
-    All,
     Files,
-    Types,
-    Members,
     Text,
 }
 
@@ -38,11 +35,11 @@ pub struct CodeSearchRequest {
 #[derive(Clone, Serialize, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct CodeSearchItem {
-    /// `"file"`, `"text"`, or a `SymbolKind`.
+    /// `"file"` or `"text"`.
     pub kind: &'static str,
-    /// What the row shows: a symbol's or file's name, a text hit's line.
+    /// What the row shows: a file's name or a text hit's line.
     pub name: String,
-    /// Dimmed after the name: a symbol's container, a file's folder.
+    /// Dimmed after the name: a file's folder.
     pub container: Option<String>,
     pub path: String,
     pub rel_path: String,
@@ -86,66 +83,16 @@ pub(super) fn file_item(path: &Path, rel: &str, query: &str) -> Option<CodeSearc
     })
 }
 
-pub(super) fn symbol_item(
-    path: &Path,
-    rel: &str,
-    symbol: &Symbol,
-    query: &str,
-) -> Option<CodeSearchItem> {
-    let (score, positions) = fuzzy_match(query, &symbol.name)?;
-    Some(CodeSearchItem {
-        kind: symbol.kind.name(),
-        name: symbol.name.clone(),
-        container: symbol.container.clone(),
-        path: path.to_string_lossy().into_owned(),
-        rel_path: rel.to_string(),
-        line: Some(symbol.line),
-        column: Some(symbol.column),
-        highlights: utf16_positions(&symbol.name, &positions),
-        // Types slightly ahead of members, as VS lists them.
-        score: score + if symbol.kind.is_type() { 4 } else { 0 },
-    })
-}
-
-/// Ranked matches for a query over an already-refreshed index.
-pub(super) fn search_index(
-    index: &RootIndex,
-    query: &str,
-    mode: CodeSearchMode,
-    limit: usize,
-) -> Vec<CodeSearchItem> {
+/// Ranked file names for a query over an already-refreshed file list.
+pub(super) fn search_index(index: &RootIndex, query: &str, limit: usize) -> Vec<CodeSearchItem> {
     if query.trim().is_empty() {
         return Vec::new();
     }
-    let mut items = Vec::new();
-    if matches!(mode, CodeSearchMode::All | CodeSearchMode::Files) {
-        items.extend(
-            index
-                .files
-                .iter()
-                .filter_map(|(path, rel)| file_item(path, rel, query)),
-        );
-    }
-    if matches!(
-        mode,
-        CodeSearchMode::All | CodeSearchMode::Types | CodeSearchMode::Members
-    ) {
-        for (path, rel) in &index.files {
-            let Some(entry) = index.symbols.get(path) else {
-                continue;
-            };
-            for symbol in entry.symbols.iter() {
-                let wanted = match mode {
-                    CodeSearchMode::Types => symbol.kind.is_type(),
-                    CodeSearchMode::Members => !symbol.kind.is_type(),
-                    _ => true,
-                };
-                if wanted && let Some(item) = symbol_item(path, rel, symbol, query) {
-                    items.push(item);
-                }
-            }
-        }
-    }
+    let mut items: Vec<_> = index
+        .files
+        .iter()
+        .filter_map(|(path, rel)| file_item(path, rel, query))
+        .collect();
     items.sort_by(|a, b| {
         b.score
             .cmp(&a.score)
@@ -197,7 +144,7 @@ pub(super) fn text_items(
     Ok(items)
 }
 
-/// Code Search: ranked files/symbols (or text hits) for `query`.
+/// Code Search: ranked files (or text hits) for `query`.
 #[tauri::command]
 pub async fn code_search(
     state: State<'_, Workspace>,
@@ -224,16 +171,16 @@ pub async fn code_search(
         .map_err(|err| err.to_string())?;
     }
     let roots = index.roots.clone();
-    // Parsing a large project the first time takes a moment — off the async pool.
+    // Listing a large project takes a moment — off the async pool.
     tauri::async_runtime::spawn_blocking(move || {
         let root = PathBuf::from(&request.root);
         let mut roots = roots.locked();
         let built = roots.contains_key(&root);
         let entry = roots.entry(root.clone()).or_default();
         if request.refresh || !built {
-            entry.refresh(&root, &views);
+            entry.refresh(&root);
         }
-        search_index(entry, &request.query, request.mode, limit)
+        search_index(entry, &request.query, limit)
     })
     .await
     .map_err(|err| err.to_string())

@@ -20,6 +20,8 @@ Press **Ctrl+Space** to open suggestions, **Tab** to accept, or hover over a
 symbol or field to see its documentation. With no popup, Tab indents the code.
 Use **F12** or **Shift-click** when the analyzer supplies a definition.
 
+Development after IDLE 2.8.0: Code Search (Ctrl+T) uses standard `workspace/symbol` from the workspace's language servers for declarations, including their unsaved buffers. File and text modes are independent of language servers.
+
 - **Rust (.rs):** install `rust-analyzer` (for example with `rustup component add --toolchain 1.100.0 rust-analyzer rust-src`), open the project; IDLE starts the server automatically when the first Rust file opens. Rustdoc comments appear on hover and in completion details when the server provides them. For a Yog project rooted at `yog.toml`, the bundled catalog runs `yog prepare --json` (CLI 0.59.0 or later) and passes the generated Cargo manifest to rust-analyzer; ordinary Cargo projects are unchanged.
 - **YAML (.yaml, .yml):** put [`yaml-language-server`](https://github.com/redhat-developer/yaml-language-server) on PATH (for example `npm install -g yaml-language-server`) and open a YAML file. A file can reference a schema with `# yaml-language-server: $schema=./schema.json`. Suggestions and hover use the server’s schema; open only projects you trust, or disable language servers in Tools for an untrusted workspace.
 - **TOML (.toml, including Cargo.toml):** put the [Taplo CLI with language-server support](https://taplo.tamasfe.dev/cli/installation/cargo.html) on PATH and open a TOML file. Taplo serves suggestions and documentation from its schemas. To choose a local schema, add `#:schema ./cargo.schema.json` at the top of the file.

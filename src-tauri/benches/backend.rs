@@ -1,11 +1,11 @@
 //! The backend's hot paths on synthetic input: Code Search (index + fuzzy
-//! ranking), symbol extraction, Find in Files, and Git Changes' status parse — each including the JSON the frontend gets.
+//! ranking), Find in Files, and Git Changes' status parse — each including the JSON the frontend gets.
 
 use std::hint::black_box;
 use std::path::{Path, PathBuf};
 
 use criterion::{Criterion, criterion_group, criterion_main};
-use yog_idle_tauri_lib::bench::{self, CodeIndex, OpenDocument, extract_symbols, fuzzy_match};
+use yog_idle_tauri_lib::bench::{self, CodeIndex, OpenDocument, fuzzy_match};
 
 const WORDS: &[&str] = &[
     "project", "window", "state", "find", "files", "search", "index", "symbol", "render", "layout",
@@ -81,15 +81,11 @@ fn code_search(c: &mut Criterion) {
             hits
         })
     });
-    c.bench_function("extract_symbols/300_files", |b| {
-        b.iter(|| {
-            files
-                .iter()
-                .map(|(_, _, text)| extract_symbols(black_box(text)).len())
-                .sum::<usize>()
-        })
-    });
-    let index = CodeIndex::new(&files);
+    let paths: Vec<_> = files
+        .into_iter()
+        .map(|(path, relative, _)| (path, relative))
+        .collect();
+    let index = CodeIndex::new(&paths);
     c.bench_function("code_search/broad", |b| {
         b.iter(|| index.search(black_box("st"), 200))
     });
