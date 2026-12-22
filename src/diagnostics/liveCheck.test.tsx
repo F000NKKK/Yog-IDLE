@@ -31,12 +31,12 @@ it("keeps the active buffer authoritative and ignores late CLI failures after ne
   const parent=document.createElement("div"),root=createRoot(parent);
   try{
     await act(async()=>root.render(createElement(Harness,{tabs:[tab("invalid")]})));
-    await act(async()=>vi.advanceTimersByTimeAsync(0));
+    await act(async()=>vi.advanceTimersByTimeAsync(1));
     expect(pending).toHaveLength(1);
     setSavedFileDiagnostics(PATH,"/p",[problem("saved old error")]);
     expect(messages()).toEqual([]);
     await act(async()=>root.render(createElement(Harness,{tabs:[tab("valid")]})));
-    await act(async()=>vi.advanceTimersByTimeAsync(300));
+    await act(async()=>vi.advanceTimersByTimeAsync(301));
     expect(pending).toHaveLength(2);
     await act(async()=>pending[1].resolve({problems:[]}));
     await act(async()=>pending[0].reject(new ServiceError("source.check","old failure",[problem("old failure")],PATH)));
@@ -44,10 +44,10 @@ it("keeps the active buffer authoritative and ignores late CLI failures after ne
     expect(vi.mocked(cli).mock.calls.every(call=>call[2]?.reportDiagnostics===false)).toBe(true);
     // Close and reopen with identical text: the old request must not be accepted.
     await act(async()=>root.render(createElement(Harness,{tabs:[tab("new")]})));
-    await act(async()=>vi.advanceTimersByTimeAsync(300));
+    await act(async()=>vi.advanceTimersByTimeAsync(301));
     await act(async()=>root.render(createElement(Harness,{tabs:[]})));
     await act(async()=>root.render(createElement(Harness,{tabs:[tab("new")]})));
-    await act(async()=>vi.advanceTimersByTimeAsync(0));
+    await act(async()=>vi.advanceTimersByTimeAsync(1));
     expect(pending).toHaveLength(4);
     await act(async()=>pending[3].resolve({problems:[]}));
     await act(async()=>pending[2].resolve({problems:[problem("stale reopened error")]}));

@@ -43,7 +43,7 @@ export function useLiveChecks(tabs: readonly FileTab[]): void {
   // What was last sent per file — its text, the read of it, the build
   // after which — an answer to an older one is dropped.
   const sent = useRef(new Map<string, { key: string }>());
-  const timers = useRef(new Map<string, number>());
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const [builds, setBuilds] = useState(0);
   useEffect(() => {
     const built = () => setBuilds((n) => n + 1);
@@ -63,7 +63,7 @@ export function useLiveChecks(tabs: readonly FileTab[]): void {
       const ticket = { key };
       sent.current.set(path, ticket);
       show(path, []);
-      window.clearTimeout(timers.current.get(path));
+      clearTimeout(timers.current.get(path));
       const run = () => {
         timers.current.delete(path);
         cli<{ problems: ServiceProblem[] }>(serveMethod.SOURCE_CHECK, { path, text: content }, { reportDiagnostics: false }).then(
@@ -79,19 +79,19 @@ export function useLiveChecks(tabs: readonly FileTab[]): void {
           },
         );
       };
-      timers.current.set(path, window.setTimeout(run, typed ? LIVE_CHECK_DELAY_MS : 0));
+      timers.current.set(path, setTimeout(run, typed ? LIVE_CHECK_DELAY_MS : 0));
     }
     for (const path of [...sent.current.keys()]) {
       if (open.has(path)) continue;
       sent.current.delete(path);
       active.delete(path);
-      window.clearTimeout(timers.current.get(path));
+      clearTimeout(timers.current.get(path));
       timers.current.delete(path);
       show(path, []);
     }
   }, [tabs, builds]);
   useEffect(() => () => {
-    for (const [path, timer] of timers.current) { window.clearTimeout(timer); active.delete(path); }
+    for (const [path, timer] of timers.current) { clearTimeout(timer); active.delete(path); }
     for (const path of sent.current.keys()) { active.delete(path); show(path, []); }
     timers.current.clear(); sent.current.clear();
   }, []);

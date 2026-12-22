@@ -359,7 +359,7 @@ try {
 
   const expression = await page.evaluate(() => window.navigationPoint("i32 RefactorProbe", "value + 1"));
   await page.mouse.click(expression.x, expression.y, {button:"right"});
-  await page.getByRole("menuitem", {name:"Quick Actions and Refactorings",exact:true}).click();
+  await page.getByRole("menuitem", {name:/^Quick Actions and Refactorings/}).click();
   const extract = page.getByRole("menuitem", { name: "Extract variable", exact: true });
   await extract.waitFor({ timeout: 30000 });
   assert.equal(await page.locator(".sp-contextmenu").count(),1);
