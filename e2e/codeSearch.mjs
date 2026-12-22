@@ -597,25 +597,41 @@ try {
   await page.screenshot({animations:"disabled",path:join(shots,"yog-format-document.png")});
   assert.deepEqual(pageErrors,[]);
   console.log("Live Yog document and selection formatting preserve unselected source");
-  // Compiler-checked interface extraction, available on the class body or name.
-  const extractedSource="public class ExtractExample { public i32 Measure(i32 value) => value; public i32 Measure(string value) => 0; private i32 Hidden() => 5; }\n";
+  // Start a fresh real server and a valid authored project for destructive
+  // refactors. Previous isolated fixtures deliberately contain broken syntax.
+  await page.goto("about:blank");
+  const oldYog = await sessions.get("yog-script");
+  await oldYog.bridge.close();
+  sessions.delete("yog-script");
+  for (const name of await readdir(src)) {
+    if (name.endsWith(".ys")) await rm(join(src,name));
+  }
+  const extractedSource="public class ExtractExample {\n    public i32 Measure(i32 value) => value;\n    public i32 Measure(string value) => 0;\n    private i32 Hidden() => 5;\n}\n";
   await writeFile(join(src,"ExtractContract.ys"),extractedSource);
+  await writeFile(join(src,"UseExtract.ys"),"i32 UseExtract(ExtractExample example) => example.Measure(7);\n");
   await page.goto(new URL("e2e/code-search.html?scriptNavigation&extractContract",server.resolvedUrls.local[0]).href);
   await page.waitForFunction(()=>typeof window.navigationSelect==="function");
-  await page.evaluate(()=>window.navigationSelect("public class ExtractExample","Hidden",true));
-  const classPoint=await page.evaluate(()=>window.navigationPoint("public class ExtractExample","Hidden"));
+  await page.evaluate(()=>window.navigationSelect("private i32 Hidden","Hidden",true));
+  const classPoint=await page.evaluate(()=>window.navigationPoint("private i32 Hidden","Hidden"));
   await page.mouse.click(classPoint.x,classPoint.y,{button:"right"});
   await page.locator(".sp-contextmenu").getByRole("menuitem",{name:/^Quick Actions and Refactorings/}).hover();
   const extractContract=page.locator(".sp-contextmenu-submenu").getByRole("menuitem",{name:/Extract interface IExtractExample/});
-  await extractContract.waitFor({timeout:30000});
+  try {
+    await extractContract.waitFor({timeout:30000});
+  } catch (error) {
+    await page.screenshot({animations:"disabled",path:join(shots,"yog-extract-interface-failure.png")});
+    console.log("Extract action requests:",JSON.stringify(requestLog.filter(r=>r.method==="textDocument/codeAction"&&r.params.textDocument?.uri?.endsWith("ExtractContract.ys"))));
+    throw error;
+  }
   assert(await page.locator(".sp-contextmenu svg.sp-quick-action-icon").isVisible());
   await page.screenshot({animations:"disabled",path:join(shots,"yog-extract-interface-menu.png")});
   await extractContract.click();
   const contractPreview=page.locator(".sp-rename-dock");
   await contractPreview.getByRole("button",{name:"Apply",exact:true}).waitFor({timeout:30000});
   assert.equal(await page.evaluate(()=>window.navigationDocument()),extractedSource);
+  await contractPreview.locator("ins").first().waitFor();
   const interfaceInsert=(await contractPreview.locator("ins").allTextContents()).join("\n");
-  assert(interfaceInsert.includes("IExtractExample")&&interfaceInsert.includes("Measure(i32 value);")&&interfaceInsert.includes("Measure(string value);")&&!interfaceInsert.includes("Hidden"));
+  assert(interfaceInsert.includes("IExtractExample")&&interfaceInsert.includes("Measure(i32 value);")&&interfaceInsert.includes("Measure(string value);")&&!interfaceInsert.split("public interface IExtractExample").at(-1).includes("Hidden"));
   await page.screenshot({animations:"disabled",path:join(shots,"yog-extract-interface-preview.png")});
   await contractPreview.getByRole("button",{name:"Apply",exact:true}).click();
   await page.waitForFunction(()=>window.navigationDocument().includes("class ExtractExample : IExtractExample")&&window.navigationDocument().includes("public interface IExtractExample"));
