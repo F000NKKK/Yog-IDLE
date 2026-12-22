@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: 9e8e940a70616264a481015bc4c3064cff0471ae # source corresponding to yog-cli 0.59.0
+          ref: 663b1c5700105405e75d44c8296d64f663ba2a63 # same syntax package; real analyzer regression supports the product catalog
           path: yog/Yog-Mod-Loader
 
       # The real content fixtures used by shapeEditors.test.ts must not be skipped in CI.
@@ -117,4 +117,4 @@ jobs:
 
       - name: Real published CLI prepares a project for rust-analyzer
         working-directory: yog/Yog-IDLE
-        run: python3 ../Yog-Mod-Loader/scripts/test-ide-rust-analyzer.py "${{ runner.temp }}/yog-cli/bin/yog" 1.100.0
+        run: python3 ../Yog-Mod-Loader/scripts/test-ide-rust-analyzer.py "${{ runner.temp }}/yog-cli/bin/yog" 1.100.0 --catalog src-tauri/language-servers.toml

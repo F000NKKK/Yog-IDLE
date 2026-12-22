@@ -29,6 +29,10 @@ mod tests {
             rust.env.get("RUSTUP_TOOLCHAIN").map(String::as_str),
             Some(env!("CARGO_PKG_RUST_VERSION"))
         );
+        let options = rust.initialization_options.as_ref().unwrap();
+        let search = &options["workspace"]["symbol"]["search"];
+        assert_eq!(search["kind"], "all_symbols");
+        assert_eq!(search["scope"], "workspace");
     }
 
     #[test]

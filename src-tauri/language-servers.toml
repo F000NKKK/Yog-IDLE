@@ -10,7 +10,7 @@ preparation = { marker = "yog.toml", command = "yog", args = ["prepare", "--json
 # even when the user has a different default toolchain or none at all.
 env = { RUSTUP_TOOLCHAIN = "1.100.0" }
 client_commands = [{ name = "rust-analyzer.showReferences", action = "show_references" }]
-initialization_options = { checkOnSave = false, cargo = { buildScripts = { enable = false } }, procMacro = { enable = false }, lens = { references = { adt = { enable = true }, enumVariant = { enable = true }, method = { enable = true }, trait = { enable = true } }, implementations = { enable = false }, run = { enable = false }, debug = { enable = false } } }
+initialization_options = { workspace = { symbol = { search = { kind = "all_symbols", scope = "workspace", limit = 200 } } }, checkOnSave = false, cargo = { buildScripts = { enable = false } }, procMacro = { enable = false }, lens = { references = { adt = { enable = true }, enumVariant = { enable = true }, method = { enable = true }, trait = { enable = true } }, implementations = { enable = false }, run = { enable = false }, debug = { enable = false } } }
 
 [language.yaml]
 extensions = ["yml", "yaml"]
