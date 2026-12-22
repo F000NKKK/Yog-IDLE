@@ -752,6 +752,11 @@ try {
     await panel.getByRole("button",{name:"Apply",exact:true}).waitFor();
     await panel.locator("ins").first().waitFor();
     assert((await panel.locator("ins").allTextContents()).join("\n").includes(inserted));
+    if(shot==="yog-pull-base-method"){
+      const diff=panel.locator(".sp-rename-diff-line");
+      assert((await diff.nth(0).locator("code").textContent()).includes("class BaseShell {"));
+      assert((await diff.nth(1).locator("code").textContent()).includes("class BaseShell {"));
+    }
     assert.equal(await page.evaluate(()=>window.navigationDocument()),before);
     await page.screenshot({animations:"disabled",path:join(shots,shot+"-preview.png")});
     await panel.getByRole("button",{name:"Apply",exact:true}).click();
