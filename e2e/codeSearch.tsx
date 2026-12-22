@@ -53,7 +53,7 @@ function RustNavigationEditor({ root }: { root: string }) {
     <div style={{ flex: "1 1 0", minHeight: 0, borderTop: "1px solid var(--sp-border-strong)" }}><FindResultsPanel /></div>
   </div>;
 }
-const yogNavigationText = "ScriptReader UseReader() { let reader = new ScriptReader(); return reader; }\ninterface ScriptContract { i32 Read(i32 value); }\nclass ScriptFold {\n    i32 Value;\n}\ni32 RunHierarchy() => HierarchyTarget.Compute(3);\n";
+const yogNavigationText = "ScriptReader UseReader() { let reader = new ScriptReader(); return reader; }\ninterface ScriptContract { i32 Read(i32 value); }\nclass ScriptFold {\n    i32 Value;\n}\ni32 RunHierarchy() => HierarchyTarget.Compute(3);\ni32 RefactorProbe(i32 value) { return value + 1; }\n";
 function YogNavigationEditor({ root }: { root: string }) {
   const path = root + "/src/Use.ys";
   const extensions = useMemo(() => [lspExtension(lspSession(workspaceLspHost, root, "yog-script"), path)], [root, path]);

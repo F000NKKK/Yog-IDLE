@@ -21,7 +21,7 @@ await writeFile(join(root, "yog.toml"), '[mod]\nid = "search-probe"\nname = "Sea
 await writeFile(join(src, "lib.rs"), "mod support;\npub fn run() -> u32 { support::read_symbol() }\ntrait Readable { fn read(&self); }\nstruct First;\nstruct Second;\nimpl Readable for First { fn read(&self) {} }\nimpl Readable for Second { fn read(&self) {} }\nfn use_type() { let reader = First; reader.read(); }\nfn assist_probe() {\n    let inferred = 41_u32;\n    let _ = inferred;\n}\nfn snippet_target(value: u32) -> u32 { value }\nfn snippet_probe() {\n    snip\n}\n");
 await writeFile(join(src, "support.rs"), "pub struct RustReader;\npub fn read_symbol() -> u32 { 4 }\n");
 await writeFile(join(src, "Reader.ys"), "class ScriptReader {\n    static i32 ReadSymbol() => 3;\n}\n");
-await writeFile(join(src, "Use.ys"), "ScriptReader UseReader() { let reader = new ScriptReader(); return reader; }\ninterface ScriptContract { i32 Read(i32 value); }\nclass ScriptFold {\n    i32 Value;\n}\ni32 RunHierarchy() => HierarchyTarget.Compute(3);\n");
+await writeFile(join(src, "Use.ys"), "ScriptReader UseReader() { let reader = new ScriptReader(); return reader; }\ninterface ScriptContract { i32 Read(i32 value); }\nclass ScriptFold {\n    i32 Value;\n}\ni32 RunHierarchy() => HierarchyTarget.Compute(3);\ni32 RefactorProbe(i32 value) { return value + 1; }\n");
 await writeFile(join(src, "Implementation.ys"), "class ScriptImplementation : ScriptContract { public i32 Read(i32 value) => value; public i32 Read(string value) => 0; }\n");
 await writeFile(join(src, "Hierarchy.ys"), "class HierarchyTarget { public static i32 Compute(i32 value) => value; public static i32 Compute(i32 a, i32 b) => a+b; }\n");
 const env = { ...process.env, RUSTUP_TOOLCHAIN: "1.100.0", YOG_API_VERSION: "0.110.0", YOG_HOME: join(root, "home") };
@@ -316,11 +316,31 @@ try {
   await compute.locator(".sp-tree-chevron").click();
   const scriptSite = hierarchy.getByRole("treeitem").filter({ hasText: "Call site" }).first();
   await scriptSite.waitFor({ timeout: 30000 });
+  await hierarchy.getByText("Loading…", { exact: true }).waitFor({ state: "detached" });
   await page.screenshot({ animations: "disabled", path: join(shots, "yog-call-hierarchy.png") });
   await scriptSite.dblclick();
   await page.waitForFunction(() => window.codeSearchOpened?.path?.endsWith("/Use.ys"));
   assert.deepEqual(await page.evaluate(() => window.codeSearchOpened), { path: join(src, "Use.ys"), line: 6, column: "i32 RunHierarchy() => HierarchyTarget.".length + 1 });
   console.log("Live Yog Script type and call hierarchies: pinned panel, exact overload and callsite in separate files");
+  const expression = await page.evaluate(() => window.navigationPoint("i32 RefactorProbe", "value + 1"));
+  await page.mouse.click(expression.x, expression.y);
+  await page.keyboard.press("Control+.");
+  const extract = page.getByRole("menuitem", { name: "Extract variable", exact: true });
+  await extract.waitFor({ timeout: 30000 });
+  await page.screenshot({ animations: "disabled", path: join(shots, "yog-extract-variable.png") });
+  await extract.click();
+  await page.waitForFunction(() => window.navigationDocument().includes("let result = value + 1; return result;"));
+  await page.screenshot({ animations: "disabled", path: join(shots, "yog-extract-variable-applied.png") });
+  const resultRef = await page.evaluate(() => window.navigationPoint("i32 RefactorProbe", "result"));
+  await page.mouse.click(resultRef.x, resultRef.y);
+  await page.keyboard.press("Control+.");
+  const inline = page.getByRole("menuitem", { name: "Inline variable", exact: true });
+  await inline.waitFor({ timeout: 30000 });
+  await inline.click();
+  await page.waitForFunction(() => window.navigationDocument().includes("i32 RefactorProbe(i32 value) { return value + 1; }"));
+  await page.screenshot({ animations: "disabled", path: join(shots, "yog-inline-variable-applied.png") });
+  console.log("Live Yog Script extract and inline code actions apply versioned edits through the editor");
+
 
   await page.close();
 } catch (error) {
