@@ -26,6 +26,7 @@ onOpenFileRequest(request => Object.assign(window, { codeSearchOpened: request }
 
 function exposeNavigationPoint(view: EditorView) {
   Object.assign(window, {
+    navigationDocument: () => view.state.doc.toString(),
     navigationPoint: (linePrefix: string, word: string) => {
       const lines = view.state.doc.toString().split("\n");
       const index = lines.findIndex(line => line.includes(linePrefix));
@@ -39,7 +40,7 @@ function exposeNavigationPoint(view: EditorView) {
   });
 }
 
-const navigationText = "mod support;\npub fn run() -> u32 { support::read_symbol() }\ntrait Readable { fn read(&self); }\nstruct First;\nstruct Second;\nimpl Readable for First { fn read(&self) {} }\nimpl Readable for Second { fn read(&self) {} }\nfn use_type() { let reader = First; reader.read(); }\n";
+const navigationText = "mod support;\npub fn run() -> u32 { support::read_symbol() }\ntrait Readable { fn read(&self); }\nstruct First;\nstruct Second;\nimpl Readable for First { fn read(&self) {} }\nimpl Readable for Second { fn read(&self) {} }\nfn use_type() { let reader = First; reader.read(); }\nfn assist_probe() {\n    let inferred = 41_u32;\n    let _ = inferred;\n}\n";
 function RustNavigationEditor({ root }: { root: string }) {
   const path = root + "/src/lib.rs";
   const extensions = useMemo(() => [lspExtension(lspSession(workspaceLspHost, root, "rust"), path)], [root, path]);
@@ -51,7 +52,7 @@ function RustNavigationEditor({ root }: { root: string }) {
     <div style={{ flex: "1 1 0", minHeight: 0, borderTop: "1px solid var(--sp-border-strong)" }}><FindResultsPanel /></div>
   </div>;
 }
-const yogNavigationText = "ScriptReader UseReader() { let reader = new ScriptReader(); return reader; }\n";
+const yogNavigationText = "ScriptReader UseReader() { let reader = new ScriptReader(); return reader; }\ninterface ScriptContract {}\nclass ScriptFold {\n    i32 Value;\n}\n";
 function YogNavigationEditor({ root }: { root: string }) {
   const path = root + "/src/Use.ys";
   const extensions = useMemo(() => [lspExtension(lspSession(workspaceLspHost, root, "yog-script"), path)], [root, path]);

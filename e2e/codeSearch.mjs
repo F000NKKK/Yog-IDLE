@@ -18,10 +18,11 @@ const src = join(root, "src");
 await mkdir(src);
 await mkdir(shots, { recursive: true });
 await writeFile(join(root, "yog.toml"), '[mod]\nid = "search-probe"\nname = "Search probe"\nversion = "0.1.0"\ndescription = "Search test"\n');
-await writeFile(join(src, "lib.rs"), "mod support;\npub fn run() -> u32 { support::read_symbol() }\ntrait Readable { fn read(&self); }\nstruct First;\nstruct Second;\nimpl Readable for First { fn read(&self) {} }\nimpl Readable for Second { fn read(&self) {} }\nfn use_type() { let reader = First; reader.read(); }\n");
+await writeFile(join(src, "lib.rs"), "mod support;\npub fn run() -> u32 { support::read_symbol() }\ntrait Readable { fn read(&self); }\nstruct First;\nstruct Second;\nimpl Readable for First { fn read(&self) {} }\nimpl Readable for Second { fn read(&self) {} }\nfn use_type() { let reader = First; reader.read(); }\nfn assist_probe() {\n    let inferred = 41_u32;\n    let _ = inferred;\n}\n");
 await writeFile(join(src, "support.rs"), "pub struct RustReader;\npub fn read_symbol() -> u32 { 4 }\n");
 await writeFile(join(src, "Reader.ys"), "class ScriptReader {\n    static i32 ReadSymbol() => 3;\n}\n");
-await writeFile(join(src, "Use.ys"), "ScriptReader UseReader() { let reader = new ScriptReader(); return reader; }\n");
+await writeFile(join(src, "Use.ys"), "ScriptReader UseReader() { let reader = new ScriptReader(); return reader; }\ninterface ScriptContract {}\nclass ScriptFold {\n    i32 Value;\n}\n");
+await writeFile(join(src, "Implementation.ys"), "class ScriptImplementation : ScriptContract {}\n");
 const env = { ...process.env, RUSTUP_TOOLCHAIN: "1.100.0", YOG_API_VERSION: "0.110.0", YOG_HOME: join(root, "home") };
 delete env.YOG_API_PATH;
 const prepare = spawnSync(yog, ["prepare", "--json"], { cwd: root, env, encoding: "utf8", timeout: 30000 });
@@ -45,7 +46,7 @@ async function start(language) {
     const uri = pathToFileURL(root).href;
     const result = await bridge.request("initialize", {
       processId: process.pid, rootUri: uri, workspaceFolders: [{ uri, name: "Code search probe" }],
-      capabilities: { textDocument: { definition: { linkSupport: true }, typeDefinition: { linkSupport: true }, implementation: { linkSupport: true } } },
+      capabilities: { textDocument: { definition: { linkSupport: true }, typeDefinition: { linkSupport: true }, implementation: { linkSupport: true }, foldingRange: { lineFoldingOnly: false }, codeAction: { codeActionLiteralSupport: { codeActionKind: { valueSet: ["", "quickfix", "refactor", "refactor.rewrite"] } }, dataSupport: true, resolveSupport: { properties: ["edit"] } } } },
       initializationOptions: rust ? {
         linkedProjects: [manifest], checkOnSave: false,
         cargo: { buildScripts: { enable: false } }, procMacro: { enable: false },
@@ -186,6 +187,15 @@ try {
   await page.waitForFunction(() => window.codeSearchOpened?.line === 4);
   assert.equal((await page.evaluate(() => window.codeSearchOpened)).path, join(src, "lib.rs"));
   console.log("Live rust-analyzer type and two implementation targets, actual editor menu and Find Results navigation");
+  const inferred = await page.evaluate(() => window.navigationPoint("let inferred = 41", "inferred"));
+  await page.mouse.click(inferred.x, inferred.y);
+  await page.keyboard.press("Control+.");
+  const assist = page.getByRole("menuitem", { name: /explicit type|type annotation/i });
+  await assist.waitFor({ timeout: 30000 });
+  await page.screenshot({ animations: "disabled", path: join(shots, "rust-quick-action.png") });
+  await assist.click();
+  await page.waitForFunction(() => window.navigationDocument().includes("inferred: u32"));
+  await page.screenshot({ animations: "disabled", path: join(shots, "rust-quick-action-applied.png") });
   await page.goto(new URL("e2e/code-search.html?scriptNavigation", server.resolvedUrls.local[0]).href);
   await page.waitForFunction(() => typeof window.navigationPoint === "function");
   // Select the value reference, not its type annotation or initializer.
@@ -198,12 +208,25 @@ try {
     await page.waitForTimeout(300);
   }
   assert(await typeAction.isEnabled());
-  assert(await page.getByRole("menuitem", { name: /Go To Implementation/ }).isDisabled());
+  assert(await page.getByRole("menuitem", { name: /Go To Implementation/ }).isEnabled());
   await page.screenshot({ animations: "disabled", path: join(shots, "navigation-yog-type.png") });
   await typeAction.click();
   await page.waitForFunction(() => window.codeSearchOpened?.path?.endsWith("/Reader.ys"));
   assert.deepEqual(await page.evaluate(() => window.codeSearchOpened), { path: join(src, "Reader.ys"), line: 1, column: 7 });
   console.log("Live Yog Script type definition navigates from inferred local to a closed declaration");
+  const contract = await page.evaluate(() => window.navigationPoint("interface ScriptContract", "ScriptContract"));
+  await page.mouse.click(contract.x, contract.y, { button: "right" });
+  await page.getByRole("menuitem", { name: /Go To Implementation/ }).click();
+  await page.waitForFunction(() => window.codeSearchOpened?.path?.endsWith("/Implementation.ys"));
+  assert.deepEqual(await page.evaluate(() => window.codeSearchOpened), { path: join(src, "Implementation.ys"), line: 1, column: 7 });
+  const fold = page.locator(".cm-foldGutter .cm-gutterElement span:visible").first();
+  await fold.waitFor({ timeout: 30000 });
+  await fold.click();
+  await page.locator(".cm-foldPlaceholder").waitFor();
+  await page.screenshot({ animations: "disabled", path: join(shots, "yog-folding.png") });
+  await fold.click();
+  await page.locator(".cm-foldPlaceholder").waitFor({ state: "detached" });
+  console.log("Live Yog Script implementation and authored folding; actual Rust code action applied");
   await page.close();
 } catch (error) {
   if (page && !page.isClosed()) await page.screenshot({ path: join(shots, "code-search-failure.png") }).catch(() => {});
