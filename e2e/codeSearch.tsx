@@ -2,7 +2,7 @@
 // to real stdio language servers. No generated symbol fixtures are used.
 import { useMemo } from "react";
 import { createRoot } from "react-dom/client";
-import { RustEditor, CodeEditor, type EditorView, FindResultsPanel, lspExtension, lspSession, onOpenFileRequest, PlatformShell, ThemeProvider, StateStoreProvider, localStorageStore } from "substrate-platform-ui";
+import { RustEditor, CodeEditor, type EditorView, FindResultsPanel, HierarchyHost, HierarchyPanel, HIERARCHY_PANEL, lspExtension, lspSession, onOpenFileRequest, PlatformShell, ThemeProvider, StateStoreProvider, localStorageStore } from "substrate-platform-ui";
 import { OpenFilesContext, type OpenFilesContextValue } from "../src/openFiles/OpenFilesContext";
 import { ProjectProvider, useProject, workspaceLspHost } from "../src/project/ProjectContext";
 import { CodeSearch } from "../src/search/CodeSearch";
@@ -27,6 +27,7 @@ onOpenFileRequest(request => Object.assign(window, { codeSearchOpened: request }
 function exposeNavigationPoint(view: EditorView) {
   Object.assign(window, {
     navigationDocument: () => view.state.doc.toString(),
+    navigationSelection: () => view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to),
     navigationPoint: (linePrefix: string, word: string) => {
       const lines = view.state.doc.toString().split("\n");
       const index = lines.findIndex(line => line.includes(linePrefix));
@@ -40,7 +41,7 @@ function exposeNavigationPoint(view: EditorView) {
   });
 }
 
-const navigationText = "mod support;\npub fn run() -> u32 { support::read_symbol() }\ntrait Readable { fn read(&self); }\nstruct First;\nstruct Second;\nimpl Readable for First { fn read(&self) {} }\nimpl Readable for Second { fn read(&self) {} }\nfn use_type() { let reader = First; reader.read(); }\nfn assist_probe() {\n    let inferred = 41_u32;\n    let _ = inferred;\n}\n";
+const navigationText = "mod support;\npub fn run() -> u32 { support::read_symbol() }\ntrait Readable { fn read(&self); }\nstruct First;\nstruct Second;\nimpl Readable for First { fn read(&self) {} }\nimpl Readable for Second { fn read(&self) {} }\nfn use_type() { let reader = First; reader.read(); }\nfn assist_probe() {\n    let inferred = 41_u32;\n    let _ = inferred;\n}\nfn snippet_target(value: u32) -> u32 { value }\nfn snippet_probe() {\n    snip\n}\n";
 function RustNavigationEditor({ root }: { root: string }) {
   const path = root + "/src/lib.rs";
   const extensions = useMemo(() => [lspExtension(lspSession(workspaceLspHost, root, "rust"), path)], [root, path]);
@@ -52,7 +53,7 @@ function RustNavigationEditor({ root }: { root: string }) {
     <div style={{ flex: "1 1 0", minHeight: 0, borderTop: "1px solid var(--sp-border-strong)" }}><FindResultsPanel /></div>
   </div>;
 }
-const yogNavigationText = "ScriptReader UseReader() { let reader = new ScriptReader(); return reader; }\ninterface ScriptContract {}\nclass ScriptFold {\n    i32 Value;\n}\n";
+const yogNavigationText = "ScriptReader UseReader() { let reader = new ScriptReader(); return reader; }\ninterface ScriptContract { i32 Read(i32 value); }\nclass ScriptFold {\n    i32 Value;\n}\n";
 function YogNavigationEditor({ root }: { root: string }) {
   const path = root + "/src/Use.ys";
   const extensions = useMemo(() => [lspExtension(lspSession(workspaceLspHost, root, "yog-script"), path)], [root, path]);
@@ -76,7 +77,10 @@ createRoot(document.getElementById("root")!).render(
   <ThemeProvider><StateStoreProvider store={localStorageStore}>
     <ProjectProvider>
       <OpenFilesContext.Provider value={fixtureTabs}>
-        <PlatformShell main={{ id: "fixture", title: new URLSearchParams(location.search).has("scriptNavigation") ? "src/Use.ys" : "src/lib.rs", component: location.search ? NavigationPanel : Panel }} toolWindows={{}} />
+        <PlatformShell main={{ id: "fixture", title: new URLSearchParams(location.search).has("scriptNavigation") ? "src/Use.ys" : "src/lib.rs", component: location.search ? NavigationPanel : Panel }}
+          toolWindows={{ bottom: [{ id: HIERARCHY_PANEL, title: "Hierarchy", component: HierarchyPanel }] }}
+          defaultPinned={new URLSearchParams(location.search).has("hierarchyNavigation") ? { bottom: HIERARCHY_PANEL } : undefined}
+          menu={<HierarchyHost />} />
       </OpenFilesContext.Provider>
     </ProjectProvider>
   </StateStoreProvider></ThemeProvider>,

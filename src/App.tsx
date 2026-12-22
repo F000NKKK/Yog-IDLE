@@ -46,6 +46,9 @@ import {
   FIND_IN_FILES_PANEL,
   FIND_RESULTS_PANEL,
   RENAME_PREVIEW_PANEL,
+  HIERARCHY_PANEL,
+  HierarchyPanel,
+  HierarchyHost,
   RenamePreviewPanel,
   RenameHost,
   FindHost,
@@ -128,6 +131,7 @@ function makeToolWindows() {
       { id: "debug", title: t("Debug"), component: DebugPanel } satisfies PanelDef,
       { id: FIND_RESULTS_PANEL, title: t("Find Results"), component: FindResultsPanel } satisfies PanelDef,
       { id: RENAME_PREVIEW_PANEL, title: t("Rename Preview"), component: RenamePreviewPanel } satisfies PanelDef,
+      { id: HIERARCHY_PANEL, title: t("Hierarchy"), component: HierarchyPanel } satisfies PanelDef,
       // Transient: open floating, leave no strip tab when closed — dockable anywhere meanwhile.
       { id: FIND_IN_FILES_PANEL, title: t("Find and Replace"), component: FindInFilesWindow, floatSize: { w: 500, h: 380 } } satisfies PanelDef,
       { id: CODE_SEARCH_PANEL, title: t("Code Search"), component: CodeSearchPanel, floatSize: { w: 640, h: 460 } } satisfies PanelDef,
@@ -480,6 +484,7 @@ function ShellChrome({ onOpenSettings, onOpenPublish, run, onRunningChange }: Om
       <ExplorerKeybindings />
       <FindHost />
       <RenameHost />
+      <HierarchyHost />
       <SearchHost />
       <GitHost />
       <OpenWithPickerHost />

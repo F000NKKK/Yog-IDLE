@@ -18,11 +18,11 @@ const src = join(root, "src");
 await mkdir(src);
 await mkdir(shots, { recursive: true });
 await writeFile(join(root, "yog.toml"), '[mod]\nid = "search-probe"\nname = "Search probe"\nversion = "0.1.0"\ndescription = "Search test"\n');
-await writeFile(join(src, "lib.rs"), "mod support;\npub fn run() -> u32 { support::read_symbol() }\ntrait Readable { fn read(&self); }\nstruct First;\nstruct Second;\nimpl Readable for First { fn read(&self) {} }\nimpl Readable for Second { fn read(&self) {} }\nfn use_type() { let reader = First; reader.read(); }\nfn assist_probe() {\n    let inferred = 41_u32;\n    let _ = inferred;\n}\n");
+await writeFile(join(src, "lib.rs"), "mod support;\npub fn run() -> u32 { support::read_symbol() }\ntrait Readable { fn read(&self); }\nstruct First;\nstruct Second;\nimpl Readable for First { fn read(&self) {} }\nimpl Readable for Second { fn read(&self) {} }\nfn use_type() { let reader = First; reader.read(); }\nfn assist_probe() {\n    let inferred = 41_u32;\n    let _ = inferred;\n}\nfn snippet_target(value: u32) -> u32 { value }\nfn snippet_probe() {\n    snip\n}\n");
 await writeFile(join(src, "support.rs"), "pub struct RustReader;\npub fn read_symbol() -> u32 { 4 }\n");
 await writeFile(join(src, "Reader.ys"), "class ScriptReader {\n    static i32 ReadSymbol() => 3;\n}\n");
-await writeFile(join(src, "Use.ys"), "ScriptReader UseReader() { let reader = new ScriptReader(); return reader; }\ninterface ScriptContract {}\nclass ScriptFold {\n    i32 Value;\n}\n");
-await writeFile(join(src, "Implementation.ys"), "class ScriptImplementation : ScriptContract {}\n");
+await writeFile(join(src, "Use.ys"), "ScriptReader UseReader() { let reader = new ScriptReader(); return reader; }\ninterface ScriptContract { i32 Read(i32 value); }\nclass ScriptFold {\n    i32 Value;\n}\n");
+await writeFile(join(src, "Implementation.ys"), "class ScriptImplementation : ScriptContract { public i32 Read(i32 value) => value; public i32 Read(string value) => 0; }\n");
 const env = { ...process.env, RUSTUP_TOOLCHAIN: "1.100.0", YOG_API_VERSION: "0.110.0", YOG_HOME: join(root, "home") };
 delete env.YOG_API_PATH;
 const prepare = spawnSync(yog, ["prepare", "--json"], { cwd: root, env, encoding: "utf8", timeout: 30000 });
@@ -46,7 +46,7 @@ async function start(language) {
     const uri = pathToFileURL(root).href;
     const result = await bridge.request("initialize", {
       processId: process.pid, rootUri: uri, workspaceFolders: [{ uri, name: "Code search probe" }],
-      capabilities: { textDocument: { definition: { linkSupport: true }, typeDefinition: { linkSupport: true }, implementation: { linkSupport: true }, foldingRange: { lineFoldingOnly: false }, codeAction: { codeActionLiteralSupport: { codeActionKind: { valueSet: ["", "quickfix", "refactor", "refactor.rewrite"] } }, dataSupport: true, resolveSupport: { properties: ["edit"] } } } },
+      capabilities: { textDocument: { completion: { completionItem: { snippetSupport: true } }, callHierarchy: { dynamicRegistration: false }, typeHierarchy: { dynamicRegistration: false }, definition: { linkSupport: true }, typeDefinition: { linkSupport: true }, implementation: { linkSupport: true }, foldingRange: { lineFoldingOnly: false }, codeAction: { codeActionLiteralSupport: { codeActionKind: { valueSet: ["", "quickfix", "refactor", "refactor.rewrite"] } }, dataSupport: true, resolveSupport: { properties: ["edit"] } } } },
       initializationOptions: rust ? {
         linkedProjects: [manifest], checkOnSave: false,
         cargo: { buildScripts: { enable: false } }, procMacro: { enable: false },
@@ -196,6 +196,48 @@ try {
   await assist.click();
   await page.waitForFunction(() => window.navigationDocument().includes("inferred: u32"));
   await page.screenshot({ animations: "disabled", path: join(shots, "rust-quick-action-applied.png") });
+  const snippetPoint = await page.evaluate(() => window.navigationPoint("    snip", "snip"));
+  await page.mouse.click(snippetPoint.x, snippetPoint.y);
+  await page.keyboard.press("End");
+  await page.keyboard.press("Control+Space");
+  const snippetOption = page.getByRole("option").filter({ hasText: "snippet_target" }).first();
+  await snippetOption.waitFor({ timeout: 30000 });
+  await snippetOption.click();
+  await page.waitForFunction(() => window.navigationDocument().includes("snippet_target(value)"));
+  assert.equal(await page.evaluate(() => window.navigationSelection()), "value");
+  await page.screenshot({ animations: "disabled", path: join(shots, "rust-snippet.png") });
+  await page.keyboard.type("42_u32");
+  await page.keyboard.press("Tab");
+  await page.waitForFunction(() => window.navigationDocument().includes("snippet_target(42_u32)"));
+  await page.screenshot({ animations: "disabled", path: join(shots, "rust-snippet-applied.png") });
+  await page.goto(new URL("e2e/code-search.html?hierarchyNavigation", server.resolvedUrls.local[0]).href);
+  await page.waitForFunction(() => typeof window.navigationPoint === "function");
+  const run = await page.evaluate(() => window.navigationPoint("pub fn run()", "run"));
+  const calls = page.getByRole("menuitem", { name: "Call Hierarchy", exact: true });
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await page.mouse.click(run.x, run.y, { button: "right" });
+    if (await calls.isEnabled()) break;
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+  }
+  assert(await calls.isEnabled(), "rust-analyzer advertises call hierarchy");
+  await calls.hover();
+  await page.getByRole("menuitem", { name: "Outgoing Calls", exact: true }).click();
+  const hierarchy = page.locator(".sp-hierarchy-panel");
+  await hierarchy.getByText("Outgoing Calls", { exact: true }).waitFor();
+  const runNode = hierarchy.getByRole("treeitem").filter({ hasText: /^run/ }).first();
+  await runNode.waitFor({ timeout: 30000 });
+  await runNode.locator(".sp-tree-chevron").click();
+  const readNode = hierarchy.getByRole("treeitem").filter({ hasText: "read_symbol" }).first();
+  await readNode.waitFor({ timeout: 30000 });
+  await readNode.locator(".sp-tree-chevron").click();
+  const site = hierarchy.getByRole("treeitem").filter({ hasText: "Call site" }).first();
+  await site.waitFor({ timeout: 30000 });
+  await page.screenshot({ animations: "disabled", path: join(shots, "rust-call-hierarchy.png") });
+  await site.dblclick();
+  await page.waitForFunction(() => window.codeSearchOpened?.line === 2);
+  assert.equal((await page.evaluate(() => window.codeSearchOpened)).path, join(src, "lib.rs"));
+
   await page.goto(new URL("e2e/code-search.html?scriptNavigation", server.resolvedUrls.local[0]).href);
   await page.waitForFunction(() => typeof window.navigationPoint === "function");
   // Select the value reference, not its type annotation or initializer.
@@ -219,6 +261,11 @@ try {
   await page.getByRole("menuitem", { name: /Go To Implementation/ }).click();
   await page.waitForFunction(() => window.codeSearchOpened?.path?.endsWith("/Implementation.ys"));
   assert.deepEqual(await page.evaluate(() => window.codeSearchOpened), { path: join(src, "Implementation.ys"), line: 1, column: 7 });
+  const method = await page.evaluate(() => window.navigationPoint("interface ScriptContract", "Read"));
+  await page.mouse.click(method.x, method.y, { button: "right" });
+  await page.getByRole("menuitem", { name: /Go To Implementation/ }).click();
+  await page.waitForFunction(() => window.codeSearchOpened?.path?.endsWith("/Implementation.ys") && window.codeSearchOpened?.column > 7);
+  assert.equal((await page.evaluate(() => window.codeSearchOpened)).column, "class ScriptImplementation : ScriptContract { public i32 ".length + 1);
   const fold = page.locator(".cm-foldGutter .cm-gutterElement span:visible").first();
   await fold.waitFor({ timeout: 30000 });
   await fold.click();

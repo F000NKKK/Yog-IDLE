@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Substrate-Platform
-          ref: 5272ab68111f47f949b08bce63cc6a66420a4253 # development UI; Rust packages stay on Substrate Platform 0.6.0
+          ref: 3b8ee406475de7d3b6df4dee1660e558902cdbe7 # development UI; Rust packages stay on Substrate Platform 0.6.0
           path: Substrate-Platform
       - uses: actions/checkout@v7
         with:
@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: d0f7c402da796779e824f393a1bf21dd712ff05a # same syntax package; real analyzer regression supports the product catalog
+          ref: 5e9e2d3b3ae198d3b383d465c79ec62a771f72af # same syntax package; real analyzer regression supports the product catalog
           path: yog/Yog-Mod-Loader
 
       # The real content fixtures used by shapeEditors.test.ts must not be skipped in CI.
