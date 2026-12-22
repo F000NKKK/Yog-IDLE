@@ -23,6 +23,24 @@ assets = { "linux-x86_64" = "_amd64.deb" }
 needs = ["libwebkit2gtk-4.1.so.0", "libjavascriptcoregtk-4.1.so.0", "libsoup-3.0.so.0", "libgtk-3.so.0"]
 debian = { package = "yog-idle", asset_prefix = "Yog.IDLE_", tag_prefix = "v" }
 
+[[product]]
+id = "yog.idle.nightly"
+name = "Yog IDLE Nightly"
+description = "Experimental builds of the editor, launcher and debugger for Yog mods."
+workloads = ["yog.workload.mods", "yog.workload.loader"]
+program = "yog-idle-nightly"
+icon = "https://raw.githubusercontent.com/F000NKKK/Yog-IDLE/master/src-tauri/icons/128x128@2x.png"
+[product.source]
+kind = "github"
+repo = "F000NKKK/Yog-IDLE"
+channel = { kind = "prerelease-prefix", prefix = "nightly-" }
+assets = { "linux-x86_64" = "_amd64.AppImage", "windows-x86_64" = "_x64-setup.exe", "macos-x86_64" = "_universal.app.tar.gz", "macos-aarch64" = "_universal.app.tar.gz" }
+# Use the packaged executable with the system WebKitGTK where available. APT
+# ownership is not declared: Nightly's timestamp tags are not Debian versions.
+[product.source.system]
+assets = { "linux-x86_64" = "_amd64.deb" }
+needs = ["libwebkit2gtk-4.1.so.0", "libjavascriptcoregtk-4.1.so.0", "libsoup-3.0.so.0", "libgtk-3.so.0"]
+
 # ── Workloads ──────────────────────────────────────────────────────────────
 
 [[workload]]
