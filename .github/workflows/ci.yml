@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Substrate-Platform
-          ref: f185b548e8177a6548f1d7ccc64bb4d242601e90 # Substrate UI development snapshot; Rust packages remain registry releases
+          ref: f185b548e8177a6548f1d7ccc64bb4d242601e90 # Substrate Platform 0.6.0; Rust packages are registry releases
           path: Substrate-Platform
       - uses: actions/checkout@v7
         with:
@@ -101,3 +101,7 @@ jobs:
       - name: Check IDLE Rust targets and benchmarks
         working-directory: yog/Yog-IDLE/src-tauri
         run: cargo clippy --locked --all-targets --all-features -- -D warnings
+
+      - name: Test the language server catalog against the released host
+        working-directory: yog/Yog-IDLE/src-tauri
+        run: cargo test --locked --lib app::language_servers::tests

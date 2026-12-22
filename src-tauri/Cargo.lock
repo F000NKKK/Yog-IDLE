@@ -3539,9 +3539,9 @@ dependencies = [
 
 [[package]]
 name = "substrate-host-contract"
-version = "0.1.2"
+version = "0.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "10b29ec72f36deeafb7cb70cf4823eb15dd7008304625f57549e1174bf1815f5"
+checksum = "1f918520b2b20300b6650eba721e2c4590bbe31fe08036e6802306a95d812e36"
 dependencies = [
  "substrate-message",
  "substrate-process",
@@ -3556,9 +3556,9 @@ checksum = "856ed76c8d76cbb83f588ea06f0a6f5def83b639c7277b42da852d51f05ab8f0"
 
 [[package]]
 name = "substrate-lsp-app"
-version = "0.3.2"
+version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9e78c8ba901f310eb5c7a9b0b00774b80d9de7357dfaa351839e82a8698954b0"
+checksum = "60df9e9411d439d3c76294f5f96eb10a4680949e31966aa4ddfb2b43d1cf4db8"
 dependencies = [
  "serde_json",
  "substrate-framing",
@@ -3570,9 +3570,9 @@ dependencies = [
 
 [[package]]
 name = "substrate-lsp-domain"
-version = "0.2.0"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "356ef3e1dc9d9f49219dc8c5431d8c86b4a658daa41c3ae25fb48012c1bdffd7"
+checksum = "2397cfb47d682dc092efb38d2e3b2d56d3fbbcea925ce34e7fc61e18a1484273"
 dependencies = [
  "serde_json",
  "substrate-message",
@@ -3581,9 +3581,9 @@ dependencies = [
 
 [[package]]
 name = "substrate-lsp-toml"
-version = "0.2.0"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "06b3925437b9549be78df002760c0703b09ff3eae1ff10d4bf11db4fd222f6f9"
+checksum = "1e508929150f1d5e205ed90b522762f525dc0ae09c1d09719f618c3d113a0be5"
 dependencies = [
  "serde",
  "serde_json",
@@ -4093,9 +4093,9 @@ dependencies = [
 
 [[package]]
 name = "tauri-plugin-substrate"
-version = "0.3.2"
+version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "84f22bd4cbaff0d3ad2b6b58c9aee68b472c804b659b87fd0cd28db3f0ae735a"
+checksum = "93395db309084b0673870ea3053c333b93dc8f175e24d9f89ec74f5826deeb72"
 dependencies = [
  "serde",
  "serde_json",
@@ -4109,6 +4109,7 @@ dependencies = [
  "substrate-message",
  "substrate-process",
  "substrate-run-app",
+ "substrate-run-domain",
  "substrate-run-process",
  "substrate-search-app",
  "substrate-search-domain",

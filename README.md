@@ -190,7 +190,7 @@ Rust crates are resolved from crates.io; the Substrate UI, Substrate Data TypeSc
 
 The five pinned mod samples are required in strict test mode; CI checks each editor against the published CLI.
 
-The text document outline uses the shared Substrate UI, follows the caret and supports name/signature filtering. The visual designer keeps its widget tree. The pinned Substrate UI is a development snapshot; Rust crates still use published registry versions.
+The text document outline uses the shared Substrate UI, follows the caret and supports name/signature filtering. The visual designer keeps its widget tree. Substrate UI and Rust crates now use the published Substrate Platform 0.6.0 release.
 
 ```bash
 git clone https://github.com/F000NKKK/Substrate-Platform.git
