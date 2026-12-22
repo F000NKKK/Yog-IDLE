@@ -1,9 +1,10 @@
 // Actual CodeSearch and PlatformShell, with a browser test host that bridges
 // to real stdio language servers. No generated symbol fixtures are used.
+import { useMemo } from "react";
 import { createRoot } from "react-dom/client";
-import { RustEditor, onOpenFileRequest, PlatformShell, ThemeProvider, StateStoreProvider, localStorageStore } from "substrate-platform-ui";
+import { RustEditor, FindResultsPanel, lspExtension, lspSession, onOpenFileRequest, PlatformShell, ThemeProvider, StateStoreProvider, localStorageStore } from "substrate-platform-ui";
 import { OpenFilesContext, type OpenFilesContextValue } from "../src/openFiles/OpenFilesContext";
-import { ProjectProvider } from "../src/project/ProjectContext";
+import { ProjectProvider, useProject, workspaceLspHost } from "../src/project/ProjectContext";
 import { CodeSearch } from "../src/search/CodeSearch";
 import "../src/locales/ru";
 import "../src/locales/zh";
@@ -22,6 +23,34 @@ const fixtureTabs: OpenFilesContextValue = {
 };
 onOpenFileRequest(request => Object.assign(window, { codeSearchOpened: request }));
 
+const navigationText = "mod support;\npub fn run() -> u32 { support::read_symbol() }\ntrait Readable { fn read(&self); }\nstruct First;\nstruct Second;\nimpl Readable for First { fn read(&self) {} }\nimpl Readable for Second { fn read(&self) {} }\nfn use_type() { let reader = First; reader.read(); }\n";
+function RustNavigationEditor({ root }: { root: string }) {
+  const path = root + "/src/lib.rs";
+  const extensions = useMemo(() => [lspExtension(lspSession(workspaceLspHost, root, "rust"), path)], [root, path]);
+  return <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
+    <div style={{ height: "58%", minHeight: 0 }}>
+      <RustEditor path={path} content={navigationText} onChange={() => {}} extensions={extensions}
+        onViewReady={view => Object.assign(window, {
+          navigationPoint: (linePrefix: string, word: string) => {
+            const lines = view.state.doc.toString().split("\n");
+            const index = lines.findIndex(line => line.includes(linePrefix));
+            if (index < 0) throw new Error("Missing navigation source line");
+            const start = lines[index].indexOf(word);
+            if (start < 0) throw new Error("Missing navigation source token");
+            const coords = view.coordsAtPos(view.state.doc.line(index + 1).from + start + 1);
+            if (!coords) throw new Error("Navigation source is not visible");
+            return { x: coords.left + 1, y: (coords.top + coords.bottom) / 2 };
+          },
+        })} />
+    </div>
+    <div style={{ flex: "1 1 0", minHeight: 0, borderTop: "1px solid var(--sp-border-strong)" }}><FindResultsPanel /></div>
+  </div>;
+}
+function NavigationPanel() {
+  const { project } = useProject();
+  return project ? <RustNavigationEditor root={project.root} /> : null;
+}
+
 function Panel() {
   return <div style={{ height: "100%" }}>
     <RustEditor path="/fixture/src/lib.rs" content={"mod support;\npub fn run() -> u32 { support::read_symbol() }\n"} onChange={() => {}} />
@@ -33,7 +62,7 @@ createRoot(document.getElementById("root")!).render(
   <ThemeProvider><StateStoreProvider store={localStorageStore}>
     <ProjectProvider>
       <OpenFilesContext.Provider value={fixtureTabs}>
-        <PlatformShell main={{ id: "fixture", title: "src/lib.rs", component: Panel }} toolWindows={{}} />
+        <PlatformShell main={{ id: "fixture", title: "src/lib.rs", component: new URLSearchParams(location.search).has("navigation") ? NavigationPanel : Panel }} toolWindows={{}} />
       </OpenFilesContext.Provider>
     </ProjectProvider>
   </StateStoreProvider></ThemeProvider>,

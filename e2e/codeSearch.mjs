@@ -18,7 +18,7 @@ const src = join(root, "src");
 await mkdir(src);
 await mkdir(shots, { recursive: true });
 await writeFile(join(root, "yog.toml"), '[mod]\nid = "search-probe"\nname = "Search probe"\nversion = "0.1.0"\ndescription = "Search test"\n');
-await writeFile(join(src, "lib.rs"), "mod support;\npub fn run() -> u32 { support::read_symbol() }\n");
+await writeFile(join(src, "lib.rs"), "mod support;\npub fn run() -> u32 { support::read_symbol() }\ntrait Readable { fn read(&self); }\nstruct First;\nstruct Second;\nimpl Readable for First { fn read(&self) {} }\nimpl Readable for Second { fn read(&self) {} }\nfn use_type() { let reader = First; reader.read(); }\n");
 await writeFile(join(src, "support.rs"), "pub struct RustReader;\npub fn read_symbol() -> u32 { 4 }\n");
 await writeFile(join(src, "Reader.ys"), "class ScriptReader {\n    static i32 ReadSymbol() => 3;\n}\n");
 const env = { ...process.env, RUSTUP_TOOLCHAIN: "1.100.0", YOG_API_VERSION: "0.110.0", YOG_HOME: join(root, "home") };
@@ -44,7 +44,7 @@ async function start(language) {
     const uri = pathToFileURL(root).href;
     const result = await bridge.request("initialize", {
       processId: process.pid, rootUri: uri, workspaceFolders: [{ uri, name: "Code search probe" }],
-      capabilities: {},
+      capabilities: { textDocument: { definition: { linkSupport: true }, typeDefinition: { linkSupport: true }, implementation: { linkSupport: true } } },
       initializationOptions: rust ? {
         linkedProjects: [manifest], checkOnSave: false,
         cargo: { buildScripts: { enable: false } }, procMacro: { enable: false },
@@ -71,11 +71,32 @@ async function host(command, params = {}) {
   }
   if (command.endsWith("|lsp_request")) {
     assert.equal(params.root, root);
-    assert.equal(params.method, "workspace/symbol");
+    assert.equal(typeof params.method, "string");
     const result = await (await start(params.language)).bridge.request(params.method, params.params);
     // Deliberately hold only the real script result; Rust must be visible first.
     if (params.language === "yog-script" && params.params.query === "Reader") await scriptResultsGate;
     return result;
+  }
+  if (command.endsWith("|lsp_did_open")) {
+    assert.equal(params.root, root);
+    (await start(params.language)).bridge.notify("textDocument/didOpen", {
+      textDocument: { uri: pathToFileURL(params.path).href, languageId: params.language, version: params.version, text: params.text },
+    });
+    return;
+  }
+  if (command.endsWith("|lsp_did_change")) {
+    (await start(params.language)).bridge.notify("textDocument/didChange", {
+      textDocument: { uri: pathToFileURL(params.path).href, version: params.version }, contentChanges: [{ text: params.text }],
+    });
+    return;
+  }
+  if (command.endsWith("|lsp_did_close")) {
+    (await start(params.language)).bridge.notify("textDocument/didClose", { textDocument: { uri: pathToFileURL(params.path).href } });
+    return;
+  }
+  if (command.endsWith("|lsp_notify")) {
+    (await start(params.language)).bridge.notify(params.method, params.params);
+    return;
   }
   if (command.endsWith("|code_search")) return []; // File mode is tested separately; no synthetic declarations.
   if (command === "plugin:event|listen") return 1;
@@ -136,6 +157,34 @@ try {
   const opened = await page.evaluate(() => window.codeSearchOpened);
   assert.deepEqual(opened, { path: join(src, "Reader.ys"), line: 2, column: 16 });
   console.log("Live Rust and Yog Script LSP results in actual Code Search: type and member filters, exact navigation");
+  await page.goto(new URL("e2e/code-search.html?navigation", server.resolvedUrls.local[0]).href);
+  await page.waitForFunction(() => typeof window.navigationPoint === "function");
+  const trait = await page.evaluate(() => window.navigationPoint("trait Readable", "Readable"));
+  // Right-click the actual trait name, not a fake result or direct invocation.
+  const implementation = page.getByRole("menuitem", { name: /Go To Implementation/ });
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await page.mouse.click(trait.x, trait.y, { button: "right" });
+    if (await implementation.isEnabled()) break;
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+  }
+  assert(await implementation.isEnabled(), "rust-analyzer advertises implementation navigation");
+  await page.screenshot({ animations: "disabled", path: join(shots, "navigation-context-menu.png") });
+  await implementation.click();
+  const second = page.getByRole("treeitem").filter({ hasText: "impl Readable for Second" });
+  await second.waitFor({ timeout: 30000 });
+  await page.getByText("Locations: 2 Matching files: 1", { exact: false }).waitFor();
+  await page.screenshot({ animations: "disabled", path: join(shots, "navigation-implementations.png") });
+  await second.dblclick();
+  const implementationTarget = await page.evaluate(() => window.codeSearchOpened);
+  assert.equal(implementationTarget.path, join(src, "lib.rs"));
+  assert.equal(implementationTarget.line, 7);
+  const local = await page.evaluate(() => window.navigationPoint("let reader = First", "reader"));
+  await page.mouse.click(local.x, local.y, { button: "right" });
+  await page.getByRole("menuitem", { name: /Go To Type Definition/ }).click();
+  await page.waitForFunction(() => window.codeSearchOpened?.line === 4);
+  assert.equal((await page.evaluate(() => window.codeSearchOpened)).path, join(src, "lib.rs"));
+  console.log("Live rust-analyzer type and two implementation targets, actual editor menu and Find Results navigation");
   await page.close();
 } catch (error) {
   if (page && !page.isClosed()) await page.screenshot({ path: join(shots, "code-search-failure.png") }).catch(() => {});
