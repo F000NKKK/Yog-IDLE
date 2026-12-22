@@ -25,6 +25,6 @@
     /* Substrate Data's TypeScript port, from its sibling checkout (substrate.paths.ts) */
     "paths": { "substrate-data": ["../../Substrate-Data/ports/typescript/src/index.ts"] }
   },
-  "include": ["src"],
+  "include": ["src", "e2e/**/*.tsx"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

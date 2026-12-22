@@ -1,0 +1,65 @@
+name: Live Code Search visual regression
+on:
+  push:
+    branches: [master]
+    paths:
+      - "src/search/**"
+      - "src-tauri/language-servers.toml"
+      - "e2e/codeSearch*"
+      - "e2e/code-search.html"
+      - "e2e/lspBridge.mjs"
+      - ".github/workflows/code-search-visual.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: yog/Yog-IDLE
+      - uses: actions/checkout@v7
+        with:
+          repository: F000NKKK/Substrate-Platform
+          ref: 6d006f06c4215edc7e0977e83de8cb75746937e2
+          path: Substrate-Platform
+      - uses: actions/checkout@v7
+        with:
+          repository: F000NKKK/Substrate-Data
+          ref: 908920c087c15b0ac1ed5efc9d89cdfb296bffb8
+          path: Substrate-Data
+      - uses: actions/checkout@v7
+        with:
+          repository: F000NKKK/Yog-Mod-Loader
+          ref: 663b1c5700105405e75d44c8296d64f663ba2a63
+          path: yog/Yog-Mod-Loader
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Real language servers
+        working-directory: yog/Yog-Mod-Loader/rust
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal --component rust-analyzer --component rust-src
+          cargo +1.100.0 build --locked -p yog-cli
+      - name: Shared UI dependencies
+        working-directory: Substrate-Platform/ui
+        run: npm ci
+      - name: IDLE UI dependencies and Chromium
+        working-directory: yog/Yog-IDLE
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Live Rust and Yog Script declarations in Code Search
+        working-directory: yog/Yog-IDLE
+        env:
+          YOG_VISUAL_CLI: ${{ github.workspace }}/yog/Yog-Mod-Loader/rust/target/debug/yog
+          CODE_SEARCH_SHOTS: artifacts/code-search
+        run: node e2e/codeSearch.mjs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: code-search-visual
+          path: yog/Yog-IDLE/artifacts/code-search/
+          if-no-files-found: warn

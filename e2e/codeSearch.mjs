@@ -1,0 +1,136 @@
+// Runs the actual Ctrl+T component in Chromium with real Rust and Yog Script
+// language servers. Only the Tauri IPC boundary is bridged for this test.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { chromium } from "@playwright/test";
+import { createServer } from "vite";
+import { LspBridge } from "./lspBridge.mjs";
+
+const yog = resolve(process.env.YOG_VISUAL_CLI ?? "");
+assert(process.env.YOG_VISUAL_CLI, "YOG_VISUAL_CLI must point to a development Yog CLI");
+const root = await mkdtemp(join(tmpdir(), "yog-code-search-"));
+const shots = resolve(process.env.CODE_SEARCH_SHOTS ?? "artifacts/code-search");
+const src = join(root, "src");
+await mkdir(src);
+await mkdir(shots, { recursive: true });
+await writeFile(join(root, "yog.toml"), '[mod]\nid = "search-probe"\nname = "Search probe"\nversion = "0.1.0"\ndescription = "Search test"\n');
+await writeFile(join(src, "lib.rs"), "mod support;\npub fn run() -> u32 { support::read_symbol() }\n");
+await writeFile(join(src, "support.rs"), "pub struct RustReader;\npub fn read_symbol() -> u32 { 4 }\n");
+await writeFile(join(src, "Reader.ys"), "class ScriptReader {\n    static i32 ReadSymbol() => 3;\n}\n");
+const env = { ...process.env, RUSTUP_TOOLCHAIN: "1.100.0", YOG_API_VERSION: "0.110.0", YOG_HOME: join(root, "home") };
+delete env.YOG_API_PATH;
+const prepare = spawnSync(yog, ["prepare", "--json"], { cwd: root, env, encoding: "utf8", timeout: 30000 });
+assert.equal(prepare.status, 0, prepare.stderr);
+const manifest = JSON.parse(prepare.stdout).manifestPath;
+assert.equal(resolve(manifest), join(root, "obj/Cargo.toml"));
+
+const sessions = new Map();
+const live = [];
+async function start(language) {
+  if (sessions.has(language)) return sessions.get(language);
+  const started = (async () => {
+    const rust = language === "rust";
+    assert(rust || language === "yog-script", language);
+    const bridge = rust
+      ? new LspBridge("rustup", ["run", "1.100.0", "rust-analyzer"], { cwd: root, env })
+      : new LspBridge(yog, ["lsp"], { cwd: root, env });
+    live.push(bridge);
+    const uri = pathToFileURL(root).href;
+    const result = await bridge.request("initialize", {
+      processId: process.pid, rootUri: uri, workspaceFolders: [{ uri, name: "Code search probe" }],
+      capabilities: {},
+      initializationOptions: rust ? {
+        linkedProjects: [manifest], checkOnSave: false,
+        cargo: { buildScripts: { enable: false } }, procMacro: { enable: false },
+        workspace: { symbol: { search: { kind: "all_symbols", scope: "workspace", limit: 200 } } },
+      } : {},
+    });
+    assert(result.capabilities.workspaceSymbolProvider, result);
+    bridge.notify("initialized");
+    return { bridge, capabilities: result.capabilities };
+  })();
+  sessions.set(language, started);
+  return started;
+}
+async function host(command, params = {}) {
+  if (command.endsWith("|project_open")) return { root, name: "Code search probe", kind: "mod" };
+  if (command.endsWith("|project_items")) return (await readdir(src)).map(name => ({ name, path: join(src, name), kind: "file" }));
+  if (command.endsWith("|lsp_languages")) return [
+    { id: "rust", extensions: ["rs"], fileNames: [], hasServer: true },
+    { id: "yog-script", extensions: ["ys"], fileNames: [], hasServer: true },
+  ];
+  if (command.endsWith("|lsp_start")) {
+    assert.equal(params.root, root);
+    return (await start(params.language)).capabilities;
+  }
+  if (command.endsWith("|lsp_request")) {
+    assert.equal(params.root, root);
+    assert.equal(params.method, "workspace/symbol");
+    return (await start(params.language)).bridge.request(params.method, params.params);
+  }
+  if (command.endsWith("|code_search")) return []; // File mode is tested separately; no synthetic declarations.
+  if (command === "plugin:event|listen") return 1;
+  if (command === "plugin:window|is_maximized") return true;
+  return null;
+}
+const server = await createServer({ server: { host: "127.0.0.1", port: 0, strictPort: false } });
+let browser;
+let page;
+try {
+  await server.listen();
+  browser = await chromium.launch({ executablePath: process.env.CODE_SEARCH_BROWSER });
+  page = await browser.newPage({ viewport: { width: 1360, height: 800 } });
+  page.on("pageerror", error => console.error("page:", error.message));
+  await page.exposeFunction("codeSearchHost", host);
+  await page.addInitScript(project => {
+    localStorage.setItem("yog-idle.lastOpened", JSON.stringify({ root: project, kind: "project" }));
+    let callback = 1;
+    window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} };
+    window.__TAURI_INTERNALS__ = {
+      metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main", windowLabel: "main" } },
+      transformCallback: handler => { const id = callback++; window[`_${id}`] = handler; return id; },
+      unregisterCallback() {}, convertFileSrc: path => path,
+      invoke: (name, args) => window.codeSearchHost(name, args),
+    };
+  }, root);
+  await page.goto(new URL("e2e/code-search.html", server.resolvedUrls.local[0]).href);
+  const input = page.getByRole("combobox");
+  await input.waitFor();
+  async function search(query, names) {
+    // The Rust server may be indexing during the first request. Reissue
+    // through the actual input, not a synthetic protocol result.
+    for (let attempt = 0; attempt < 8; attempt++) {
+      await input.fill("");
+      await input.fill(query);
+      try {
+        await Promise.all(names.map(name => page.getByRole("option").filter({ hasText: name }).first().waitFor({ timeout: 15000 })));
+        return;
+      } catch {
+        if (attempt === 7) throw new Error(`Missing ${names.join(", ")}: ${await page.getByRole("option").allTextContents()}`);
+      }
+    }
+  }
+  await search("t: Reader", ["RustReader", "ScriptReader"]);
+  assert(!((await page.getByRole("option").allTextContents()).some(row => row.includes("read_symbol"))));
+  await page.screenshot({ animations: "disabled", path: join(shots, "code-search-types.png") });
+  await search("m: read", ["read_symbol", "ReadSymbol"]);
+  assert(!((await page.getByRole("option").allTextContents()).some(row => row.includes("RustReader"))));
+  await page.screenshot({ animations: "disabled", path: join(shots, "code-search-members.png") });
+  await page.getByRole("option").filter({ hasText: "ReadSymbol" }).first().click();
+  const opened = await page.evaluate(() => window.codeSearchOpened);
+  assert.deepEqual(opened, { path: join(src, "Reader.ys"), line: 2, column: 16 });
+  console.log("Live Rust and Yog Script LSP results in actual Code Search: type and member filters, exact navigation");
+  await page.close();
+} catch (error) {
+  if (page && !page.isClosed()) await page.screenshot({ path: join(shots, "code-search-failure.png") }).catch(() => {});
+  throw error;
+} finally {
+  await browser?.close();
+  await server.close();
+  await Promise.allSettled(live.map(bridge => bridge.close()));
+  await rm(root, { recursive: true, force: true });
+}
