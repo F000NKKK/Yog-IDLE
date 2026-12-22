@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: 663b1c5700105405e75d44c8296d64f663ba2a63 # same syntax package; real analyzer regression supports the product catalog
+          ref: 4243feb09871e4fa40a490d605e79c6690960486 # same syntax package; real analyzer regression supports the product catalog
           path: yog/Yog-Mod-Loader
 
       # The real content fixtures used by shapeEditors.test.ts must not be skipped in CI.

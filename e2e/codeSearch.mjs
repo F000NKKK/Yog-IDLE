@@ -21,6 +21,7 @@ await writeFile(join(root, "yog.toml"), '[mod]\nid = "search-probe"\nname = "Sea
 await writeFile(join(src, "lib.rs"), "mod support;\npub fn run() -> u32 { support::read_symbol() }\ntrait Readable { fn read(&self); }\nstruct First;\nstruct Second;\nimpl Readable for First { fn read(&self) {} }\nimpl Readable for Second { fn read(&self) {} }\nfn use_type() { let reader = First; reader.read(); }\n");
 await writeFile(join(src, "support.rs"), "pub struct RustReader;\npub fn read_symbol() -> u32 { 4 }\n");
 await writeFile(join(src, "Reader.ys"), "class ScriptReader {\n    static i32 ReadSymbol() => 3;\n}\n");
+await writeFile(join(src, "Use.ys"), "ScriptReader UseReader() { let reader = new ScriptReader(); return reader; }\n");
 const env = { ...process.env, RUSTUP_TOOLCHAIN: "1.100.0", YOG_API_VERSION: "0.110.0", YOG_HOME: join(root, "home") };
 delete env.YOG_API_PATH;
 const prepare = spawnSync(yog, ["prepare", "--json"], { cwd: root, env, encoding: "utf8", timeout: 30000 });
@@ -185,6 +186,24 @@ try {
   await page.waitForFunction(() => window.codeSearchOpened?.line === 4);
   assert.equal((await page.evaluate(() => window.codeSearchOpened)).path, join(src, "lib.rs"));
   console.log("Live rust-analyzer type and two implementation targets, actual editor menu and Find Results navigation");
+  await page.goto(new URL("e2e/code-search.html?scriptNavigation", server.resolvedUrls.local[0]).href);
+  await page.waitForFunction(() => typeof window.navigationPoint === "function");
+  // Select the value reference, not its type annotation or initializer.
+  const reader = await page.evaluate(() => window.navigationPoint("ScriptReader UseReader", "reader;"));
+  const typeAction = page.getByRole("menuitem", { name: /Go To Type Definition/ });
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await page.mouse.click(reader.x, reader.y, { button: "right" });
+    if (await typeAction.isEnabled()) break;
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+  }
+  assert(await typeAction.isEnabled());
+  assert(await page.getByRole("menuitem", { name: /Go To Implementation/ }).isDisabled());
+  await page.screenshot({ animations: "disabled", path: join(shots, "navigation-yog-type.png") });
+  await typeAction.click();
+  await page.waitForFunction(() => window.codeSearchOpened?.path?.endsWith("/Reader.ys"));
+  assert.deepEqual(await page.evaluate(() => window.codeSearchOpened), { path: join(src, "Reader.ys"), line: 1, column: 7 });
+  console.log("Live Yog Script type definition navigates from inferred local to a closed declaration");
   await page.close();
 } catch (error) {
   if (page && !page.isClosed()) await page.screenshot({ path: join(shots, "code-search-failure.png") }).catch(() => {});
