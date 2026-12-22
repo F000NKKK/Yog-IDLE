@@ -105,3 +105,10 @@ jobs:
       - name: Test the language server catalog against the released host
         working-directory: yog/Yog-IDLE/src-tauri
         run: cargo test --locked --lib app::language_servers::tests
+
+      - name: Verify the installed Rust LSP components
+        working-directory: yog/Yog-IDLE/src-tauri
+        run: |
+          rustup component add --toolchain 1.100.0 rust-analyzer rust-src
+          cargo test --locked --lib toolchain::tools::tests
+          cargo test --locked --lib toolchain::tools::tests::installed_rust_lsp_components_are_detected -- --ignored

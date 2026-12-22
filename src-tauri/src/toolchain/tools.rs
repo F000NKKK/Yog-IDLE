@@ -181,6 +181,8 @@ pub struct Status {
     pub cli_compatible: bool,
     pub rustc: Option<String>,
     pub rust_ready: bool,
+    pub rust_analyzer: Option<String>,
+    pub rust_source_ready: bool,
 }
 
 const REQUIRED_RUST: &str = env!("CARGO_PKG_RUST_VERSION");
@@ -263,6 +265,41 @@ fn installed_rust(channel: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
+/// Probe the exact environment inherited by the bundled Rust language server.
+/// A compiler alone does not imply the analyzer or its standard library sources exist.
+fn rust_lsp_output(program: &str, args: &[&str]) -> Option<String> {
+    let output = process::command(program)
+        .args(args)
+        .env("RUSTUP_TOOLCHAIN", REQUIRED_RUST)
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let text = std::str::from_utf8(&output.stdout).ok()?;
+    text.lines()
+        .next()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .map(str::to_owned)
+}
+
+fn rust_lsp_status() -> (Option<String>, bool) {
+    // Do not invoke a rustup proxy on a missing toolchain: installation is the
+    // Installer's responsibility, not a side effect of a status query.
+    if installed_rust(REQUIRED_RUST).is_none() {
+        return (None, false);
+    }
+    let analyzer = rust_lsp_output("rust-analyzer", &["--version"])
+        .filter(|line| line.starts_with("rust-analyzer "));
+    let source = rust_lsp_output("rustc", &["--print", "sysroot"]).is_some_and(|root| {
+        Path::new(&root)
+            .join("lib/rustlib/src/rust/library/core/src/lib.rs")
+            .is_file()
+    });
+    (analyzer, source)
+}
+
 pub fn status() -> Status {
     let home = Home::locate().ok();
     let resolver = home
@@ -289,6 +326,7 @@ pub fn status() -> Status {
         installed_rust(channel)
     };
     let (cli_rust_toolchain, rustc, rust_ready) = rust_status(doctor.as_ref(), installed);
+    let (rust_analyzer, rust_source_ready) = rust_lsp_status();
     Status {
         yog: binary.map(|p| p.display().to_string()),
         cli_version: doctor.as_ref().map(|d| d.cli_version.clone()),
@@ -302,6 +340,8 @@ pub fn status() -> Status {
         cli_rust_toolchain,
         rustc,
         rust_ready,
+        rust_analyzer,
+        rust_source_ready,
     }
 }
 
@@ -368,6 +408,17 @@ mod tests {
         let new = doctor("0.58.1", "1.100.0", Some("rustc 1.99.1"));
         assert!(cli_compatible(Some(&new)));
         assert!(!rust_status(Some(&new), None).2);
+    }
+
+    #[test]
+    #[ignore = "requires rust-analyzer and rust-src in the pinned toolchain"]
+    fn installed_rust_lsp_components_are_detected() {
+        let (analyzer, source) = rust_lsp_status();
+        assert!(
+            analyzer.is_some(),
+            "rust-analyzer is not available in the pinned toolchain"
+        );
+        assert!(source, "rust-src is not available in the pinned sysroot");
     }
 
     #[test]
