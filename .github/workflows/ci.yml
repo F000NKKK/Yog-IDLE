@@ -115,6 +115,11 @@ jobs:
           cargo test --locked --lib toolchain::tools::tests::installed_rust_lsp_components_are_detected -- --ignored
           cargo test --locked --lib toolchain::tools::tests::installed_cli_reports_its_real_identity -- --ignored
 
+      # The catalog regression uses Python's standard-library TOML parser.
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
       - name: Real published CLI prepares a project for rust-analyzer
         working-directory: yog/Yog-IDLE
         run: python3 ../Yog-Mod-Loader/scripts/test-ide-rust-analyzer.py "${{ runner.temp }}/yog-cli/bin/yog" 1.100.0 --catalog src-tauri/language-servers.toml
