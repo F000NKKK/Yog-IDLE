@@ -84,7 +84,7 @@ async function host(command, params = {}) {
     // Bridge the guarded, exclusive native command at the IPC boundary.
     // The Rust host's no-clobber/security tests run separately.
     assert.equal(params.root, root);
-    assert.equal(params.path,join(src,"split_probe.rs"));
+    assert([join(src,"split_probe.rs"),join(src,"IFileProbe.ys"),join(src,"MoveProbe.ys")].includes(params.path),params.path);
     await writeFile(params.path,params.contents,{flag:"wx"});
     return;
   }
@@ -134,6 +134,7 @@ try {
   page.on("pageerror", error => {pageErrors.push(error.message); console.error("page:", error.message);});
   await page.exposeFunction("codeSearchHost", host);
   await page.addInitScript(project => {
+    if (!["http:","https:"].includes(location.protocol)) return;
     localStorage.setItem("yog-idle.lastOpened", JSON.stringify({ root: project, kind: "project" }));
     let callback = 1;
     const eventHandlers = new Map();
@@ -611,10 +612,25 @@ try {
   await writeFile(join(src,"UseExtract.ys"),"i32 UseExtract(ExtractExample example) => example.Measure(7);\n");
   await page.goto(new URL("e2e/code-search.html?scriptNavigation&extractContract",server.resolvedUrls.local[0]).href);
   await page.waitForFunction(()=>typeof window.navigationSelect==="function");
+  await page.locator(".cm-lsp-code-lens").first().waitFor({timeout:30000});
   await page.evaluate(()=>window.navigationSelect("private i32 Hidden","Hidden",true));
   const classPoint=await page.evaluate(()=>window.navigationPoint("private i32 Hidden","Hidden"));
-  await page.mouse.click(classPoint.x,classPoint.y,{button:"right"});
-  await page.locator(".sp-contextmenu").getByRole("menuitem",{name:/^Quick Actions and Refactorings/}).hover();
+  async function openStructuralQuickActions(point) {
+    // At first open an analyzer may still be negotiating capabilities.
+    // The disabled menu row stays visible; reopen when discovery completes.
+    const quick=page.locator(".sp-contextmenu").getByRole("menuitem",{name:/^Quick Actions and Refactorings/});
+    for(let attempt=0;attempt<30;attempt++){
+      await page.mouse.click(point.x,point.y,{button:"right"});
+      if(await quick.isEnabled({timeout:1000}).catch(()=>false)){
+        await quick.hover();
+        return;
+      }
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(300);
+    }
+    throw new Error("Analyzer did not enable Quick Actions and Refactorings");
+  }
+  await openStructuralQuickActions(classPoint);
   const extractContract=page.locator(".sp-contextmenu-submenu").getByRole("menuitem",{name:/Extract interface IExtractExample/});
   try {
     await extractContract.waitFor({timeout:30000});
@@ -643,16 +659,17 @@ try {
   await writeFile(join(src,"PullSibling.ys"),"class PullSecond : PullContract { public i32 Read(i32 value) => value * 2; }\n");
   await page.goto(new URL("e2e/code-search.html?scriptNavigation&pullContract",server.resolvedUrls.local[0]).href);
   await page.waitForFunction(()=>typeof window.navigationSelect==="function");
+  await page.locator(".cm-lsp-code-lens").first().waitFor({timeout:30000});
   await page.evaluate(()=>window.navigationSelect("class PullReader","Read(i32",true));
   const memberPoint=await page.evaluate(()=>window.navigationPoint("class PullReader","Read(i32"));
-  await page.mouse.click(memberPoint.x,memberPoint.y,{button:"right"});
-  await page.locator(".sp-contextmenu").getByRole("menuitem",{name:/^Quick Actions and Refactorings/}).hover();
+  await openStructuralQuickActions(memberPoint);
   const pullAction=page.locator(".sp-contextmenu-submenu").getByRole("menuitem",{name:"Pull member up to PullContract",exact:true});
   await pullAction.waitFor({timeout:30000});
   await page.screenshot({animations:"disabled",path:join(shots,"yog-pull-member-menu.png")});
   await pullAction.click();
   await contractPreview.getByRole("button",{name:"Apply",exact:true}).waitFor({timeout:30000});
   assert.equal(await page.evaluate(()=>window.navigationDocument()),pullSource);
+  await contractPreview.locator("ins").first().waitFor();
   assert((await contractPreview.locator("ins").allTextContents()).join("\n").includes("i32 Read(i32 value);"));
   await page.screenshot({animations:"disabled",path:join(shots,"yog-pull-member-preview.png")});
   await contractPreview.getByRole("button",{name:"Apply",exact:true}).click();
@@ -661,6 +678,46 @@ try {
   await page.screenshot({animations:"disabled",path:join(shots,"yog-pull-member-applied.png")});
   assert.deepEqual(pageErrors,[]);
   console.log("Live Yog interface extraction and Pull Members Up with reviewed exact contracts");
+
+  // Both resource actions come from the actual Yog LSP, not synthetic edits.
+  const fileSource="public class FileProbe {\n    public i32 Measure(i32 value) => value;\n}\n";
+  const moveSource="public class MoveProbe { public i32 Read() => 3; }\nclass KeepProbe {}\n";
+  await writeFile(join(src,"FileContract.ys"),fileSource);
+  await writeFile(join(src,"Combined.ys"),moveSource);
+  await writeFile(join(src,"UseMoved.ys"),"i32 UseMoved(MoveProbe probe) => probe.Read();\n");
+  async function reviewNewYogFile(query,line,word,title,filename,original,inserted,changed,shot) {
+    await page.goto(new URL("e2e/code-search.html?scriptNavigation&"+query,server.resolvedUrls.local[0]).href);
+    await page.waitForFunction(()=>typeof window.navigationSelect==="function");
+    await page.locator(".cm-lsp-code-lens").first().waitFor({timeout:30000});
+    await page.evaluate(({line,word})=>window.navigationSelect(line,word,true),{line,word});
+    const position=await page.evaluate(({line,word})=>window.navigationPoint(line,word),{line,word});
+    await openStructuralQuickActions(position);
+    const action=page.locator(".sp-contextmenu-submenu").getByRole("menuitem",{name:title,exact:true});
+    await action.waitFor({timeout:30000});
+    await page.screenshot({animations:"disabled",path:join(shots,shot+"-menu.png")});
+    await action.click();
+    const panel=page.locator(".sp-rename-dock");
+    await panel.getByRole("button",{name:"Apply",exact:true}).waitFor();
+    const group=panel.locator("details.sp-rename-file-group").filter({has:page.getByText(filename,{exact:true})});
+    await group.locator("ins").first().waitFor();
+    assert((await group.locator("ins").allTextContents()).join("\n").includes(inserted));
+    assert.equal(await page.evaluate(()=>window.navigationDocument()),original);
+    await assert.rejects(readFile(join(src,filename),"utf8"),{code:"ENOENT"});
+    await page.screenshot({animations:"disabled",path:join(shots,shot+"-preview.png")});
+    await panel.getByRole("button",{name:"Apply",exact:true}).click();
+    await page.waitForFunction(expected=>window.navigationDocument()===expected,changed);
+    assert.equal(await readFile(join(src,filename),"utf8"),inserted+"\n");
+    await page.screenshot({animations:"disabled",path:join(shots,shot+"-applied.png")});
+  }
+  await reviewNewYogFile("fileContract","public class FileProbe","FileProbe","Extract interface to IFileProbe.ys","IFileProbe.ys",fileSource,"public interface IFileProbe {\n    i32 Measure(i32 value);\n}",fileSource.replace("FileProbe {","FileProbe : IFileProbe {"),"yog-extract-interface-file");
+  // The actual LSP receives the applied unsaved document, but the next
+  // isolated fixture reads disk so keep its source in sync with the edit.
+  await writeFile(join(src,"FileContract.ys"),fileSource.replace("FileProbe {","FileProbe : IFileProbe {"));
+  await reviewNewYogFile("moveType","public class MoveProbe","MoveProbe","Move type to MoveProbe.ys","MoveProbe.ys",moveSource,"public class MoveProbe { public i32 Read() => 3; }","class KeepProbe {}\n","yog-move-type-file");
+  assert.match(await readFile(join(src,"UseMoved.ys"),"utf8"),/probe.Read\(\)/);
+  assert.deepEqual(pageErrors,[]);
+  console.log("Live Yog Script interface and type extraction to exclusive new files");
+
 
 
 

@@ -69,14 +69,18 @@ const snippetProbeText = "class SnippetTarget { public static i32 Multiply(i32 l
 const importProbeText = "void UseType(Imp value) { let x = move value; }\n";
 const scrollProbeText = Array.from({length:270},(_,i)=>"i32 Scroll"+i+"(i32 value) { let result = value + 1; return result; }").join("\n")+"\n";
 const formatProbeText = "mod FormatProbe {\n i32 A=1;\n i32 B=2;\n}\n";
-const extractContractText="public class ExtractExample { public i32 Measure(i32 value) => value; public i32 Measure(string value) => 0; private i32 Hidden() => 5; }\n";
+const extractContractText="public class ExtractExample {\n    public i32 Measure(i32 value) => value;\n    public i32 Measure(string value) => 0;\n    private i32 Hidden() => 5;\n}\n";
 const pullContractText="interface PullContract {}\nclass PullReader : PullContract { public i32 Read(i32 value) => value + 1; }\ni32 UsePull(PullReader reader) => reader.Read(2);\n";
+const fileContractText="public class FileProbe {\n    public i32 Measure(i32 value) => value;\n}\n";
+const moveTypeText="public class MoveProbe { public i32 Read() => 3; }\nclass KeepProbe {}\n";
 function scriptFixture() {
   const params=new URLSearchParams(location.search);
   if(params.has("interfaceProbe"))return {file:"InterfaceAction.ys",text:interfaceProbeText};
   if(params.has("snippetProbe"))return {file:"Completion.ys",text:snippetProbeText};
   if(params.has("importProbe"))return {file:"ImportUse.ys",text:importProbeText};
   if(params.has("extractContract"))return {file:"ExtractContract.ys",text:extractContractText};
+  if(params.has("fileContract"))return {file:"FileContract.ys",text:fileContractText};
+  if(params.has("moveType"))return {file:"Combined.ys",text:moveTypeText};
   if(params.has("pullContract"))return {file:"PullContract.ys",text:pullContractText};
   if(params.has("formatProbe"))return {file:"Formatting.ys",text:formatProbeText};
   if(params.has("scrollProbe"))return {file:"Scroll.ys",text:scrollProbeText};
