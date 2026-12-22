@@ -20,11 +20,13 @@ import {
   useHasPropertyContext,
   useLocale,
   useSelection,
+  useFilesChanged,
+  useWatchedFolders,
 } from "substrate-platform-ui";
 import { useActiveFileTab, useOpenFiles } from "../openFiles/OpenFilesContext";
 import { useProject } from "../project/ProjectContext";
 import { renamePath, selectDocument, type IdeSelectionData } from "../app/ideSelection";
-import { samePath, validateEntryName } from "../project/paths";
+import { parentOf, samePath, validateEntryName } from "../project/paths";
 import { files } from "../project/files";
 import { editManifest } from "../projectProperties/manifestHistory";
 import "./Properties.css";
@@ -125,6 +127,16 @@ export function Properties() {
   const tab = path ? tabs.find((t) => t.path === path) : undefined;
   // Saving the file changes its size and timestamp — re-read then too.
   const savedText = tab?.diskContent;
+  const isFolder = !!path && !!loaded && samePath(loaded.selection.data.path,path) && loaded.info?.kind === "dir";
+  useWatchedFolders("properties-selection", path ? [parentOf(path), ...(isFolder ? [path] : [])] : []);
+  useFilesChanged(paths => {
+    if (path && paths.some(changed => samePath(changed,path) || isFolder && samePath(parentOf(changed),path))) setReloads(n=>n+1);
+  });
+  useEffect(()=>{
+    const onFocus=()=>{ if(path) setReloads(n=>n+1); };
+    window.addEventListener("focus",onFocus);
+    return ()=>window.removeEventListener("focus",onFocus);
+  },[path]);
 
   useEffect(() => {
     const selection = fileSelection;
@@ -173,7 +185,7 @@ export function Properties() {
     );
   }
   if (selection.kind === "multiple") return <PropertyGrid properties={[]} emptyLabel={t("Multiple items are selected.")} />;
-  if (!loaded || !path) return <PropertyGrid properties={[]} emptyLabel={t("Loading…")} />;
+  if (!loaded || !path || !samePath(loaded.selection.data.path,path)) return <PropertyGrid properties={[]} emptyLabel={t("Loading…")} />;
 
   const shownPath = loaded.selection.data.path;
   const name = fileNameOf(shownPath);

@@ -27,6 +27,16 @@ onOpenFileRequest(request => Object.assign(window, { codeSearchOpened: request }
 function exposeNavigationPoint(view: EditorView) {
   Object.assign(window, {
     navigationDocument: () => view.state.doc.toString(),
+    navigationSelect: (linePrefix: string, word: string, caret = false) => {
+      const lines = view.state.doc.toString().split("\n");
+      const index = lines.findIndex(line => line.includes(linePrefix));
+      if (index < 0) throw new Error("Missing selection source line");
+      const start = lines[index].indexOf(word);
+      if (start < 0) throw new Error("Missing selection source text");
+      const from = view.state.doc.line(index + 1).from + start;
+      view.dispatch({selection:{anchor:caret?from+word.length:from,head:from+word.length}});
+      view.focus();
+    },
     navigationSelection: () => view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to),
     navigationPoint: (linePrefix: string, word: string) => {
       const lines = view.state.doc.toString().split("\n");
@@ -54,10 +64,23 @@ function RustNavigationEditor({ root }: { root: string }) {
   </div>;
 }
 const yogNavigationText = "ScriptReader UseReader() { let reader = new ScriptReader(); return reader; }\ninterface ScriptContract { i32 Read(i32 value); }\nclass ScriptFold {\n    i32 Value;\n}\ni32 RunHierarchy() => HierarchyTarget.Compute(3);\ni32 RefactorProbe(i32 value) { return value + 1; }\n";
+const interfaceProbeText = "interface ActionContract { i32 Measure(i32 value); void Stop(); }\nclass ActionImpl : ActionContract {\n}\n";
+const snippetProbeText = "class SnippetTarget { public static i32 Multiply(i32 left, i32 right) => left * right; }\ni32 Use() => SnippetTarget.Mul;\n";
+const importProbeText = "void UseType(Imp value) { let x = move value; }\n";
+const scrollProbeText = Array.from({length:270},(_,i)=>"i32 Scroll"+i+"(i32 value) { let result = value + 1; return result; }").join("\n")+"\n";
+function scriptFixture() {
+  const params=new URLSearchParams(location.search);
+  if(params.has("interfaceProbe"))return {file:"InterfaceAction.ys",text:interfaceProbeText};
+  if(params.has("snippetProbe"))return {file:"Completion.ys",text:snippetProbeText};
+  if(params.has("importProbe"))return {file:"ImportUse.ys",text:importProbeText};
+  if(params.has("scrollProbe"))return {file:"Scroll.ys",text:scrollProbeText};
+  return {file:"Use.ys",text:yogNavigationText};
+}
 function YogNavigationEditor({ root }: { root: string }) {
-  const path = root + "/src/Use.ys";
+  const fixture = scriptFixture();
+  const path = root + "/src/" + fixture.file;
   const extensions = useMemo(() => [lspExtension(lspSession(workspaceLspHost, root, "yog-script"), path)], [root, path]);
-  return <CodeEditor path={path} content={yogNavigationText} onChange={() => {}} language={yogScriptLanguage} extensions={extensions}
+  return <CodeEditor path={path} content={fixture.text} onChange={() => {}} language={yogScriptLanguage} extensions={extensions}
     onViewReady={exposeNavigationPoint} />;
 }
 function NavigationPanel() {
@@ -77,7 +100,7 @@ createRoot(document.getElementById("root")!).render(
   <ThemeProvider><StateStoreProvider store={localStorageStore}>
     <ProjectProvider>
       <OpenFilesContext.Provider value={fixtureTabs}>
-        <PlatformShell main={{ id: "fixture", title: new URLSearchParams(location.search).has("scriptNavigation") ? "src/Use.ys" : "src/lib.rs", component: location.search ? NavigationPanel : Panel }}
+        <PlatformShell main={{ id: "fixture", title: new URLSearchParams(location.search).has("scriptNavigation") ? "src/" + scriptFixture().file : "src/lib.rs", component: location.search ? NavigationPanel : Panel }}
           toolWindows={{ bottom: [{ id: HIERARCHY_PANEL, title: "Hierarchy", component: HierarchyPanel }] }}
           defaultPinned={new URLSearchParams(location.search).has("hierarchyNavigation") ? { bottom: HIERARCHY_PANEL } : undefined}
           menu={<HierarchyHost />} />

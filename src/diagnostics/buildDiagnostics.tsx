@@ -4,7 +4,7 @@ import { unframe } from "../data/binary";
 import type { Diagnostic as YogDiagnostic } from "../data/yogDataBinary.generated";
 import { program } from "../data/yogIds.generated";
 import { EVENT, listenAll, listenTo } from "../app/events";
-import { hasLiveProblems } from "./liveCheck";
+import { hasActiveLiveCheck } from "./liveCheck";
 import { yogDiagnostic } from "./yogDiagnostic";
 
 /** Error List set holding the last build's diagnostics. */
@@ -72,7 +72,7 @@ export function BuildDiagnosticsSync({ root, project }: { root: string | null; p
  */
 export function setSavedFileDiagnostics(path: string, root: string, problems: readonly YogDiagnostic[]): void {
   // Its problems as edited are the live check's; the save's would repeat them.
-  if (hasLiveProblems(path)) return setDiagnostics(liveSet(path), []);
+  if (hasActiveLiveCheck(path)) return setDiagnostics(liveSet(path), []);
   // A failure that names no file is still about this one.
   const place = { tool: program.CLI, origin: "live" as const, root, file: path };
   setDiagnostics(liveSet(path), problems.map((d) => yogDiagnostic(d, place)));

@@ -34,6 +34,7 @@ assert.equal(resolve(manifest), join(root, "obj/Cargo.toml"));
 let releaseScriptResults;
 const scriptResultsGate = new Promise(resolve => { releaseScriptResults = resolve; });
 const sessions = new Map();
+const requestLog = [];
 const live = [];
 async function start(language) {
   if (sessions.has(language)) return sessions.get(language);
@@ -44,6 +45,11 @@ async function start(language) {
       ? new LspBridge("rustup", ["run", "1.100.0", "rust-analyzer"], { cwd: root, env })
       : new LspBridge(yog, ["lsp"], { cwd: root, env });
     live.push(bridge);
+    bridge.onNotification = message => {
+      if (page && !page.isClosed() && (message.method === "textDocument/publishDiagnostics" || /^workspace\/(semanticTokens|inlayHint|codeLens)\/refresh$/.test(message.method))) {
+        void page.evaluate(payload => window.emitFixtureEvent?.("substrate://lsp-notification",payload), {root,language,method:message.method,params:message.params ?? null}).catch(()=>{});
+      }
+    };
     const uri = pathToFileURL(root).href;
     const result = await bridge.request("initialize", {
       processId: process.pid, rootUri: uri, workspaceFolders: [{ uri, name: "Code search probe" }],
@@ -75,6 +81,7 @@ async function host(command, params = {}) {
   if (command.endsWith("|lsp_request")) {
     assert.equal(params.root, root);
     assert.equal(typeof params.method, "string");
+    requestLog.push({language:params.language,method:params.method,params:params.params});
     const result = await (await start(params.language)).bridge.request(params.method, params.params);
     // Deliberately hold only the real script result; Rust must be visible first.
     if (params.language === "yog-script" && params.params.query === "Reader") await scriptResultsGate;
@@ -113,17 +120,30 @@ try {
   await server.listen();
   browser = await chromium.launch({ executablePath: process.env.CODE_SEARCH_BROWSER });
   page = await browser.newPage({ viewport: { width: 1360, height: 800 } });
-  page.on("pageerror", error => console.error("page:", error.message));
+  const pageErrors=[];
+  page.on("pageerror", error => {pageErrors.push(error.message); console.error("page:", error.message);});
   await page.exposeFunction("codeSearchHost", host);
   await page.addInitScript(project => {
     localStorage.setItem("yog-idle.lastOpened", JSON.stringify({ root: project, kind: "project" }));
     let callback = 1;
-    window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} };
+    const eventHandlers = new Map();
+    window.emitFixtureEvent = (event,payload) => {
+      for (const id of eventHandlers.get(event) ?? []) window["_"+id]?.({event,id,payload});
+    };
+    window.__TAURI_EVENT_PLUGIN_INTERNALS__ = {
+      unregisterListener(event,id){eventHandlers.get(event)?.delete(id);},
+    };
     window.__TAURI_INTERNALS__ = {
       metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main", windowLabel: "main" } },
       transformCallback: handler => { const id = callback++; window[`_${id}`] = handler; return id; },
-      unregisterCallback() {}, convertFileSrc: path => path,
-      invoke: (name, args) => window.codeSearchHost(name, args),
+      unregisterCallback(id){delete window["_"+id];}, convertFileSrc: path => path,
+      invoke: (name, args) => {
+        if(name==="plugin:event|listen") {
+          const ids=eventHandlers.get(args.event)??new Set();ids.add(args.handler);eventHandlers.set(args.event,ids);return Promise.resolve(args.handler);
+        }
+        if(name==="plugin:event|unlisten"){eventHandlers.get(args.event)?.delete(args.eventId);return Promise.resolve();}
+        return window.codeSearchHost(name,args);
+      },
     };
   }, root);
   await page.goto(new URL("e2e/code-search.html", server.resolvedUrls.local[0]).href);
@@ -325,14 +345,32 @@ try {
   await page.waitForFunction(() => window.codeSearchOpened?.path?.endsWith("/Use.ys"));
   assert.deepEqual(await page.evaluate(() => window.codeSearchOpened), { path: join(src, "Use.ys"), line: 6, column: "i32 RunHierarchy() => HierarchyTarget.".length + 1 });
   console.log("Live Yog Script type and call hierarchies: pinned panel, exact overload and callsite in separate files");
+  // The chosen root stays pinned while the call changes to a different
+  // checked overload. The refreshed tree must use new server handles.
+  await page.evaluate(()=>window.navigationSelect("i32 RunHierarchy","Compute(3)"));
+  await page.keyboard.insertText("Compute(3, 4)");
+  await page.waitForFunction(()=>window.navigationDocument().includes("Compute(3, 4)"));
+  await hierarchy.getByText("public static i32 Compute(i32 a, i32 b)",{exact:false}).waitFor({timeout:30000});
+  await page.waitForFunction(()=>document.querySelector(".sp-hierarchy-panel")?.getAttribute("aria-busy")==="false");
+  await page.screenshot({animations:"disabled",path:join(shots,"yog-hierarchy-auto-refresh.png")});
+  await page.keyboard.press("Control+z");
+  await page.waitForFunction(()=>window.navigationDocument().includes("Compute(3);"));
+  await hierarchy.getByText("public static i32 Compute(i32 value)",{exact:false}).waitFor({timeout:30000});
+
   const expression = await page.evaluate(() => window.navigationPoint("i32 RefactorProbe", "value + 1"));
-  await page.mouse.click(expression.x, expression.y);
-  await page.keyboard.press("Control+.");
+  await page.mouse.click(expression.x, expression.y, {button:"right"});
+  await page.getByRole("menuitem", {name:"Quick Actions and Refactorings",exact:true}).click();
   const extract = page.getByRole("menuitem", { name: "Extract variable", exact: true });
   await extract.waitFor({ timeout: 30000 });
+  assert.equal(await page.locator(".sp-contextmenu").count(),1);
+  assert.equal(await page.locator(".sp-code-action-menu").count(),0);
   await page.screenshot({ animations: "disabled", path: join(shots, "yog-extract-variable.png") });
   await extract.click();
   await page.waitForFunction(() => window.navigationDocument().includes("let result = value + 1; return result;"));
+  assert(await page.locator(".cm-language-symbol-method").count()>0,"unchanged semantic paint survives refactor");
+  await page.waitForFunction(()=>document.querySelector(".sp-hierarchy-panel")?.getAttribute("aria-busy")==="false");
+  await hierarchy.getByRole("treeitem").filter({hasText:"Compute"}).first().waitFor({timeout:30000});
+  assert(!await hierarchy.getByText("Source changed; reopen the hierarchy.").count());
   await page.screenshot({ animations: "disabled", path: join(shots, "yog-extract-variable-applied.png") });
   const resultRef = await page.evaluate(() => window.navigationPoint("i32 RefactorProbe", "result"));
   await page.mouse.click(resultRef.x, resultRef.y);
@@ -341,8 +379,106 @@ try {
   await inline.waitFor({ timeout: 30000 });
   await inline.click();
   await page.waitForFunction(() => window.navigationDocument().includes("i32 RefactorProbe(i32 value) { return value + 1; }"));
+  assert(await page.locator(".cm-language-symbol-method").count()>0);
+  await page.waitForFunction(()=>document.querySelector(".sp-hierarchy-panel")?.getAttribute("aria-busy")==="false");
   await page.screenshot({ animations: "disabled", path: join(shots, "yog-inline-variable-applied.png") });
   console.log("Live Yog Script extract and inline code actions apply versioned edits through the editor");
+  await page.evaluate(()=>window.navigationSelect("i32 RefactorProbe","value + 1"));
+  await page.keyboard.press("Control+.");
+  const extractMethod=page.getByRole("menuitem",{name:"Extract method",exact:true});
+  await extractMethod.waitFor({timeout:30000});
+  assert.equal(await page.locator(".sp-contextmenu").count(),1);
+  await page.screenshot({animations:"disabled",path:join(shots,"yog-extract-method-menu.png")});
+  await extractMethod.click();
+  await page.waitForFunction(()=>window.navigationDocument().includes("i32 Extracted(i32 value) { return value + 1; } return Extracted(value);"));
+  assert(await page.locator(".cm-language-symbol-method").count()>0);
+  await page.screenshot({animations:"disabled",path:join(shots,"yog-extract-method-applied.png")});
+  // Real diagnostic-driven interface generation: notifications traverse the
+  // same Tauri event boundary as in the actual desktop app.
+  await writeFile(join(src,"InterfaceAction.ys"),"interface ActionContract { i32 Measure(i32 value); void Stop(); }\nclass ActionImpl : ActionContract {\n}\n");
+  await page.goto(new URL("e2e/code-search.html?scriptNavigation&interfaceProbe",server.resolvedUrls.local[0]).href);
+  await page.waitForFunction(()=>typeof window.navigationSelect==="function");
+  await page.locator(".cm-lintRange-error").first().waitFor({timeout:30000});
+  await page.evaluate(()=>window.navigationSelect("class ActionImpl","ActionImpl",true));
+  await page.keyboard.press("Control+.");
+  const implement=page.getByRole("menuitem",{name:"Implement ActionContract (2)",exact:true});
+  await implement.waitFor({timeout:30000});
+  await page.screenshot({animations:"disabled",path:join(shots,"yog-implement-interface-menu.png")});
+  await implement.click();
+  await page.waitForFunction(()=>window.navigationDocument().includes("public i32 Measure(i32 value) => todo!();")&&window.navigationDocument().includes("public void Stop() => todo!();"));
+  await page.locator(".cm-lintRange-error").first().waitFor({state:"detached"});
+  await page.screenshot({animations:"disabled",path:join(shots,"yog-implement-interface-applied.png")});
+  await rm(join(src,"InterfaceAction.ys"));
+  // Actual snippet completion and eager type import, not fabricated options.
+  await writeFile(join(src,"Completion.ys"),"class SnippetTarget { public static i32 Multiply(i32 left, i32 right) => left * right; }\ni32 Use() => SnippetTarget.Mul;\n");
+  await page.goto(new URL("e2e/code-search.html?scriptNavigation&snippetProbe",server.resolvedUrls.local[0]).href);
+  await page.waitForFunction(()=>typeof window.navigationSelect==="function");
+  await page.evaluate(()=>window.navigationSelect("i32 Use()","Mul",true));
+  await page.keyboard.press("Control+Space");
+  const snippet=page.getByRole("option").filter({hasText:"Multiply"}).first();
+  await snippet.waitFor({timeout:30000});
+  await page.screenshot({animations:"disabled",path:join(shots,"yog-completion-menu.png")});
+  await snippet.click();
+  await page.waitForFunction(()=>window.navigationSelection()==="left");
+  await page.keyboard.type("3"); await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(()=>window.navigationSelection()),"right");
+  await page.keyboard.type("4"); await page.keyboard.press("Tab");
+  await page.waitForFunction(()=>window.navigationDocument().includes("SnippetTarget.Multiply(3, 4)"));
+  await page.screenshot({animations:"disabled",path:join(shots,"yog-snippet-applied.png")});
+  await rm(join(src,"Completion.ys"));
+  await writeFile(join(src,"AutoImport.ys"),"namespace Storage; public class ImportProbe {}");
+  await writeFile(join(src,"ImportUse.ys"),"void UseType(Imp value) { let x = move value; }\n");
+  await page.goto(new URL("e2e/code-search.html?scriptNavigation&importProbe",server.resolvedUrls.local[0]).href);
+  await page.waitForFunction(()=>typeof window.navigationSelect==="function");
+  await page.evaluate(()=>window.navigationSelect("void UseType","Imp",true));
+  await page.keyboard.press("Control+Space");
+  const autoImport=page.getByRole("option").filter({hasText:"ImportProbe"}).first();
+  await autoImport.waitFor({timeout:30000});
+  await page.screenshot({animations:"disabled",path:join(shots,"yog-auto-import-menu.png")});
+  await autoImport.click();
+  await page.waitForFunction(()=>window.navigationDocument().startsWith("using Storage;\n")&&window.navigationDocument().includes("ImportProbe value"));
+  await page.screenshot({animations:"disabled",path:join(shots,"yog-auto-import-applied.png")});
+  await rm(join(src,"ImportUse.ys"));
+  // Scroll a real multi-page source and return to the same viewport.
+  const scrollText=Array.from({length:270},(_,i)=>"i32 Scroll"+i+"(i32 value) { let result = value + 1; return result; }").join("\n")+"\n";
+  await writeFile(join(src,"Scroll.ys"),scrollText);
+  await page.goto(new URL("e2e/code-search.html?scriptNavigation&scrollProbe",server.resolvedUrls.local[0]).href);
+  await page.locator(".cm-lsp-code-lens").first().waitFor({timeout:30000});
+  await page.locator(".cm-lsp-inlay-hint").first().waitFor({timeout:30000});
+  await page.waitForTimeout(600);
+  const scrollRequests=method=>requestLog.filter(r=>r.method===method&&r.params?.textDocument?.uri?.endsWith("/Scroll.ys")).length;
+  const listStart=scrollRequests("textDocument/codeLens"), hintsStart=scrollRequests("textDocument/inlayHint");
+  await page.screenshot({animations:"disabled",path:join(shots,"yog-scroll-initial.png")});
+  await page.locator(".cm-scroller").first().evaluate(el=>{el.scrollTop=el.scrollHeight*.65;});
+  for(let i=0;i<60&&scrollRequests("textDocument/inlayHint")<=hintsStart;i++)await page.waitForTimeout(100);
+  assert(scrollRequests("textDocument/inlayHint")>hintsStart,"new viewport fetched only its new page");
+  await page.locator(".cm-lsp-inlay-hint").first().waitFor({timeout:30000});
+  await page.waitForTimeout(600);
+  const hintsAway=scrollRequests("textDocument/inlayHint");
+  assert.equal(scrollRequests("textDocument/codeLens"),listStart);
+  await page.screenshot({animations:"disabled",path:join(shots,"yog-scroll-away.png")});
+  await page.locator(".cm-scroller").first().evaluate(el=>{el.scrollTop=0;});
+  await page.waitForTimeout(900);
+  assert.equal(scrollRequests("textDocument/codeLens"),listStart);
+  assert.equal(scrollRequests("textDocument/inlayHint"),hintsAway);
+  await page.locator(".cm-lsp-inlay-hint").first().waitFor({timeout:30000});
+  await page.screenshot({animations:"disabled",path:join(shots,"yog-scroll-return.png")});
+  // Introduce a syntax mistake, then undo it. Existing unaffected paint
+  // survives and the language server remains usable after correction.
+  await page.evaluate(()=>window.navigationSelect("i32 Scroll0","value + 1"));
+  await page.keyboard.insertText("+");
+  await page.waitForFunction(()=>window.navigationDocument().includes("let result = +;"));
+  await page.locator(".cm-lintRange-error").first().waitFor({timeout:30000});
+  assert(await page.locator(".cm-language-symbol-method").count()>0);
+  await page.screenshot({animations:"disabled",path:join(shots,"yog-incomplete-syntax.png")});
+  await page.keyboard.press("Control+z");
+  await page.waitForFunction(()=>window.navigationDocument().includes("let result = value + 1;"));
+  await page.locator(".cm-lintRange-error").first().waitFor({state:"detached"});
+  await page.locator(".cm-lsp-code-lens").first().waitFor({timeout:30000});
+  await page.locator(".cm-lsp-inlay-hint").first().waitFor({timeout:30000});
+  assert.deepEqual(pageErrors,[],"no unhandled editor errors across malformed source and open/close");
+  console.log("Live Yog extract method, interface quick fix, snippets, auto-import, viewport cache and syntax recovery");
+
 
 
   await page.close();

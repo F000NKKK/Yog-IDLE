@@ -36,6 +36,7 @@ export class LspBridge {
       if (message.method && message.id !== undefined) {
         const result = message.method === "workspace/configuration" ? (message.params?.items ?? []).map(() => null) : null;
         this.#send({ id: message.id, result });
+        if (/^workspace\/(semanticTokens|inlayHint|codeLens)\/refresh$/.test(message.method)) this.onNotification?.(message);
       } else if (message.id !== undefined) {
         const waiter = this.#waiting.get(message.id);
         if (!waiter) continue;
@@ -43,6 +44,8 @@ export class LspBridge {
         clearTimeout(waiter.timer);
         if (message.error) waiter.reject(new Error(JSON.stringify(message.error)));
         else waiter.resolve(message.result);
+      } else if (message.method) {
+        this.onNotification?.(message);
       }
     }
   }

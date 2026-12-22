@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { bufferText, formatShortcut, getEditorView, Icon, IconButton, invokeCommand, languageFor, lspSession, openFile, QuickPick, type QuickPickFilter, type QuickPickItem, revealLine, searchWorkspaceSymbols, SymbolIcon, useT } from "substrate-platform-ui";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { bufferText, formatShortcut, getEditorView, Icon, IconButton, invokeCommand, languageFor, lspSession, openFile, QuickPick, type QuickPickFilter, type QuickPickItem, revealLine, searchWorkspaceSymbols, SymbolIcon, useFilesChanged, useWatchedFolders, useT } from "substrate-platform-ui";
 import { useActiveFileTab, useOpenFiles } from "../openFiles/OpenFilesContext";
 import { useProject, workspaceLspHost } from "../project/ProjectContext";
 import { files } from "../project/files";
-import { isWithin } from "../project/paths";
+import { isWithin, samePath } from "../project/paths";
 import { codeSymbolResults, mergeCodeSearchResults, type CodeSearchResult } from "./codeSearchResults";
 import { searchDrafts, useSearchUi } from "./searchUi";
 import "./search.css";
@@ -66,6 +66,28 @@ export function CodeSearch({ onClose, onDock, embedded, focusKey }: { onClose?: 
 
   const lineQuery = parseLineQuery(query);
   const root = project?.root ?? null;
+  const watcher = useId();
+  const [diskRevision, setDiskRevision] = useState(0);
+  useWatchedFolders("code-search:" + watcher, root ? [root] : []);
+  useFilesChanged(paths => {
+    if (root && paths.some(path => samePath(path, root) || isWithin(path, root))) {
+      refreshed.current = null;
+      setDiskRevision(value => value + 1);
+    }
+  });
+  // The tabs collection also changes for selection and other UI state.
+  // Compare exact loaded source snapshots rather than an edit counter/hash.
+  const overlays = useMemo(() => tabs.filter(tab => tab.textLoaded && root && isWithin(tab.path, root))
+    .map(tab => ({path:tab.path,text:bufferText(tab)})).sort((a,b)=>a.path.localeCompare(b.path)), [tabs,root]);
+  const stableOverlays = useRef(overlays);
+  if (stableOverlays.current.length !== overlays.length || overlays.some((item,index) =>
+      item.path !== stableOverlays.current[index].path || item.text !== stableOverlays.current[index].text)) stableOverlays.current=overlays;
+  const documents = mode === "files" ? null : stableOverlays.current;
+  const input = useMemo(()=>({root,query,mode,documents,diskRevision,inventory,languageServersEnabled,languages}),[root,query,mode,documents,diskRevision,inventory,languageServersEnabled,languages]);
+  const liveInput = useRef(input);
+  liveInput.current = input;
+  const [publishedInput, setPublishedInput] = useState<typeof input | null>(null);
+
 
   const filters: QuickPickFilter[] = [
     { id: "all", label: t("All") },
@@ -91,12 +113,12 @@ export function CodeSearch({ onClose, onDock, embedded, focusKey }: { onClose?: 
       if (active) setInventory({ root, paths: [] });
     });
     return () => { active = false; };
-  }, [root, languageServersEnabled]);
+  }, [root, languageServersEnabled, diskRevision]);
 
   useEffect(() => {
     const seq = ++requestSeq.current;
     const cancellation = new AbortController();
-    const current = () => seq === requestSeq.current && !cancellation.signal.aborted;
+    const current = () => seq === requestSeq.current && !cancellation.signal.aborted && liveInput.current === input;
     setResults([]);
     setError(null);
     if (!root || lineQuery || query.trim() === "") {
@@ -111,13 +133,13 @@ export function CodeSearch({ onClose, onDock, embedded, focusKey }: { onClose?: 
       let fileRows: CodeSearchResult[] = [];
       let symbolRows: CodeSearchResult[] = [];
       const publish = () => {
-        if (current()) setResults(mergeCodeSearchResults(fileRows, symbolRows, limit));
+        if (current()) { setResults(mergeCodeSearchResults(fileRows, symbolRows, limit)); setPublishedInput(input); }
       };
       const disk = fileSearch ? (async () => {
         try {
           const refresh = mode !== "text" && refreshed.current !== root;
           if (mode !== "text") refreshed.current = root;
-          const documents = mode === "text" ? tabsRef.current.filter(tab => tab.textLoaded).map(tab => ({ path: tab.path, text: bufferText(tab) })) : [];
+          const documents = mode === "text" ? input.documents ?? [] : [];
           fileRows = await invokeCommand<CodeSearchResult[]>(yog.code.codeSearch, {
             request: { root, query, mode: mode === "text" ? "text" : "files", refresh, limit, documents },
           });
@@ -154,11 +176,11 @@ export function CodeSearch({ onClose, onDock, embedded, focusKey }: { onClose?: 
       void Promise.allSettled([disk, semantic]).then(() => { if (current()) setBusy(false); });
     }, mode === "text" ? 200 : 120);
     return () => { clearTimeout(timer); cancellation.abort(); };
-  }, [root, query, mode, lineQuery !== null, inventory, languageServersEnabled, languages, t]);
+  }, [input, root, query, mode, lineQuery !== null, inventory, languageServersEnabled, languages, t]);
 
   const items = useMemo<Item[]>(
     () =>
-      results.map(r => ({
+      (publishedInput === input ? results : []).map(r => ({
         key: JSON.stringify([r.path, r.line, r.column, r.kind, r.name, r.container]),
         icon: <SymbolIcon kind={r.kind} size={16} />,
         label: r.name,
@@ -167,10 +189,11 @@ export function CodeSearch({ onClose, onDock, embedded, focusKey }: { onClose?: 
         detail: r.kind === "file" && r.line === null ? undefined : `${r.relPath}${r.line ? `:${r.line}` : ""}`,
         result: r,
       })),
-    [results],
+    [results, publishedInput, input],
   );
 
   function accept(item: Item) {
+    if(publishedInput !== liveInput.current) return;
     const r = item.result;
     onClose?.();
     openFile({ path: r.path, line: r.line ?? undefined, column: r.column ?? undefined });
