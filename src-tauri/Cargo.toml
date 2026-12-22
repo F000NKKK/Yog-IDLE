@@ -17,7 +17,7 @@ name = "yog_idle_tauri_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
-substrate-host-contract = "0.1.3"
+substrate-host-contract = "0.1.4"
 tauri-build = { version = "2.7", features = [] }
 # The front end's copy of the shared names (`src/data/yogIds.generated.ts`).
 yog-ids = "0.11.0"
@@ -41,10 +41,10 @@ substrate-project-domain = "0.1.0"
 substrate-project-toml = "0.1.0"
 substrate-state-json = "0.1.0"
 substrate-workspace-domain = "0.1.0"
-substrate-workspace-fs = "0.1.1"
+substrate-workspace-fs = "0.1.2"
 # Substrate's split contexts: the host contract (commands, events), searching,
 # running workflows, git.
-substrate-host-contract = "0.1.3"
+substrate-host-contract = "0.1.4"
 substrate-search-app = "0.1.0"
 substrate-search-domain = "0.1.0"
 substrate-search-ignore = "0.1.0"
@@ -58,7 +58,7 @@ substrate-run-toml = "0.1.0"
 # Substrate's host commands (the workspace, Source Control), as its UI calls them.
 substrate-lsp-domain = "0.3.0"
 substrate-lsp-toml = "0.3.0"
-tauri-plugin-substrate = { version = "=0.4.0", features = ["fs", "git", "lsp", "search", "state", "terminal"] }
+tauri-plugin-substrate = { version = "=0.5.0", features = ["fs", "git", "lsp", "search", "state", "terminal"] }
 tauri-plugin-window-state = "2"
 # Generated TypeScript of Yog's ids, and the one `yog` program name.
 yog-ids = "0.11.0"

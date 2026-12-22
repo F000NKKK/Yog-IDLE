@@ -133,11 +133,11 @@ Rust crate 通过 crates.io 获取；Substrate UI、Substrate Data TypeScript �
 
 严格测试模式需要这五个固定版本的模组示例；CI 使用已发布的 CLI 检查各编辑器。
 
-文本文档大纲使用共享 Substrate UI，跟随光标并支持名称与签名筛选。可视化设计器仍保留控件树。 固定的 Substrate UI 和 Rust crate 对应已发布的 Substrate Platform 0.6.0。
+文本文档大纲使用共享 Substrate UI，跟随光标并支持名称与签名筛选。可视化设计器仍保留控件树。 固定的 Substrate UI 和 Rust crate 对应已发布的 Substrate Platform 0.7.0。
 
 ```bash
 git clone https://github.com/F000NKKK/Substrate-Platform.git
-git -C Substrate-Platform checkout --detach f185b548e8177a6548f1d7ccc64bb4d242601e90
+git -C Substrate-Platform checkout --detach 9e60068e45cafcb235dccd8d43308d0a940cb338
 git clone https://github.com/F000NKKK/Substrate-Data.git
 git -C Substrate-Data checkout --detach 908920c087c15b0ac1ed5efc9d89cdfb296bffb8
 mkdir -p yog

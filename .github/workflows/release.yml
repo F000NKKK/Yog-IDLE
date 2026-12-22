@@ -62,7 +62,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Substrate-Platform
-          ref: 06d24dac6a24d5d39776531608baf53fe3582c7a # development UI; Rust packages stay on Substrate Platform 0.6.0
+          ref: 9e60068e45cafcb235dccd8d43308d0a940cb338 # Substrate Platform 0.7.0
           path: Substrate-Platform
       # Substrate Data's TypeScript port (substrate.paths.ts).
       - uses: actions/checkout@v7
