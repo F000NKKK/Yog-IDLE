@@ -278,9 +278,12 @@ try {
   // Both hierarchy requests go through the actual editor menu and a pinned shell panel.
   await page.goto(new URL("e2e/code-search.html?scriptNavigation&hierarchyNavigation", server.resolvedUrls.local[0]).href);
   await page.waitForFunction(() => typeof window.navigationPoint === "function");
-  const scriptContract = await page.evaluate(() => window.navigationPoint("interface ScriptContract", "ScriptContract"));
+  // Code lenses insert lines asynchronously after editor creation. Wait for the real
+  // server lens before measuring coordinates, otherwise the pointer may hit another symbol.
+  await page.locator(".cm-editor").getByText("References: 0", { exact: true }).first().waitFor({ timeout: 30000 });
   const typeHierarchy = page.getByRole("menuitem", { name: "Type Hierarchy", exact: true });
   for (let attempt = 0; attempt < 20; attempt++) {
+    const scriptContract = await page.evaluate(() => window.navigationPoint("interface ScriptContract", "ScriptContract"));
     await page.mouse.click(scriptContract.x, scriptContract.y, { button: "right" });
     if (await typeHierarchy.isEnabled()) break;
     await page.keyboard.press("Escape");
