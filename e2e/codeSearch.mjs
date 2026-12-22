@@ -587,10 +587,17 @@ try {
   await writeFile(join(src,"Formatting.ys"),formatText);
   await page.goto(new URL("e2e/code-search.html?scriptNavigation&formatProbe",server.resolvedUrls.local[0]).href);
   await page.waitForFunction(()=>typeof window.navigationSelect==="function");
-  await page.evaluate(()=>window.navigationSelect("i32 B","i32 B=2;"));
-  const formatSelection=await page.evaluate(()=>window.navigationPoint("i32 B","B"));
-  await page.mouse.click(formatSelection.x,formatSelection.y,{button:"right"});
-  await page.getByRole("menuitem",{name:"Format Selection",exact:true}).click();
+  const selectionCommand=page.getByRole("menuitem",{name:"Format Selection",exact:true});
+  for(let attempt=0;attempt<30;attempt++){
+    await page.evaluate(()=>window.navigationSelect("i32 B","i32 B=2;"));
+    const formatSelection=await page.evaluate(()=>window.navigationPoint("i32 B","B"));
+    await page.mouse.click(formatSelection.x,formatSelection.y,{button:"right"});
+    if(await selectionCommand.isEnabled({timeout:1000}).catch(()=>false))break;
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+  }
+  assert(await selectionCommand.isEnabled(),"range formatting capability is ready");
+  await selectionCommand.click();
   await page.waitForFunction(()=>window.navigationDocument()==="mod FormatProbe {\n i32 A=1;\n i32 B = 2;\n}\n");
   await page.screenshot({animations:"disabled",path:join(shots,"yog-format-selection.png")});
   await page.keyboard.press("Shift+Alt+f");
@@ -671,6 +678,11 @@ try {
   assert.equal(await page.evaluate(()=>window.navigationDocument()),pullSource);
   await contractPreview.locator("ins").first().waitFor();
   assert((await contractPreview.locator("ins").allTextContents()).join("\n").includes("i32 Read(i32 value);"));
+  const beforeContract=contractPreview.locator(".sp-rename-diff-line").nth(0).locator("code");
+  const afterContract=contractPreview.locator(".sp-rename-diff-line").nth(1).locator("code");
+  assert.equal(await beforeContract.textContent(),"interface PullContract {}");
+  assert.equal(await afterContract.textContent(),"interface PullContract {\n    i32 Read(i32 value);\n}");
+  assert.equal(await afterContract.locator(".cm-language-symbol-method").textContent(),"Read");
   await page.screenshot({animations:"disabled",path:join(shots,"yog-pull-member-preview.png")});
   await contractPreview.getByRole("button",{name:"Apply",exact:true}).click();
   await page.waitForFunction(()=>window.navigationDocument().includes("interface PullContract {\n    i32 Read(i32 value);\n}")&&window.navigationDocument().includes("public i32 Read(i32 value) => value + 1;"));
@@ -701,6 +713,9 @@ try {
     const group=panel.locator("details.sp-rename-file-group").filter({has:page.getByText(filename,{exact:true})});
     await group.locator("ins").first().waitFor();
     assert((await group.locator("ins").allTextContents()).join("\n").includes(inserted));
+    const roles=filename==="IFileProbe.ys"?[["type","IFileProbe"],["method","Measure"],["parameter","value"]]:[["type","MoveProbe"],["method","Read"]];
+    for(const [role,name] of roles)assert((await group.locator("ins .cm-language-symbol-"+role).allTextContents()).includes(name),`semantic ${role}: ${name}`);
+    assert(requestLog.some(entry=>entry.language==="yog-script"&&entry.method==="workspace/semanticTokensPreview"&&entry.params.documents.some(doc=>doc.uri.endsWith("/"+filename))),"proposed source analyzed through LSP");
     assert.equal(await page.evaluate(()=>window.navigationDocument()),original);
     await assert.rejects(readFile(join(src,filename),"utf8"),{code:"ENOENT"});
     await page.screenshot({animations:"disabled",path:join(shots,shot+"-preview.png")});
