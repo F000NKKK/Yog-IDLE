@@ -4,6 +4,8 @@
 extensions = ["rs"]
 [language.rust.server]
 command = "rust-analyzer"
+# Prepare only a workspace declaring a Yog project; ordinary Cargo projects are untouched.
+preparation = { marker = "yog.toml", command = "yog", args = ["prepare", "--json"], result_field = "manifestPath", initialization_array = "linkedProjects", timeout_ms = 30000 }
 # The rustup proxy must use the same installed channel as the Yog SDK,
 # even when the user has a different default toolchain or none at all.
 env = { RUSTUP_TOOLCHAIN = "1.100.0" }

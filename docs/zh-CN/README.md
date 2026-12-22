@@ -17,7 +17,7 @@
 按 **Ctrl+空格** 打开建议，按 **Tab** 接受。将鼠标悬停在符号或字段上可查看文档。
 建议窗口关闭时，Tab 插入缩进。分析器能够定位定义时，按 **F12** 或 **Shift+单击** 可跳转。
 
-- **Rust (.rs)：**安装 `rust-analyzer`（例如运行 `rustup component add rust-analyzer rust-src`），打开项目；IDLE 会在首次打开 Rust 文件时自动启动服务器。服务器返回的 rustdoc 注释显示在悬停提示和补全详情中。
+- **Rust (.rs)：**安装 `rust-analyzer`（例如运行 `rustup component add --toolchain 1.100.0 rust-analyzer rust-src`），打开项目；IDLE 会在首次打开 Rust 文件时自动启动服务器。服务器返回的 rustdoc 注释显示在悬停提示和补全详情中。 对于根目录含有 `yog.toml` 的项目，内置目录会运行 `yog prepare --json`（CLI 0.59.0 或更高版本），并将生成的 Cargo 清单传给 rust-analyzer；普通 Cargo 项目不受影响。
 - **YAML (.yaml, .yml)：**将 [`yaml-language-server`](https://github.com/redhat-developer/yaml-language-server) 加入 PATH（例如运行 `npm install -g yaml-language-server`），，然后打开 YAML 文件。可在文件首行写入 `# yaml-language-server: $schema=./schema.json` 来指定本地架构。补全和悬停文档由服务器提供；仅打开可信项目，或者在工具菜单中禁用不可信工作区的语言服务器。
 - **TOML（.toml，包括 Cargo.toml）：**将[支持语言服务器的 Taplo CLI](https://taplo.tamasfe.dev/cli/installation/cargo.html) 加入 PATH，，然后打开 TOML 文件。Taplo 根据架构提供补全和文档。可在文件顶部通过 `#:schema ./cargo.schema.json` 指定本地架构。
 - **Yog Script (.ys)：**配套的 Yog CLI 提供补全、语义高亮、定义跳转及来自 `///` 注释的文档。

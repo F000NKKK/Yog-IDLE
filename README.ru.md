@@ -208,7 +208,7 @@ git -C yog/Yog-VLSI sparse-checkout set --no-cone /resources/block/alu_side_diam
 git -C yog/Yog-VLSI checkout --detach ce919ffa883c52313a6151bd1b356e7ac1549122
 
 npm ci --prefix Substrate-Platform/ui
-cargo +1.100.0 install --locked --version 0.58.1 yog-cli
+cargo +1.100.0 install --locked --version 0.59.0 yog-cli
 cd yog/Yog-IDLE
 npm ci
 YOG_REQUIRE_CLI=1 npm test

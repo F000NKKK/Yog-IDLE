@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: 6febe0e1e975025a1610e8016dd85d9f57f0a48c # source corresponding to yog-cli 0.58.1
+          ref: 9e8e940a70616264a481015bc4c3064cff0471ae # source corresponding to yog-cli 0.59.0
           path: yog/Yog-Mod-Loader
 
       # The real content fixtures used by shapeEditors.test.ts must not be skipped in CI.
@@ -67,7 +67,8 @@ jobs:
         working-directory: yog/Yog-IDLE
         run: |
           rustup show active-toolchain || rustup toolchain install
-          cargo install --debug --locked --version 0.58.1 --root "${{ runner.temp }}/yog-cli" yog-cli
+          cargo install --debug --locked --version 0.59.0 --root "${{ runner.temp }}/yog-cli" yog-cli
+          echo "${{ runner.temp }}/yog-cli/bin" >> "$GITHUB_PATH"
 
       - name: Check IDLE Rust formatting
         working-directory: yog/Yog-IDLE/src-tauri
@@ -112,3 +113,8 @@ jobs:
           rustup component add --toolchain 1.100.0 rust-analyzer rust-src
           cargo test --locked --lib toolchain::tools::tests
           cargo test --locked --lib toolchain::tools::tests::installed_rust_lsp_components_are_detected -- --ignored
+          cargo test --locked --lib toolchain::tools::tests::installed_cli_reports_its_real_identity -- --ignored
+
+      - name: Real published CLI prepares a project for rust-analyzer
+        working-directory: yog/Yog-IDLE
+        run: python3 ../Yog-Mod-Loader/scripts/test-ide-rust-analyzer.py "${{ runner.temp }}/yog-cli/bin/yog" 1.100.0

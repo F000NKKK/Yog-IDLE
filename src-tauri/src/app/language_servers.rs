@@ -32,6 +32,20 @@ mod tests {
     }
 
     #[test]
+    fn rust_workspace_preparation_is_declared_in_the_catalog() {
+        let catalog = definitions().unwrap();
+        let rust = catalog.find("rust").unwrap().server.as_ref().unwrap();
+        let preparation = rust.preparation.as_ref().unwrap();
+        assert_eq!(preparation.marker, "yog.toml");
+        assert_eq!(preparation.command, "yog");
+        assert_eq!(preparation.args, ["prepare", "--json"]);
+        assert_eq!(preparation.result_field, "manifestPath");
+        assert_eq!(preparation.initialization_array, "linkedProjects");
+        assert_eq!(preparation.timeout_ms, 30_000);
+        assert!(preparation.is_valid());
+    }
+
+    #[test]
     fn catalog_can_register_another_format_without_application_logic() {
         let catalog = substrate_lsp_toml::parse_languages(&format!(
             "{}\n[language.example]\nextensions = [\"example\"]\nserver = {{ command = \"example-lsp\" }}",
