@@ -186,7 +186,7 @@ pub struct Status {
 }
 
 const REQUIRED_RUST: &str = env!("CARGO_PKG_RUST_VERSION");
-/// Published CLI used for IDLE 2.7 editor integration tests.
+/// Minimum published CLI required by the editor.
 const REQUIRED_CLI: &str = ">=0.58.1";
 
 #[derive(Deserialize)]
@@ -206,6 +206,25 @@ fn read_doctor(binary: &Path) -> Option<Doctor> {
         return None;
     }
     serde_json::from_slice(&out.stdout).ok()
+}
+
+/// Old CLI releases can answer `--version` without supporting JSON doctor.
+fn version_from_banner(stdout: &str) -> Option<String> {
+    let line = stdout.lines().next()?.trim();
+    let version = line.strip_prefix("yog ")?;
+    (version.split('.').count() == 3 && stable_version(version)).then(|| version.to_owned())
+}
+
+fn read_cli_version(binary: &Path) -> Option<String> {
+    let out = process::command(binary)
+        .arg("--version")
+        .env("PATH", joined_path())
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    version_from_banner(std::str::from_utf8(&out.stdout).ok()?)
 }
 
 fn stable_version(version: &str) -> bool {
@@ -311,6 +330,12 @@ pub fn status() -> Status {
         .and_then(|c| c.newest(id::INSTALLER).map(|i| i.path.clone()));
     let binary = crate::toolchain::cli::binary();
     let doctor = binary.as_deref().and_then(read_doctor);
+    // Show an older CLI's actual installed version, but do not infer
+    // compatibility from the banner: that still requires a valid doctor.
+    let cli_version = doctor
+        .as_ref()
+        .map(|d| d.cli_version.clone())
+        .or_else(|| binary.as_deref().and_then(read_cli_version));
     let channel = doctor
         .as_ref()
         .map(|d| d.rust_toolchain.as_str())
@@ -329,7 +354,7 @@ pub fn status() -> Status {
     let (rust_analyzer, rust_source_ready) = rust_lsp_status();
     Status {
         yog: binary.map(|p| p.display().to_string()),
-        cli_version: doctor.as_ref().map(|d| d.cli_version.clone()),
+        cli_version,
         cli_compatible: cli_compatible(doctor.as_ref()),
         loader_sdk: resolver
             .and_then(|r| r.loader_sdk())
@@ -379,6 +404,20 @@ mod tests {
             rust_toolchain: rust_toolchain.into(),
             rustc: rustc.map(str::to_owned),
         }
+    }
+
+    #[test]
+    fn legacy_cli_banner_reports_the_installed_version_only() {
+        assert_eq!(version_from_banner("yog 0.57.1\n").as_deref(), Some("0.57.1"));
+        assert_eq!(version_from_banner("yog 0.59.0\r\n").as_deref(), Some("0.59.0"));
+        assert!(version_from_banner("cargo 0.59.0").is_none());
+        assert!(version_from_banner("yog error").is_none());
+        assert!(version_from_banner("yog 0.59").is_none());
+        assert!(version_from_banner("yog 0.59.0 error").is_none());
+        assert!(version_from_banner("yog").is_none());
+        assert!(version_from_banner("yog 0.59.0-beta.1").is_none());
+        // A banner alone never proves doctor/toolchain compatibility.
+        assert!(!cli_compatible(None));
     }
 
     #[test]
