@@ -21,6 +21,7 @@ assets = { "linux-x86_64" = "_amd64.AppImage", "windows-x86_64" = "_x64-setup.ex
 [product.source.system]
 assets = { "linux-x86_64" = "_amd64.deb" }
 needs = ["libwebkit2gtk-4.1.so.0", "libjavascriptcoregtk-4.1.so.0", "libsoup-3.0.so.0", "libgtk-3.so.0"]
+debian = { package = "yog-idle", asset_prefix = "Yog.IDLE_", tag_prefix = "v" }
 
 # ── Workloads ──────────────────────────────────────────────────────────────
 
