@@ -718,6 +718,51 @@ try {
   assert.deepEqual(pageErrors,[]);
   console.log("Live Yog Script interface and type extraction to exclusive new files");
 
+  await writeFile(join(src,"Combined.ys"),"class KeepProbe {}\n");
+  const propertySource="interface PropertyContract {}\nclass PropertyReader : PropertyContract {\n    public i32 Count { get; set; }\n}\n";
+  const baseSource="public class BaseShell {\n}\npublic class DerivedShell : BaseShell {\n    public i32 Read(i32 value) => value + 1;\n    public i32 Count => 3;\n}\n";
+  await writeFile(join(src,"PropertyPull.ys"),propertySource);
+  await writeFile(join(src,"PropertySecond.ys"),"class PropertySecond : PropertyContract { public i32 Count { get; set; } }\n");
+  await writeFile(join(src,"BasePull.ys"),baseSource);
+  await writeFile(join(src,"UseBase.ys"),"i32 UseBase(DerivedShell reader) => reader.Read(2);\n");
+  async function reviewMemberMove(line,word,title,before,after,inserted,shot) {
+    await page.evaluate(({line,word})=>window.navigationSelect(line,word,true),{line,word});
+    const position=await page.evaluate(({line,word})=>window.navigationPoint(line,word),{line,word});
+    await openStructuralQuickActions(position);
+    const action=page.locator(".sp-contextmenu-submenu").getByRole("menuitem",{name:title,exact:true});
+    await action.waitFor({timeout:30000});
+    await page.screenshot({animations:"disabled",path:join(shots,shot+"-menu.png")});
+    await action.click();
+    const panel=page.locator(".sp-rename-dock");
+    await panel.getByRole("button",{name:"Apply",exact:true}).waitFor();
+    await panel.locator("ins").first().waitFor();
+    assert((await panel.locator("ins").allTextContents()).join("\n").includes(inserted));
+    assert.equal(await page.evaluate(()=>window.navigationDocument()),before);
+    await page.screenshot({animations:"disabled",path:join(shots,shot+"-preview.png")});
+    await panel.getByRole("button",{name:"Apply",exact:true}).click();
+    await page.waitForFunction(expected=>window.navigationDocument()===expected,after);
+    await page.screenshot({animations:"disabled",path:join(shots,shot+"-applied.png")});
+  }
+  await page.goto(new URL("e2e/code-search.html?scriptNavigation&propertyPull",server.resolvedUrls.local[0]).href);
+  await page.waitForFunction(()=>typeof window.navigationSelect==="function");
+  await page.locator(".cm-lsp-code-lens").first().waitFor({timeout:30000});
+  const propertyChanged=propertySource.replace("interface PropertyContract {}","interface PropertyContract {\n    i32 Count { get; set; }\n}");
+  await reviewMemberMove("public i32 Count","Count","Pull property up to PropertyContract",propertySource,propertyChanged,"i32 Count { get; set; }","yog-pull-property");
+  await page.goto(new URL("e2e/code-search.html?scriptNavigation&basePull",server.resolvedUrls.local[0]).href);
+  await page.waitForFunction(()=>typeof window.navigationSelect==="function");
+  await page.locator(".cm-lsp-code-lens").first().waitFor({timeout:30000});
+  const methodLine="    public i32 Read(i32 value) => value + 1;\n";
+  const getterLine="    public i32 Count => 3;\n";
+  const baseWithMethod=baseSource.replace(methodLine,"").replace("class BaseShell {\n","class BaseShell {\n"+methodLine);
+  const baseWithBoth=baseWithMethod.replace(getterLine,"").replace(methodLine,methodLine+getterLine);
+  await reviewMemberMove("public i32 Read","Read","Pull implementation up to BaseShell",baseSource,baseWithMethod,methodLine.trim(),"yog-pull-base-method");
+  // The caret now targets the remaining authored getter in DerivedShell.
+  await reviewMemberMove("public i32 Count","Count","Pull implementation up to BaseShell",baseWithMethod,baseWithBoth,getterLine.trim(),"yog-pull-base-getter");
+  assert.match(await readFile(join(src,"UseBase.ys"),"utf8"),/reader.Read\(2\)/);
+  assert.deepEqual(pageErrors,[]);
+  console.log("Live Yog property contract and base implementation movement through reviewed edits");
+
+
 
 
 

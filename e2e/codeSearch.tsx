@@ -73,6 +73,8 @@ const extractContractText="public class ExtractExample {\n    public i32 Measure
 const pullContractText="interface PullContract {}\nclass PullReader : PullContract { public i32 Read(i32 value) => value + 1; }\ni32 UsePull(PullReader reader) => reader.Read(2);\n";
 const fileContractText="public class FileProbe {\n    public i32 Measure(i32 value) => value;\n}\n";
 const moveTypeText="public class MoveProbe { public i32 Read() => 3; }\nclass KeepProbe {}\n";
+const propertyPullText="interface PropertyContract {}\nclass PropertyReader : PropertyContract {\n    public i32 Count { get; set; }\n}\n";
+const basePullText="public class BaseShell {\n}\npublic class DerivedShell : BaseShell {\n    public i32 Read(i32 value) => value + 1;\n    public i32 Count => 3;\n}\n";
 function scriptFixture() {
   const params=new URLSearchParams(location.search);
   if(params.has("interfaceProbe"))return {file:"InterfaceAction.ys",text:interfaceProbeText};
@@ -80,6 +82,8 @@ function scriptFixture() {
   if(params.has("importProbe"))return {file:"ImportUse.ys",text:importProbeText};
   if(params.has("extractContract"))return {file:"ExtractContract.ys",text:extractContractText};
   if(params.has("fileContract"))return {file:"FileContract.ys",text:fileContractText};
+  if(params.has("propertyPull"))return {file:"PropertyPull.ys",text:propertyPullText};
+  if(params.has("basePull"))return {file:"BasePull.ys",text:basePullText};
   if(params.has("moveType"))return {file:"Combined.ys",text:moveTypeText};
   if(params.has("pullContract"))return {file:"PullContract.ys",text:pullContractText};
   if(params.has("formatProbe"))return {file:"Formatting.ys",text:formatProbeText};
