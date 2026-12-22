@@ -51,7 +51,7 @@ function exposeNavigationPoint(view: EditorView) {
   });
 }
 
-const navigationText = "mod support;\npub fn run() -> u32 { support::read_symbol() }\ntrait Readable { fn read(&self); }\nstruct First;\nstruct Second;\nimpl Readable for First { fn read(&self) {} }\nimpl Readable for Second { fn read(&self) {} }\nfn use_type() { let reader = First; reader.read(); }\nfn assist_probe() {\n    let inferred = 41_u32;\n    let _ = inferred;\n}\nfn snippet_target(value: u32) -> u32 { value }\nfn snippet_probe() {\n    snip\n}\n\nfn refactor_probe(value: u32) -> u32 { value + 1 }\ntrait ImplementProbe { fn produce(&self) -> u32; }\nstruct ImplementTarget;\nimpl ImplementProbe for ImplementTarget {}\n";
+const navigationText = "mod support;\npub fn run() -> u32 { support::read_symbol() }\ntrait Readable { fn read(&self); }\nstruct First;\nstruct Second;\nimpl Readable for First { fn read(&self) {} }\nimpl Readable for Second { fn read(&self) {} }\nfn use_type() { let reader = First; reader.read(); }\nfn assist_probe() {\n    let inferred = 41_u32;\n    let _ = inferred;\n}\nfn snippet_target(value: u32) -> u32 { value }\nfn snippet_probe() {\n    snip\n}\n\nfn refactor_probe(value: u32) -> u32 { value + 1 }\ntrait ImplementProbe { fn produce(&self) -> u32; }\nstruct ImplementTarget;\nimpl ImplementProbe for ImplementTarget {}\nstruct ExtractProbe;\nimpl ExtractProbe { fn measure(&self) -> u32 { 4 } }\n";
 function RustNavigationEditor({ root }: { root: string }) {
   const path = root + "/src/lib.rs";
   const extensions = useMemo(() => [lspExtension(lspSession(workspaceLspHost, root, "rust"), path)], [root, path]);
@@ -68,11 +68,13 @@ const interfaceProbeText = "interface ActionContract { i32 Measure(i32 value); v
 const snippetProbeText = "class SnippetTarget { public static i32 Multiply(i32 left, i32 right) => left * right; }\ni32 Use() => SnippetTarget.Mul;\n";
 const importProbeText = "void UseType(Imp value) { let x = move value; }\n";
 const scrollProbeText = Array.from({length:270},(_,i)=>"i32 Scroll"+i+"(i32 value) { let result = value + 1; return result; }").join("\n")+"\n";
+const formatProbeText = "mod FormatProbe {\n i32 A=1;\n i32 B=2;\n}\n";
 function scriptFixture() {
   const params=new URLSearchParams(location.search);
   if(params.has("interfaceProbe"))return {file:"InterfaceAction.ys",text:interfaceProbeText};
   if(params.has("snippetProbe"))return {file:"Completion.ys",text:snippetProbeText};
   if(params.has("importProbe"))return {file:"ImportUse.ys",text:importProbeText};
+  if(params.has("formatProbe"))return {file:"Formatting.ys",text:formatProbeText};
   if(params.has("scrollProbe"))return {file:"Scroll.ys",text:scrollProbeText};
   return {file:"Use.ys",text:yogNavigationText};
 }

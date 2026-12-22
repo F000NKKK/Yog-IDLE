@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Substrate-Platform
-          ref: a5027fe731f9d3738e752c512d8908736a0b523e # development UI; Rust packages stay on Substrate Platform 0.6.0
+          ref: 5a8eb9c0c71d7f3f19e7a73052c4fd1d54dfee73 # development UI; Rust packages stay on Substrate Platform 0.6.0
           path: Substrate-Platform
       - uses: actions/checkout@v7
         with:

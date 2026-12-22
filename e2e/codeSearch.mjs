@@ -18,7 +18,7 @@ const src = join(root, "src");
 await mkdir(src);
 await mkdir(shots, { recursive: true });
 await writeFile(join(root, "yog.toml"), '[mod]\nid = "search-probe"\nname = "Search probe"\nversion = "0.1.0"\ndescription = "Search test"\n');
-await writeFile(join(src, "lib.rs"), "mod support;\npub fn run() -> u32 { support::read_symbol() }\ntrait Readable { fn read(&self); }\nstruct First;\nstruct Second;\nimpl Readable for First { fn read(&self) {} }\nimpl Readable for Second { fn read(&self) {} }\nfn use_type() { let reader = First; reader.read(); }\nfn assist_probe() {\n    let inferred = 41_u32;\n    let _ = inferred;\n}\nfn snippet_target(value: u32) -> u32 { value }\nfn snippet_probe() {\n    snip\n}\n\nfn refactor_probe(value: u32) -> u32 { value + 1 }\ntrait ImplementProbe { fn produce(&self) -> u32; }\nstruct ImplementTarget;\nimpl ImplementProbe for ImplementTarget {}\n");
+await writeFile(join(src, "lib.rs"), "mod support;\npub fn run() -> u32 { support::read_symbol() }\ntrait Readable { fn read(&self); }\nstruct First;\nstruct Second;\nimpl Readable for First { fn read(&self) {} }\nimpl Readable for Second { fn read(&self) {} }\nfn use_type() { let reader = First; reader.read(); }\nfn assist_probe() {\n    let inferred = 41_u32;\n    let _ = inferred;\n}\nfn snippet_target(value: u32) -> u32 { value }\nfn snippet_probe() {\n    snip\n}\n\nfn refactor_probe(value: u32) -> u32 { value + 1 }\ntrait ImplementProbe { fn produce(&self) -> u32; }\nstruct ImplementTarget;\nimpl ImplementProbe for ImplementTarget {}\nstruct ExtractProbe;\nimpl ExtractProbe { fn measure(&self) -> u32 { 4 } }\n");
 await writeFile(join(src, "support.rs"), "pub struct RustReader;\npub fn read_symbol() -> u32 { 4 }\n");
 await writeFile(join(src, "Reader.ys"), "class ScriptReader {\n    static i32 ReadSymbol() => 3;\n}\n");
 await writeFile(join(src, "Use.ys"), "ScriptReader UseReader() { let reader = new ScriptReader(); return reader; }\ninterface ScriptContract { i32 Read(i32 value); }\nclass ScriptFold {\n    i32 Value;\n}\ni32 RunHierarchy() => HierarchyTarget.Compute(3);\ni32 RefactorProbe(i32 value) { return value + 1; }\n");
@@ -61,6 +61,7 @@ async function start(language) {
       } : {},
     });
     assert(result.capabilities.workspaceSymbolProvider, result);
+    console.log(language, "supports type hierarchy:", !!result.capabilities.typeHierarchyProvider, "range formatting:", !!result.capabilities.documentRangeFormattingProvider);
     bridge.notify("initialized");
     return { bridge, capabilities: result.capabilities };
   })();
@@ -239,6 +240,8 @@ try {
     const action = page.getByRole("menuitem", { name }).first();
     await action.waitFor({ timeout: 30000 });
     assert.equal(await page.locator(".sp-contextmenu").count(), 1);
+    assert.equal(await page.locator(".sp-contextmenu-submenu").count(), 1);
+    assert(await page.locator(".sp-contextmenu").getByRole("menuitem", {name:/^Copy/}).isVisible());
     await page.screenshot({ animations: "disabled", path: join(shots, label + "-menu.png") });
     const before = await page.evaluate(() => window.navigationDocument());
     await action.click();
@@ -256,6 +259,33 @@ try {
   await rustRefactor("rust-inline-variable", "let _ = inferred", "inferr", /inline.*(local|variable)/i, "let _ = 41_u32", true);
   await rustRefactor("rust-implement-trait", "impl ImplementProbe", "ImplementPr", /implement.*missing|add.*missing.*member/i, "impl ImplementProbe for ImplementTarget\\s*\\{[\\s\\S]*fn produce", true);
   console.log("Live rust-analyzer extract variable/function, inline variable and missing trait members");
+  // A right click on an inherent implementation offers the actual analyzer's
+  // trait extraction inside the complete editor menu, not a second popup.
+  await page.evaluate(()=>window.navigationSelect("impl ExtractProbe","ExtractProbe",true));
+  const implPoint=await page.evaluate(()=>window.navigationPoint("impl ExtractProbe","ExtractProbe"));
+  await page.mouse.click(implPoint.x,implPoint.y,{button:"right"});
+  const quick=page.locator(".sp-contextmenu").getByRole("menuitem",{name:/^Quick Actions and Refactorings/});
+  await quick.waitFor({timeout:30000});
+  await quick.hover();
+  const traitAction=page.locator(".sp-contextmenu-submenu").getByRole("menuitem",{name:/generate.*trait|extract.*trait/i}).first();
+  await traitAction.waitFor({timeout:30000});
+  assert(await page.locator(".sp-contextmenu").getByRole("menuitem",{name:/^Copy/}).isVisible());
+  await page.screenshot({animations:"disabled",path:join(shots,"rust-extract-trait-menu.png")});
+  const beforeTrait=await page.evaluate(()=>window.navigationDocument());
+  await traitAction.click();
+  await page.waitForFunction(()=>/trait\s+\w+\s*\{/.test(window.navigationDocument())&&/impl\s+\w+\s+for ExtractProbe/.test(window.navigationDocument()));
+  await page.screenshot({animations:"disabled",path:join(shots,"rust-extract-trait-applied.png")});
+  await page.keyboard.press("Control+z");
+  await page.waitForFunction(before=>window.navigationDocument()===before,beforeTrait);
+  // Format Document is the actual rustfmt result, through the same full menu.
+  await page.evaluate(()=>window.navigationSelect("fn refactor_probe","value + 1",true));
+  const formatPoint=await page.evaluate(()=>window.navigationPoint("fn refactor_probe","value + 1"));
+  await page.mouse.click(formatPoint.x,formatPoint.y,{button:"right"});
+  await page.getByRole("menuitem",{name:/^Format Document/}).click();
+  await page.waitForFunction(()=>window.navigationDocument().includes("fn refactor_probe(value: u32) -> u32 {\n    value + 1\n}"));
+  await page.screenshot({animations:"disabled",path:join(shots,"rust-format-document.png")});
+  console.log("Live rust-analyzer generate trait from impl and rustfmt, full menu remains visible");
+
 
   await page.goto(new URL("e2e/code-search.html?hierarchyNavigation", server.resolvedUrls.local[0]).href);
   await page.waitForFunction(() => typeof window.navigationPoint === "function");
@@ -390,6 +420,8 @@ try {
   await extract.waitFor({ timeout: 30000 });
   assert.equal(await page.locator(".sp-contextmenu").count(),1);
   assert.equal(await page.locator(".sp-code-action-menu").count(),0);
+  assert.equal(await page.locator(".sp-contextmenu-submenu").count(),1);
+  assert(await page.locator(".sp-contextmenu").getByRole("menuitem",{name:/^Copy/}).isVisible());
   await page.screenshot({ animations: "disabled", path: join(shots, "yog-extract-variable.png") });
   await extract.click();
   await page.waitForFunction(() => window.navigationDocument().includes("let result = value + 1; return result;"));
@@ -504,6 +536,22 @@ try {
   await page.locator(".cm-lsp-inlay-hint").first().waitFor({timeout:30000});
   assert.deepEqual(pageErrors,[],"no unhandled editor errors across malformed source and open/close");
   console.log("Live Yog extract method, interface quick fix, snippets, auto-import, viewport cache and syntax recovery");
+  const formatText="mod FormatProbe {\n i32 A=1;\n i32 B=2;\n}\n";
+  await writeFile(join(src,"Formatting.ys"),formatText);
+  await page.goto(new URL("e2e/code-search.html?scriptNavigation&formatProbe",server.resolvedUrls.local[0]).href);
+  await page.waitForFunction(()=>typeof window.navigationSelect==="function");
+  await page.evaluate(()=>window.navigationSelect("i32 B","i32 B=2;"));
+  const formatSelection=await page.evaluate(()=>window.navigationPoint("i32 B","B"));
+  await page.mouse.click(formatSelection.x,formatSelection.y,{button:"right"});
+  await page.getByRole("menuitem",{name:"Format Selection",exact:true}).click();
+  await page.waitForFunction(()=>window.navigationDocument()==="mod FormatProbe {\n i32 A=1;\n i32 B = 2;\n}\n");
+  await page.screenshot({animations:"disabled",path:join(shots,"yog-format-selection.png")});
+  await page.keyboard.press("Shift+Alt+f");
+  await page.waitForFunction(()=>window.navigationDocument()==="mod FormatProbe {\n    i32 A = 1;\n    i32 B = 2;\n}\n");
+  await page.screenshot({animations:"disabled",path:join(shots,"yog-format-document.png")});
+  assert.deepEqual(pageErrors,[]);
+  console.log("Live Yog document and selection formatting preserve unselected source");
+
 
 
 
