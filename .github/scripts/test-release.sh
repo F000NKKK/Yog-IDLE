@@ -29,7 +29,7 @@ case "$*" in
   'api '*'/releases/123')
     draft=true
     [[ ! -e "$MOCK_PUBLISHED" ]] || draft=false
-    names='["app_1.2.3_amd64.AppImage","app_1.2.3_x64-setup.exe","app_1.2.3_universal.app.tar.gz","app_1.2.3_amd64.deb"]'
+    names='["app_1.2.3_amd64.AppImage","app_1.2.3_x64-setup.exe","app_1.2.3_universal.app.tar.gz","app_1.2.3_amd64.deb","installer-catalog.toml"]'
     jq -nc --arg sha "${MOCK_DRAFT_SHA:-$MOCK_SHA}" --argjson draft "$draft" --argjson names "$names" --arg issue "${MOCK_ASSET_ISSUE:-}" '
       {id:123,tag_name:"v1.2.3",draft:$draft,target_commitish:$sha,assets:($names | map({name:.,state:"uploaded",size:42}))}
       | if $issue == "missing" then .assets |= .[:-1]

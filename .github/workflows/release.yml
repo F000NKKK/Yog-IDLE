@@ -119,6 +119,26 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.release.outputs.source_sha }}
+      - name: Attach the repository's catalog before publication
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ needs.release.outputs.tag }}
+          SOURCE_SHA: ${{ needs.release.outputs.source_sha }}
+          RELEASE_ID: ${{ needs.release.outputs.release_id }}
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$SOURCE_SHA" ]]
+          test -s installer/catalog.toml
+          release="$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID")"
+          jq -e --arg tag "$RELEASE_TAG" --argjson id "$RELEASE_ID" '.id == $id and .tag_name == $tag' <<<"$release" >/dev/null
+          if jq -e '.assets | any(.name == "installer-catalog.toml")' <<<"$release" >/dev/null; then
+            gh release download "$RELEASE_TAG" --pattern installer-catalog.toml --dir "$RUNNER_TEMP"
+            cmp installer/catalog.toml "$RUNNER_TEMP/installer-catalog.toml"
+          else
+            jq -e --arg sha "$SOURCE_SHA" '.draft and .target_commitish == $sha' <<<"$release" >/dev/null
+            cp installer/catalog.toml "$RUNNER_TEMP/installer-catalog.toml"
+            gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/installer-catalog.toml"
+          fi
       - name: Publish only after all platform packages are attached
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

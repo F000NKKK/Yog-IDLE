@@ -8,7 +8,7 @@ validate_assets() {
   jq -e --arg tag "$RELEASE_TAG" --argjson id "$RELEASE_ID" '
     . as $release
     | .id == $id and .tag_name == $tag
-    and all(["_amd64.AppImage", "_x64-setup.exe", "_universal.app.tar.gz", "_amd64.deb"][];
+    and all(["_amd64.AppImage", "_x64-setup.exe", "_universal.app.tar.gz", "_amd64.deb", "installer-catalog.toml"][];
       . as $suffix | any($release.assets[];
         (.name | endswith($suffix)) and .state == "uploaded"
         and (.size | type == "number" and . > 0)))' >/dev/null
