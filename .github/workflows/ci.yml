@@ -60,6 +60,10 @@ jobs:
         with:
           node-version: 22
 
+      - name: Check paired Tauri release lines
+        working-directory: yog/Yog-IDLE
+        run: node .github/scripts/check-tauri-versions.mjs
+
       - name: Release guard regression tests
         working-directory: yog/Yog-IDLE
         run: bash .github/scripts/test-release.sh
