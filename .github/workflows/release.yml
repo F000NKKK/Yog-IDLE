@@ -137,7 +137,10 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: Attach the repository's catalog before publication
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Attach repository catalog and compatibility metadata before publication
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ needs.release.outputs.tag }}
@@ -147,16 +150,20 @@ jobs:
           set -euo pipefail
           [[ "$(git rev-parse HEAD)" == "$SOURCE_SHA" ]]
           test -s installer/catalog.toml
+          mkdir -p "$RUNNER_TEMP/installer-metadata" "$RUNNER_TEMP/installer-existing"
+          cp installer/catalog.toml "$RUNNER_TEMP/installer-metadata/installer-catalog.toml"
+          python3 installer/release_requirements.py "$RUNNER_TEMP/installer-metadata/yog-release.json"
           release="$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID")"
           jq -e --arg tag "$RELEASE_TAG" --argjson id "$RELEASE_ID" '.id == $id and .tag_name == $tag' <<<"$release" >/dev/null
-          if jq -e '.assets | any(.name == "installer-catalog.toml")' <<<"$release" >/dev/null; then
-            gh release download "$RELEASE_TAG" --pattern installer-catalog.toml --dir "$RUNNER_TEMP"
-            cmp installer/catalog.toml "$RUNNER_TEMP/installer-catalog.toml"
-          else
-            jq -e --arg sha "$SOURCE_SHA" '.draft and .target_commitish == $sha' <<<"$release" >/dev/null
-            cp installer/catalog.toml "$RUNNER_TEMP/installer-catalog.toml"
-            gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/installer-catalog.toml"
-          fi
+          for asset in installer-catalog.toml yog-release.json; do
+            if jq -e --arg asset "$asset" '.assets | any(.name == $asset)' <<<"$release" >/dev/null; then
+              gh release download "$RELEASE_TAG" --pattern "$asset" --dir "$RUNNER_TEMP/installer-existing"
+              cmp "$RUNNER_TEMP/installer-metadata/$asset" "$RUNNER_TEMP/installer-existing/$asset"
+            else
+              jq -e --arg sha "$SOURCE_SHA" '.draft and .target_commitish == $sha' <<<"$release" >/dev/null
+              gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/installer-metadata/$asset"
+            fi
+          done
       - name: Publish only after all platform packages are attached
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

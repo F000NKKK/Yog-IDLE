@@ -33,10 +33,11 @@ case "$*" in
   'api '*'/releases/123')
     draft=true
     [[ ! -e "$MOCK_PUBLISHED" ]] || draft=false
-    names=$(jq -nc --arg prefix "$prefix" '["amd64.AppImage","x64-setup.exe","universal.app.tar.gz","amd64.deb"] | map($prefix + .) | . + ["installer-catalog.toml"]')
+    names=$(jq -nc --arg prefix "$prefix" '["amd64.AppImage","x64-setup.exe","universal.app.tar.gz","amd64.deb"] | map($prefix + .) | . + ["installer-catalog.toml", "yog-release.json"]')
     jq -nc --arg tag "$tag" --argjson pre "$pre" --arg sha "${MOCK_DRAFT_SHA:-$MOCK_SHA}" --argjson draft "$draft" --argjson names "$names" --arg issue "${MOCK_ASSET_ISSUE:-}" '
       {id:123,tag_name:$tag,prerelease:$pre,draft:$draft,target_commitish:$sha,assets:($names | map({name:.,state:"uploaded",size:42}))}
       | if $issue == "missing" then .assets |= .[:-1]
+        elif $issue == "missing-catalog" then .assets |= map(select(.name != "installer-catalog.toml"))
         elif $issue == "empty" then .assets[-1].size = 0
         elif $issue == "starter" then .assets[-1].state = "starter"
         elif $issue == "no-size" then del(.assets[-1].size)
@@ -92,7 +93,7 @@ if MOCK_DRAFT_SHA=0000000000000000000000000000000000000000 gate; then echo 'wron
 # Reuse the same draft safely; then publish after all builds.
 gate
 export SOURCE_SHA="$MOCK_SHA" RELEASE_TAG=v1.2.3 RELEASE_ID=123
-for issue in missing empty starter no-size; do
+for issue in missing missing-catalog empty starter no-size; do
   if MOCK_ASSET_ISSUE="$issue" bash "$scripts/publish-release.sh"; then echo "bad asset accepted: $issue" >&2; exit 1; fi
   [[ ! -e "$MOCK_PUBLISHED" ]]
 done

@@ -9,7 +9,7 @@ validate_assets() {
   jq -e --arg tag "$RELEASE_TAG" --argjson id "$RELEASE_ID" --argjson pre "$release_prerelease" --arg prefix "$release_prefix" '
     . as $release
     | .id == $id and .tag_name == $tag and .prerelease == $pre
-    and all(["amd64.AppImage", "x64-setup.exe", "universal.app.tar.gz", "amd64.deb"] | map($prefix + .) | . + ["installer-catalog.toml"] | .[];
+    and all(["amd64.AppImage", "x64-setup.exe", "universal.app.tar.gz", "amd64.deb"] | map($prefix + .) | . + ["installer-catalog.toml", "yog-release.json"] | .[];
       . as $name | any($release.assets[];
         .name == $name and .state == "uploaded"
         and (.size | type == "number" and . > 0)))' >/dev/null
