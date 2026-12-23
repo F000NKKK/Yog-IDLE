@@ -20,9 +20,9 @@ Press **Ctrl+Space** to open suggestions, **Tab** to accept, or hover over a
 symbol or field to see its documentation. With no popup, Tab indents the code.
 Use **F12** or **Shift-click** when the analyzer supplies a definition.
 
-Development after IDLE 2.8.0: Code Search (Ctrl+T) uses standard `workspace/symbol` from the workspace's language servers for declarations, including their unsaved buffers. File and text modes are independent of language servers.
+Code Search (Ctrl+T) uses standard `workspace/symbol` from the workspace's language servers for declarations, including their unsaved buffers. File and text modes are independent of language servers.
 
-- **Rust (.rs):** install `rust-analyzer` (for example with `rustup component add --toolchain 1.100.0 rust-analyzer rust-src`), open the project; IDLE starts the server automatically when the first Rust file opens. Rustdoc comments appear on hover and in completion details when the server provides them. For a Yog project rooted at `yog.toml`, the bundled catalog runs `yog prepare --json` (CLI 0.59.0 or later) and passes the generated Cargo manifest to rust-analyzer; ordinary Cargo projects are unchanged.
+- **Rust (.rs):** install `rust-analyzer` (for example with `rustup component add --toolchain 1.100.0 rust-analyzer rust-src`), open the project; IDLE starts the server automatically when the first Rust file opens. Rustdoc comments appear on hover and in completion details when the server provides them. For a Yog project rooted at `yog.toml`, the bundled catalog runs `yog prepare --json` (CLI 0.60.0 or later) and passes the generated Cargo manifest to rust-analyzer; ordinary Cargo projects are unchanged.
 - **YAML (.yaml, .yml):** put [`yaml-language-server`](https://github.com/redhat-developer/yaml-language-server) on PATH (for example `npm install -g yaml-language-server`) and open a YAML file. A file can reference a schema with `# yaml-language-server: $schema=./schema.json`. Suggestions and hover use the server’s schema; open only projects you trust, or disable language servers in Tools for an untrusted workspace.
 - **TOML (.toml, including Cargo.toml):** put the [Taplo CLI with language-server support](https://taplo.tamasfe.dev/cli/installation/cargo.html) on PATH and open a TOML file. Taplo serves suggestions and documentation from its schemas. To choose a local schema, add `#:schema ./cargo.schema.json` at the top of the file.
 - **Yog Script (.ys):** the matching Yog CLI supplies symbols, documentation from `///` comments, completions and navigation.
@@ -49,7 +49,7 @@ Chinese when both Chinese variants are present.
 
 ## Releases and development
 
-- [Changelog](../CHANGELOG.md) and [Yog IDLE 2.6.1 notes](releases/2.6.1.md)
+- [Changelog](../CHANGELOG.md)
 - [Build from source](../README.md#-building-from-source) and [contribute](../CONTRIBUTING.md)
 - Internal design material: [Project Explorer](design/project-explorer.md),
   [IDE boilerplate reduction](design/ide-boilerplate-reduction.md). Design notes
@@ -57,6 +57,6 @@ Chinese when both Chinese variants are present.
 
 ## Tour screenshots
 
-Current tour captures use the Yog IDLE 2.6.0 interface at the same viewport and zoom in all three languages. Editor scenes use public Yog-Modlist, Yog-VLSI or HexMod-Yog files and the pinned Yog CLI. The captures show the current interface running in Chromium with a local file/CLI bridge; they do not prove a native installer or live debugger session. Labels from example mods follow their own resource files. The older live debugger capture is linked as an archive.
+The tour captures use the Yog IDLE 2.6.0 interface at the same viewport and zoom in all three languages. Editor scenes use public Yog-Modlist, Yog-VLSI or HexMod-Yog files and the pinned Yog CLI. The captures show the current interface running in Chromium with a local file/CLI bridge; they do not prove a native installer or live debugger session. Labels from example mods follow their own resource files. The older live debugger capture is linked as an archive.
 
-Some schema-generated property labels and build mode names still appear in English in this release.
+Some schema-generated property labels and build mode names still appear in English depending on the project's schema.

@@ -106,7 +106,7 @@ jobs:
       - name: Linux Tauri build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xvfb xauth xdotool imagemagick
 
       - name: Check IDLE Rust targets and benchmarks
         working-directory: yog/Yog-IDLE/src-tauri
@@ -166,3 +166,93 @@ jobs:
           dpkg-deb -x "${packages[0]}" "$extracted"
           ls -l "$extracted/usr/bin"
           [[ -x "$extracted/usr/bin/yog-idle-nightly" && ! -e "$extracted/usr/bin/yog-idle" ]]
+
+      - name: Test the actual Nightly package and capture native startup
+        working-directory: yog/Yog-IDLE
+        timeout-minutes: 5
+        env:
+          YOG_TEST_PRODUCT: yog.idle.nightly
+          YOG_IDLE_BINARY: ${{ runner.temp }}/idle-nightly-package/usr/bin/yog-idle-nightly
+          YOG_CLI: ${{ runner.temp }}/yog-cli/bin/yog
+        run: |
+          cargo test --manifest-path src-tauri/Cargo.toml --locked --test profile_tool -- --include-ignored
+          xvfb-run -a bash .github/scripts/native-package-smoke.sh "$YOG_IDLE_BINARY" "$YOG_TEST_PRODUCT" "$YOG_CLI" "$RUNNER_TEMP/idle-nightly.png"
+
+      - name: Build, test and capture the Stable package without publishing
+        working-directory: yog/Yog-IDLE
+        timeout-minutes: 15
+        env:
+          YOG_TEST_PRODUCT: yog.idle
+          YOG_CLI: ${{ runner.temp }}/yog-cli/bin/yog
+        run: |
+          set -euo pipefail
+          npm run tauri build -- --bundles deb
+          shopt -s nullglob
+          packages=()
+          for deb in src-tauri/target/release/bundle/deb/*.deb; do
+            if [[ "$(dpkg-deb -f "$deb" Package)" == yog-idle ]]; then packages+=("$deb"); fi
+          done
+          [[ ${#packages[@]} == 1 ]]
+          extracted="$RUNNER_TEMP/idle-stable-package"
+          dpkg-deb -x "${packages[0]}" "$extracted"
+          export YOG_IDLE_BINARY="$extracted/usr/bin/yog-idle"
+          [[ -x "$YOG_IDLE_BINARY" && ! -e "$extracted/usr/bin/yog-idle-nightly" ]]
+          cargo test --manifest-path src-tauri/Cargo.toml --locked --test profile_tool -- --include-ignored
+          xvfb-run -a bash .github/scripts/native-package-smoke.sh "$YOG_IDLE_BINARY" "$YOG_TEST_PRODUCT" "$YOG_CLI" "$RUNNER_TEMP/idle-stable.png"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: idle-native-linux-packages
+          path: |
+            yog/Yog-IDLE/src-tauri/target/release/bundle/deb/*.deb
+            ${{ runner.temp }}/idle-nightly.png
+            ${{ runner.temp }}/idle-stable.png
+          if-no-files-found: error
+
+
+  native-profile:
+    name: Native profile / ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: yog/Yog-IDLE
+      - uses: actions/checkout@v7
+        with:
+          repository: F000NKKK/Substrate-Platform
+          ref: 9e60068e45cafcb235dccd8d43308d0a940cb338
+          path: Substrate-Platform
+      - uses: actions/checkout@v7
+        with:
+          repository: F000NKKK/Substrate-Data
+          ref: 908920c087c15b0ac1ed5efc9d89cdfb296bffb8
+          path: Substrate-Data
+      - uses: actions/checkout@v7
+        with:
+          repository: F000NKKK/Yog-Mod-Loader
+          ref: 8993f7aec5855d54baeab9e5668cc46171affd94
+          path: yog/Yog-Mod-Loader
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Substrate UI dependencies
+        working-directory: Substrate-Platform/ui
+        run: npm ci
+      - name: Build frontend before release-profile test
+        working-directory: yog/Yog-IDLE
+        run: |
+          npm ci
+          npm run build
+      - name: Install published CLI
+        working-directory: yog/Yog-IDLE/src-tauri
+        run: cargo install --debug --locked --version 0.60.0 --root "${{ runner.temp }}/yog-cli" yog-cli
+      - name: Native release-profile dispatch and real LSP
+        working-directory: yog/Yog-IDLE/src-tauri
+        timeout-minutes: 20
+        env:
+          YOG_CLI: ${{ runner.temp }}/yog-cli/bin/${{ runner.os == 'Windows' && 'yog.exe' || 'yog' }}
+        run: cargo test --locked --release --test profile_tool -- --include-ignored

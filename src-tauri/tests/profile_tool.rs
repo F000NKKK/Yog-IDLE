@@ -6,6 +6,12 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde_json::{Value, json};
 
+fn product() -> String {
+    let product = std::env::var("YOG_TEST_PRODUCT").unwrap_or_else(|_| "yog.idle".into());
+    assert!(matches!(product.as_str(), "yog.idle" | "yog.idle.nightly"));
+    product
+}
+
 struct Fixture(PathBuf);
 
 impl Fixture {
@@ -45,17 +51,20 @@ impl Fixture {
     }
 
     fn select(&self, version: &str, path: &Path) {
+        let product = product();
         std::fs::write(self.0.join(yog_home::profile::FILE), format!(
-            "[selections.stable.versions]\n'yog.cli' = ['{version}']\n[[external.stable]]\nid = 'yog.cli'\nversion = '{version}'\npath = {:?}\n",
+            "[selections.'{product}'.versions]\n'yog.cli' = ['{version}']\n[[external.'{product}']]\nid = 'yog.cli'\nversion = '{version}'\npath = {:?}\n",
             path.to_string_lossy()
         )).unwrap();
     }
 
     fn invoke(&self, path: &Path, input: Option<&[u8]>) -> Output {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_yog-idle-tauri"))
+        let binary = std::env::var_os("YOG_IDLE_BINARY")
+            .unwrap_or_else(|| env!("CARGO_BIN_EXE_yog-idle-tauri").into());
+        let mut child = Command::new(binary)
             .args(["--yog-profile-tool", "yog", "lsp"])
             .env(yog_ids::env::HOME, &self.0)
-            .env(yog_home::profile::PRODUCT_ENV, "stable")
+            .env(yog_home::profile::PRODUCT_ENV, product())
             .env("PATH", path)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

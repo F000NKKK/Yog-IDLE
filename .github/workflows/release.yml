@@ -109,6 +109,10 @@ jobs:
         working-directory: yog/Yog-IDLE
         run: npm ci
 
+      - name: Build frontend before release-profile tests
+        working-directory: yog/Yog-IDLE
+        run: npm run build
+
       - name: Verify native profile tool child dispatch before bundling
         working-directory: yog/Yog-IDLE/src-tauri
         run: cargo test --locked --release --test profile_tool

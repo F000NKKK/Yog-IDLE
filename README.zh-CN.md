@@ -20,7 +20,7 @@
 
 Yog IDLE 是 [Yog Minecraft 模组](https://github.com/F000NKKK/Yog-Mod-Loader)的桌面开发环境。打开模组后，可以在同一窗口编辑界面和资源，并构建、运行和调试项目。项目资源管理器、属性、工具箱、输出和终端围绕当前模组组织。
 
-支持英语、俄语和简体中文。[2.8.0 发布说明](docs/zh-CN/releases/2.8.0.md)介绍统一 LSP 语言智能、语义高亮、内联类型提示和引用导航。
+支持英语、俄语和简体中文。编辑器通过语言服务器提供语义高亮、内联类型提示和引用导航。
 
 <p align="center"><img src="docs/images/screen-designer-zh-CN.png" alt="Yog-Modlist 模组列表的界面设计器" width="900"></p>
 
