@@ -80,7 +80,7 @@ pub fn run_with_mode(
     let diagnostics = crate::toolchain::diagnostics_feed::Feed::open(&app);
     let (feed_key, feed_path) = diagnostics.env();
     let (child, log) = crate::spawn_yog_run(
-        crate::toolchain::cli::command()
+        crate::toolchain::cli::command()?
             .args(&args)
             .current_dir(&root)
             .env(feed_key, feed_path)

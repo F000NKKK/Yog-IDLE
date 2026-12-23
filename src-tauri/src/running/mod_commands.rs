@@ -100,7 +100,11 @@ pub(crate) fn mod_hot_reload(
 
 /// A one-step `yog <args>` workflow run the way Tools > Options > Build
 /// says, with the project's build platforms (`YOG_TARGETS`).
-pub(crate) fn yog_workflow(app: &AppHandle, root: &Path, args: Vec<String>) -> WorkflowFile {
+pub(crate) fn yog_workflow(
+    app: &AppHandle,
+    root: &Path,
+    args: Vec<String>,
+) -> Result<WorkflowFile, String> {
     let settings = app
         .state::<crate::toolchain::tools::ToolsState>()
         .settings();
@@ -108,7 +112,8 @@ pub(crate) fn yog_workflow(app: &AppHandle, root: &Path, args: Vec<String>) -> W
         &settings,
         &crate::project::project_properties::read_build_targets(root),
     );
-    single_step_workflow(yog_ids::program::CLI, args, env)
+    let binary = crate::toolchain::cli::verified_binary()?;
+    Ok(single_step_workflow(&binary.to_string_lossy(), args, env))
 }
 
 /// The Build menu's plain "Build" action for a `yog-mod` project — `yog build`.
@@ -120,7 +125,7 @@ pub(crate) fn mod_build(
 ) -> Result<(), String> {
     let root = PathBuf::from(project_root);
     validate_within_roots(&state, &root)?;
-    let file = yog_workflow(&app, &root, vec!["build".to_string()]);
+    let file = yog_workflow(&app, &root, vec!["build".to_string()])?;
     run_and_stream(app, file, "run".to_string(), HashMap::new(), root);
     Ok(())
 }

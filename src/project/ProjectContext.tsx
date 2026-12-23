@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { yog } from "../host.generated";
 import { invokeCommand, reportError, stopLspSessions, tauriLspHost, type LanguageInfo } from "substrate-platform-ui";
+import { useToolsStatus } from "../tools/toolsStore";
 
 export interface ProjectInfo {
   name: string;
@@ -112,12 +113,53 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     };
   }, [root, languageServersEnabled]);
 
+  // Reopen the editors' in-memory documents on fresh bound servers when
+  // Installer changes a product's selected tools. No restart on ordinary focus.
+  const toolsStatus = useToolsStatus();
+  const profileRevision = toolsStatus ? toolsStatus.profileRevision ?? "unavailable" : null;
+  const previousProfile = useRef<{ root: string; revision: string } | null>(null);
+  const [restartRequest, setRestartRequest] = useState<{ root: string; revision: string } | null>(null);
+  useEffect(() => {
+    if (!root || profileRevision === null) {
+      previousProfile.current = null;
+      return;
+    }
+    const previous = previousProfile.current;
+    previousProfile.current = { root, revision: profileRevision };
+    if (!languageServersEnabled || !previous || previous.root !== root || previous.revision === profileRevision) return;
+    setRestartRequest({ root, revision: profileRevision });
+  }, [root, languageServersEnabled, profileRevision]);
+
+  // A separate effect runs only after a render without the old language
+  // catalog; every editor has detached its old LSP extension before restart.
+  useEffect(() => {
+    if (!restartRequest) return;
+    if (!root || !languageServersEnabled || restartRequest.root !== root) {
+      setRestartRequest(null);
+      return;
+    }
+    let active = true;
+    void stopLspSessions(root).then(() => workspaceLspHost.languages()).then((languages) => {
+      if (active) {
+        setCatalog({ root, languages });
+        setRestartRequest(null);
+      }
+    }).catch((failure) => {
+      if (active) {
+        setCatalog(null);
+        setRestartRequest(null);
+        reportError(String(failure));
+      }
+    });
+    return () => { active = false; };
+  }, [root, languageServersEnabled, restartRequest]);
+
   function toggleLanguageServers() {
     if (!root) return;
     setCatalog(null);
     setDisabledLanguageRoot(disabled=>disabled===root?null:root);
   }
-  const languages = languageServersEnabled && catalog?.root === root ? catalog.languages : NO_LANGUAGES;
+  const languages = languageServersEnabled && restartRequest?.root !== root && catalog?.root === root ? catalog.languages : NO_LANGUAGES;
   const [error, setError] = useState<string | null>(null);
   const [recent, setRecent] = useState<Record<OpenKind, RecentEntry[]>>(() => ({
     project: loadRecent("project"),

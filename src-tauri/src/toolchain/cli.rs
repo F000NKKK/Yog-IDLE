@@ -21,33 +21,43 @@ const PROGRAM: &str = yog_ids::program::CLI;
 /// The service's command.
 const SERVE: &str = yog_ids::program::SERVE;
 
-/// A command running the CLI.
-pub fn command() -> Command {
-    let mut command =
-        substrate_process::command(binary().unwrap_or_else(|| PathBuf::from(PROGRAM)));
+/// A command running the selected CLI, never another PATH binary when pinned.
+pub fn command() -> Result<Command, String> {
+    let binary = verified_binary()?;
+    let mut command = substrate_process::command(binary);
     command.env("PATH", super::tools::joined_path());
-    command
+    if let Some(channel) = super::tools::selected_rust_channel() {
+        command.env("RUSTUP_TOOLCHAIN", channel);
+    }
+    Ok(command)
 }
 
-/// Where the CLI is: explicit Cargo/Installer locations, then PATH.
-pub fn binary() -> Option<PathBuf> {
+fn legacy_binary() -> Option<PathBuf> {
     let exe = format!("{PROGRAM}{}", std::env::consts::EXE_SUFFIX);
     super::tools::tool_directories()
         .into_iter()
-        .map(|d| d.join(&exe))
-        .find(|p| {
-            if !p.is_file() {
-                return false;
-            }
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                p.metadata()
-                    .is_ok_and(|m| m.permissions().mode() & 0o111 != 0)
-            }
-            #[cfg(not(unix))]
-            true
-        })
+        .map(|dir| dir.join(&exe))
+        .find(|path| super::bindings::executable(path))
+}
+
+pub fn binary() -> Option<PathBuf> {
+    let bindings = super::bindings::Bindings::active().ok()?;
+    match bindings.cli().ok()? {
+        Some((_, path)) => Some(path),
+        None => legacy_binary(),
+    }
+}
+
+pub(crate) fn verified_binary() -> Result<PathBuf, String> {
+    super::bindings::Bindings::active()?
+        .verified_cli()?
+        .or_else(legacy_binary)
+        .ok_or_else(|| "Yog CLI is not installed.".into())
+}
+
+/// A pinned path for the language-server catalog, or absence of a pin.
+pub(crate) fn pinned_binary() -> Result<Option<PathBuf>, String> {
+    super::bindings::Bindings::active()?.verified_cli()
 }
 
 struct Service {
@@ -76,7 +86,7 @@ fn binary_stamp() -> Option<(PathBuf, SystemTime)> {
 
 fn start() -> Result<Service, String> {
     let binary = binary_stamp();
-    let mut child = command()
+    let mut child = command()?
         .arg(SERVE)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

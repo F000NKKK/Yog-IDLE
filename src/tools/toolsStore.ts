@@ -42,6 +42,8 @@ export interface ToolsStatus {
   rustReady: boolean;
   rustAnalyzer: string | null;
   rustSourceReady: boolean;
+  profileError?: string | null;
+  profileRevision?: string | null;
 }
 
 export function toolsStatus(): Promise<ToolsStatus> {

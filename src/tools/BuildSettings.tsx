@@ -73,6 +73,7 @@ export function BuildSettingsPage() {
         <FormField label={t("Yog CLI version")}>
           {status ? (status.cliVersion ?? t(status.yog ? "Failed" : "Not installed")) : "—"}
         </FormField>
+        {status?.profileError && <FormField label={t("Failed")}>{status.profileError}</FormField>}
         <FormField label={t("Yog CLI toolchain")}>
           {status?.cliRustToolchain ?? "—"}
         </FormField>

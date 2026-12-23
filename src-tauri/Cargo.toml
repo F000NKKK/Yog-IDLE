@@ -63,7 +63,7 @@ tauri-plugin-window-state = "2"
 # Generated TypeScript of Yog's ids, and the one `yog` program name.
 yog-ids = "0.11.0"
 # Yog's home on the machine (~/.yog): where its local patch is.
-yog-home = "0.11.0"
+yog-home = "0.12.0"
 # The running game's control channel (hot reload, the mods it runs): every platform.
 yog-hot-reload = "0.11.0"
 # What the CLI service (`yog serve`) and the backend say: binary Yog Data.

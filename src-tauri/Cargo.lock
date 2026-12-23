@@ -4993,13 +4993,15 @@ dependencies = [
 
 [[package]]
 name = "yog-home"
-version = "0.11.0"
+version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "44070ef875d5e9e85ecce748850c395f8e44eacc44a4c44cb759d572981a8a7f"
+checksum = "9bb101c74027a4a4ab3b419214f4b9ced313744a608b2dbf35b8bdb6051252e8"
 dependencies = [
  "dirs",
  "semver",
+ "serde",
  "substrate-data",
+ "toml",
  "yog-data",
  "yog-ids",
  "yog-logging",

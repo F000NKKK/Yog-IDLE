@@ -101,7 +101,7 @@ pub(crate) fn publish_run(
         "package" => vec!["build".to_string()],
         other => return Err(format!("unknown publish mode '{other}'")),
     };
-    let file = yog_workflow(&app, &root, args);
+    let file = yog_workflow(&app, &root, args)?;
     run_and_stream(app, file, "run".to_string(), HashMap::new(), root);
     Ok(())
 }

@@ -6,10 +6,67 @@ pub(crate) fn definitions() -> Result<Languages, LspError> {
     substrate_lsp_toml::parse_languages(include_str!("../../language-servers.toml"))
 }
 
+/// The trusted catalog routes only product tools through the same IDLE
+/// executable's child-process mode. It resolves the fresh selection for each
+/// startup, so a failed session can recover after a component is repaired.
+pub(crate) fn runtime_definitions() -> Result<Languages, LspError> {
+    let host = crate::toolchain::dispatch::host().map_err(|error| LspError::InvalidList {
+        reason: error.to_string(),
+    })?;
+    Ok(bind_runtime(definitions()?, &host))
+}
+
+fn bind_runtime(catalog: Languages, host: &std::path::Path) -> Languages {
+    let route = |program: &mut String, args: &mut Vec<String>| {
+        if program == yog_ids::program::CLI || program == crate::toolchain::dispatch::ANALYZER {
+            let tool = std::mem::replace(program, host.to_string_lossy().into_owned());
+            args.splice(0..0, [crate::toolchain::dispatch::FLAG.into(), tool]);
+        }
+    };
+    let mut languages = catalog.all().to_vec();
+    for language in &mut languages {
+        let Some(server) = &mut language.server else {
+            continue;
+        };
+        route(&mut server.command, &mut server.args);
+        if let Some(preparation) = &mut server.preparation {
+            route(&mut preparation.command, &mut preparation.args);
+        }
+    }
+    Languages::new(languages)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::path::Path;
+
+    #[test]
+    fn product_tool_routes_are_resolved_at_each_launch() {
+        let path = std::env::temp_dir().join("selected/yog-idle");
+        let catalog = bind_runtime(definitions().unwrap(), &path);
+        let script = catalog.find("yog-script").unwrap().server.as_ref().unwrap();
+        assert_eq!(script.command, path.to_string_lossy());
+        assert_eq!(script.args, ["--yog-profile-tool", "yog", "lsp"]);
+        let rust = catalog.find("rust").unwrap().server.as_ref().unwrap();
+        let prepare = rust.preparation.as_ref().unwrap();
+        assert_eq!(prepare.command, path.to_string_lossy());
+        assert_eq!(
+            prepare.args,
+            ["--yog-profile-tool", "yog", "prepare", "--json"]
+        );
+        assert_eq!(rust.args, ["--yog-profile-tool", "rust-analyzer"]);
+        assert_eq!(
+            catalog
+                .find("xml")
+                .unwrap()
+                .server
+                .as_ref()
+                .unwrap()
+                .command,
+            "lemminx"
+        );
+    }
 
     #[test]
     fn script_uses_the_same_stdio_catalog_as_other_languages() {

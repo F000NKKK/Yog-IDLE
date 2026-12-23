@@ -235,7 +235,7 @@ pub(super) fn build_and_check(
     );
     let feed = crate::toolchain::diagnostics_feed::Feed::open(app);
     let (feed_key, feed_path) = feed.env();
-    let mut child = crate::toolchain::cli::command()
+    let mut child = crate::toolchain::cli::command()?
         .args(&args)
         .current_dir(root)
         .env(feed_key, feed_path)

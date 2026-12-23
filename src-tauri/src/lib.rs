@@ -35,6 +35,13 @@ pub(crate) use tauri_plugin_substrate::Workspace;
 #[doc(hidden)]
 pub mod bench;
 
+/// Internal child-process tool mode used by the trusted server catalog.
+pub fn dispatch_profile_tool(
+    args: impl IntoIterator<Item = std::ffi::OsString>,
+) -> Option<Result<i32, String>> {
+    toolchain::dispatch::run(args)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() -> tauri::Result<()> {
     app::webview_audio::prefer_pipewire();
@@ -44,9 +51,9 @@ pub fn run() -> tauri::Result<()> {
     let build_settings = toolchain::tools::default_state_file(&context.config().identifier)
         .map(|file| toolchain::tools::load_settings_from(&file))
         .unwrap_or_default();
-    toolchain::tools::apply_to_process_at_startup(&build_settings);
+    toolchain::tools::apply_to_process_at_startup(&context.config().identifier, &build_settings);
 
-    let languages = app::language_servers::definitions()
+    let languages = app::language_servers::runtime_definitions()
         .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))?;
     let builder = tauri::Builder::default()
         // Substrate's own commands (the workspace, Source Control): what its UI calls.

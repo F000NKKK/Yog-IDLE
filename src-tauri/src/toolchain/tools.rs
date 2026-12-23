@@ -14,6 +14,8 @@ use tauri::State;
 use yog_home::Home;
 use yog_home::components::id;
 
+use super::bindings::{Bindings, executable_dir};
+
 /// Key of the Build options in the app-wide `state.json` (written by the
 /// front end's global store; read here at startup).
 pub const SETTINGS_KEY: &str = "build.settings";
@@ -78,20 +80,28 @@ fn cargo_bin() -> Option<PathBuf> {
 
 /// The folder of the zig Yog Installer installed, if it did.
 fn installed_zig() -> Option<PathBuf> {
-    let components = Home::locate().ok()?.components().ok()?;
-    components.newest(id::ZIG).map(|c| c.path.clone())
+    Bindings::active()
+        .ok()?
+        .component(id::ZIG)
+        .map(|c| c.path.clone())
 }
 
-/// The CLI's actual Cargo install directory, as configured by Cargo or the
-/// Installer. Old Installer receipts mistakenly named the package
-/// `yog-cli`, not its executable `yog`; use the recorded parent directory.
-fn recorded_cli_bin() -> Option<PathBuf> {
-    let components = Home::locate().ok()?.components().ok()?;
-    let path = &components.newest("yog.cli")?.path;
-    if path.is_dir() {
-        Some(path.clone())
-    } else {
-        path.parent().map(Path::to_owned)
+fn recorded_tool_bin(id: &str) -> Option<PathBuf> {
+    executable_dir(&Bindings::active().ok()?.component(id)?.path)
+}
+
+pub(crate) fn selected_rust_channel() -> Option<String> {
+    Bindings::active().ok()?.rust_channel()
+}
+
+/// Rust analysis for a product-bound Yog CLI must use its ABI compiler, not
+/// the highest independently installed Rust version.
+pub(crate) fn lsp_rust_channel(cli: Option<&Path>) -> Option<String> {
+    let bindings = Bindings::active().ok()?;
+    let selected = bindings.rust_channel()?;
+    match cli.and_then(read_doctor) {
+        Some(doctor) => bindings.abi_channel(&doctor.rust_toolchain).ok().flatten(),
+        None => Some(selected),
     }
 }
 
@@ -99,11 +109,28 @@ fn recorded_cli_bin() -> Option<PathBuf> {
 /// the default Cargo home and desktop PATH. Re-read on each request so an
 /// installation or repair takes effect without restarting the editor.
 pub(super) fn tool_directories() -> Vec<PathBuf> {
-    let mut all: Vec<PathBuf> = std::env::var_os("CARGO_INSTALL_ROOT")
-        .map(PathBuf::from)
-        .map(|p| p.join("bin"))
+    let tools = ["yog.cli", "cargo-zigbuild"];
+    let bindings = Bindings::active().ok();
+    let pinned = |id| {
+        bindings
+            .as_ref()
+            .is_some_and(|bindings| bindings.pinned(id))
+    };
+    let mut all: Vec<PathBuf> = tools
         .into_iter()
-        .chain(recorded_cli_bin())
+        .filter(|id| pinned(id))
+        .filter_map(recorded_tool_bin)
+        .chain(
+            std::env::var_os("CARGO_INSTALL_ROOT")
+                .map(PathBuf::from)
+                .map(|p| p.join("bin")),
+        )
+        .chain(
+            tools
+                .into_iter()
+                .filter(|id| !pinned(id))
+                .filter_map(recorded_tool_bin),
+        )
         .chain(cargo_bin())
         .chain(installed_zig())
         .collect();
@@ -137,6 +164,9 @@ pub fn yog_targets(settings: &Settings, project_targets: &[String]) -> Option<St
 /// The environment of a `yog`/cargo process.
 pub fn tool_env(settings: &Settings, project_targets: &[String]) -> HashMap<String, String> {
     let mut env = HashMap::from([("PATH".to_string(), joined_path())]);
+    if let Some(channel) = selected_rust_channel() {
+        env.insert("RUSTUP_TOOLCHAIN".into(), channel);
+    }
     if let Some(targets) = yog_targets(settings, project_targets) {
         env.insert(yog_ids::env::TARGETS.into(), targets);
     }
@@ -152,7 +182,13 @@ pub fn tool_env(settings: &Settings, project_targets: &[String]) -> HashMap<Stri
 /// The Build options into Yog IDLE's own environment, for what it starts
 /// without [`tool_env`] (Run's `yog run`, terminals). Must run before any
 /// other thread exists — first thing in `run()`.
-pub fn apply_to_process_at_startup(settings: &Settings) {
+pub fn apply_to_process_at_startup(identifier: &str, settings: &Settings) {
+    // The channel-specific Tauri identifier is the application's own product
+    // identity, independent of how the user started the process.
+    let product = identifier.strip_prefix("dev.").unwrap_or(identifier);
+    // SAFETY: this runs before any other thread exists, like the settings below.
+    unsafe { std::env::set_var(yog_home::profile::PRODUCT_ENV, product) };
+
     for (key, value) in tool_env(settings, &[]) {
         // SAFETY: called at the very start of `run()`, before Tauri (or
         // anything else) has spawned a thread that could read the
@@ -183,11 +219,13 @@ pub struct Status {
     pub rust_ready: bool,
     pub rust_analyzer: Option<String>,
     pub rust_source_ready: bool,
+    pub profile_error: Option<String>,
+    pub profile_revision: Option<String>,
 }
 
 const REQUIRED_RUST: &str = env!("CARGO_PKG_RUST_VERSION");
 /// Minimum published CLI required by the editor.
-const REQUIRED_CLI: &str = ">=0.59.0";
+const REQUIRED_CLI: &str = ">=0.60.0";
 
 #[derive(Deserialize)]
 struct Doctor {
@@ -289,7 +327,10 @@ fn installed_rust(channel: &str) -> Option<String> {
 fn rust_lsp_output(program: &str, args: &[&str]) -> Option<String> {
     let output = process::command(program)
         .args(args)
-        .env("RUSTUP_TOOLCHAIN", REQUIRED_RUST)
+        .env(
+            "RUSTUP_TOOLCHAIN",
+            selected_rust_channel().as_deref().unwrap_or(REQUIRED_RUST),
+        )
         .output()
         .ok()?;
     if !output.status.success() {
@@ -306,7 +347,8 @@ fn rust_lsp_output(program: &str, args: &[&str]) -> Option<String> {
 fn rust_lsp_status() -> (Option<String>, bool) {
     // Do not invoke a rustup proxy on a missing toolchain: installation is the
     // Installer's responsibility, not a side effect of a status query.
-    if installed_rust(REQUIRED_RUST).is_none() {
+    let channel = selected_rust_channel();
+    if installed_rust(channel.as_deref().unwrap_or(REQUIRED_RUST)).is_none() {
         return (None, false);
     }
     let analyzer = rust_lsp_output("rust-analyzer", &["--version"])
@@ -328,8 +370,21 @@ pub fn status() -> Status {
         .as_ref()
         .and_then(|h| h.components().ok())
         .and_then(|c| c.newest(id::INSTALLER).map(|i| i.path.clone()));
-    let binary = crate::toolchain::cli::binary();
+    let selected = crate::toolchain::cli::pinned_binary();
+    let mut profile_error = selected.as_ref().err().cloned();
+    let binary = match selected {
+        Ok(Some(path)) => Some(path),
+        Ok(None) => crate::toolchain::cli::binary(),
+        Err(_) => None,
+    };
     let doctor = binary.as_deref().and_then(read_doctor);
+    if profile_error.is_none()
+        && let Some(doctor) = &doctor
+    {
+        profile_error = Bindings::active()
+            .and_then(|bindings| bindings.abi_channel(&doctor.rust_toolchain))
+            .err();
+    }
     // Show an older CLI's actual installed version, but do not infer
     // compatibility from the banner: that still requires a valid doctor.
     let cli_version = doctor
@@ -355,6 +410,8 @@ pub fn status() -> Status {
     Status {
         yog: binary.map(|p| p.display().to_string()),
         cli_version,
+        profile_error,
+        profile_revision: Bindings::active().ok().map(|bindings| bindings.revision()),
         cli_compatible: cli_compatible(doctor.as_ref()),
         loader_sdk: resolver
             .and_then(|r| r.loader_sdk())
@@ -434,11 +491,11 @@ mod tests {
         assert_eq!(compiler.as_deref(), Some("rustc 1.100.0"));
         assert!(ready);
 
-        let new = doctor("0.59.0", "1.100.0", Some("rustc 1.100.0"));
+        let new = doctor("0.60.0", "1.100.0", Some("rustc 1.100.0"));
         assert!(cli_compatible(Some(&new)));
         assert!(rust_status(Some(&new), None).2);
 
-        let missing = doctor("0.59.0", "1.100.0", None);
+        let missing = doctor("0.60.0", "1.100.0", None);
         assert!(cli_compatible(Some(&missing)));
         assert!(!rust_status(Some(&missing), None).2);
         assert!(rust_status(Some(&missing), Some("rustc 1.100.0".into())).2);
@@ -449,8 +506,9 @@ mod tests {
     #[test]
     fn incompatible_or_unstable_cli_is_not_ready() {
         assert!(!cli_compatible(Some(&doctor("0.58.1", "1.100.0", None))));
-        assert!(!cli_compatible(Some(&doctor("0.59.0", "nightly", None))));
-        let new = doctor("0.59.0", "1.100.0", Some("rustc 1.99.1"));
+        assert!(!cli_compatible(Some(&doctor("0.59.0", "1.100.0", None))));
+        assert!(!cli_compatible(Some(&doctor("0.60.0", "nightly", None))));
+        let new = doctor("0.60.0", "1.100.0", Some("rustc 1.99.1"));
         assert!(cli_compatible(Some(&new)));
         assert!(!rust_status(Some(&new), None).2);
     }
@@ -467,7 +525,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "needs installed yog-cli 0.59.0 or later"]
+    #[ignore = "needs installed yog-cli 0.60.0 or later"]
     fn installed_cli_reports_its_real_identity() {
         let binary = crate::toolchain::cli::binary().expect("installed yog");
         let doctor = read_doctor(&binary).expect("working yog doctor");

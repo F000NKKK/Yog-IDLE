@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: a887294ada87e9df3d4c66e343ed49f4ed20865d # same syntax package; real analyzer regression supports the product catalog
+          ref: 8993f7aec5855d54baeab9e5668cc46171affd94 # reviewed tooling and matching syntax package
           path: yog/Yog-Mod-Loader
 
       # The real content fixtures used by shapeEditors.test.ts must not be skipped in CI.
@@ -72,7 +72,7 @@ jobs:
         working-directory: yog/Yog-IDLE
         run: |
           rustup show active-toolchain || rustup toolchain install
-          cargo install --debug --locked --version 0.59.0 --root "${{ runner.temp }}/yog-cli" yog-cli
+          cargo install --debug --locked --version 0.60.0 --root "${{ runner.temp }}/yog-cli" yog-cli
           echo "${{ runner.temp }}/yog-cli/bin" >> "$GITHUB_PATH"
 
       - name: Check IDLE Rust formatting
@@ -115,6 +115,17 @@ jobs:
       - name: Test the language server catalog against the released host
         working-directory: yog/Yog-IDLE/src-tauri
         run: cargo test --locked --lib app::language_servers::tests
+
+      - name: Test real profile tool child dispatch
+        working-directory: yog/Yog-IDLE/src-tauri
+        run: cargo test --locked --test profile_tool
+
+      - name: Exchange real LSP frames through the selected CLI
+        working-directory: yog/Yog-IDLE/src-tauri
+        timeout-minutes: 2
+        env:
+          YOG_CLI: ${{ runner.temp }}/yog-cli/bin/yog
+        run: cargo test --locked --test profile_tool selected_cli_exchanges_real_lsp_frames -- --ignored
 
       - name: Verify the installed Rust LSP components
         working-directory: yog/Yog-IDLE/src-tauri

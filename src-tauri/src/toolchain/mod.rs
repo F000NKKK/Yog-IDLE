@@ -1,7 +1,9 @@
 //! The tools the IDE runs: the `yog` CLI and its service, the environment
 //! they start in, formatting, the diagnostics feed.
 
+mod bindings;
 pub(crate) mod cli;
 pub(crate) mod diagnostics_feed;
+pub(crate) mod dispatch;
 pub(crate) mod format;
 pub(crate) mod tools;
