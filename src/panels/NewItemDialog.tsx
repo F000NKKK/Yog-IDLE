@@ -6,6 +6,8 @@ import { pascalName } from "../designer/model/components";
 import "./NewItemDialog.css";
 import { files } from "../project/files";
 import { dotExt, formats } from "../project/yogFileTypes";
+import { supportedYuiLanguages } from "../toolchain/yuiLanguages";
+import { escapeAttr } from "../designer/model/yui";
 
 /** One entry of Add > New Item — what file(s) it makes and what goes in them. */
 export interface ItemTemplate {
@@ -24,6 +26,10 @@ export interface ItemTemplate {
   unnumbered?: boolean;
   /** Added on the project root, the files go into this folder of it (made if missing) — `resources` for `.yres`. */
   rootFolder?: string;
+  /** Requires explicit support from the installed CLI. */
+  requiredLanguage?: "YogScript";
+  /** The stem must represent an authored class name. */
+  className?: boolean;
 }
 
 export interface TemplateContext {
@@ -37,11 +43,43 @@ const CATEGORIES: ItemTemplate["category"][] = ["Yog", "Rust", "Data", "General"
 
 const uiId = (stem: string) => stem.toLowerCase().replace(/[^a-z0-9_]+/g, "_");
 
+export function availableItemTemplates(languages: readonly string[]): ItemTemplate[] {
+  return ITEM_TEMPLATES.filter((template) => !template.requiredLanguage || languages.includes(template.requiredLanguage)).map((template) => {
+    if (template.id !== "yui" || !languages.includes("Rust")) return template;
+    // The old CLI accepts the original implicit-Rust XML; the new CLI can record the choice explicitly.
+    return { ...template, files: (stem, ctx) => template.files!(stem, ctx).map(([name, text]) =>
+      name.endsWith(".yui") && typeof text === "string" ? [name, text.replace("<Screen ", '<Screen x:Language="Rust" ')] : [name, text]) };
+  });
+}
+
 export const ITEM_TEMPLATES: ItemTemplate[] = [
+  {
+    id: "yui-script",
+    category: "Yog",
+    name: "Yog UI Screen (Yog Script)",
+    description: "A screen (.yui), Yog Script code-behind, ViewModel and separate tests. The generated view stays in obj/.",
+    extension: dotExt(formats.ui),
+    baseName: "Screen",
+    requiredLanguage: "YogScript",
+    className: true,
+    rootFolder: "src",
+    files: (stem, { modId, srcDir }) => {
+      // yog_codegen::pascal on the screen's path under src/, then ViewHost.
+      const host = [srcDir, stem].filter(Boolean).join("/").split(/[_\-/. ]+/)
+        .map((word) => word ? word[0].toUpperCase() + word.slice(1) : "").join("") + "ViewHost";
+      return [
+        [`${stem}.yui`,
+        `<?xml version="1.0" encoding="utf-8"?>\n<Screen id="${escapeAttr(modId)}:${uiId(stem)}" x:Language="YogScript" x:ViewModel="${stem}ViewModel" width="176" height="166" anchor="center" bg="#C0101010" padding="8">\n  <Label id="title" x="8" y="6" text="{x:Bind Title}" color="#FFFFFF" no_wrap="true"/>\n</Screen>\n`],
+        [`${stem}.ys`, `public class ${stem} {\n    public static bool Open() => ${host}.Open();\n    public static bool Close() => ${host}.Close();\n}\n`],
+        [`${stem}ViewModel.ys`, `public class ${stem}ViewModel {\n    public string Title = "${stem}";\n}\n`],
+        [`${stem}ViewModelTests.ys`, `test "${stem}ViewModel has its initial title" {\n    let model = new ${stem}ViewModel();\n    assert_eq!(model.Title, "${stem}");\n}\n`],
+      ];
+    },
+  },
   {
     id: "yui",
     category: "Yog",
-    name: "Yog UI Screen",
+    name: "Yog UI Screen (Rust)",
     description: "A screen for the designer (.yui) and its code-behind module (.rs); the code between them is generated into obj/ on save.",
     extension: dotExt(formats.ui),
     baseName: "screen",
@@ -285,7 +323,15 @@ function AllTemplates({ folder, onAdd, onClose }: NewItemDialogProps) {
   const taken = useTakenNames(folder);
   const [category, setCategory] = useState<ItemTemplate["category"] | null>(null);
   const [query, setQuery] = useState("");
-  const [template, setTemplate] = useState(ITEM_TEMPLATES[0]);
+  const [languages, setLanguages] = useState<readonly string[]>([]);
+  const templates = useMemo(() => availableItemTemplates(languages), [languages]);
+  const [selected, setSelected] = useState<ItemTemplate | null>(null);
+  const template = templates.find((item) => item.id === selected?.id) ?? templates[0];
+  useEffect(() => {
+    let live = true;
+    void supportedYuiLanguages().then((supported) => { if (live) setLanguages(supported); });
+    return () => { live = false; };
+  }, []);
   const [name, setName] = useState("");
   // Until the user types a name, switching templates switches the suggested one too.
   const [edited, setEdited] = useState(false);
@@ -294,19 +340,21 @@ function AllTemplates({ folder, onAdd, onClose }: NewItemDialogProps) {
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return ITEM_TEMPLATES.filter(
+    return templates.filter(
       (item) =>
         (!category || item.category === category) &&
         (!q || [item.name, item.description, item.extension].some((text) => t(text).toLowerCase().includes(q) || text.toLowerCase().includes(q)))
     );
-  }, [category, query, t]);
+  }, [category, query, t, templates]);
 
   const suggested = taken ? freeName(template, taken) : "";
   const value = edited ? name : suggested;
   const trimmed = value.trim();
   const fullName = trimmed.toLowerCase().endsWith(template.extension) ? trimmed : `${trimmed}${template.extension}`;
   const clash = templateFiles(template, fullName, { modId: "" }).find(([file]) => taken?.has(file.toLowerCase()));
-  const error = validateEntryName(value) ?? (clash ? t("\"{name}\" already exists here.", { name: clash[0] }) : null);
+  const stem = fullName.slice(0, -template.extension.length);
+  const error = validateEntryName(value) ?? (template.className && !/^[A-Z][A-Za-z0-9_]*$/.test(stem)
+    ? t("Use a PascalCase class name.") : null) ?? (clash ? t("\"{name}\" already exists here.", { name: clash[0] }) : null);
 
   useEffect(() => {
     // Select the stem, as Visual Studio does, so typing replaces it.
@@ -315,12 +363,14 @@ function AllTemplates({ folder, onAdd, onClose }: NewItemDialogProps) {
     input.setSelectionRange(0, Math.max(0, input.value.length - template.extension.length));
   }, [template, suggested, edited]);
 
-  async function submit(e?: SyntheticEvent) {
+  async function submit(e?: SyntheticEvent, chosen: ItemTemplate = template) {
     e?.preventDefault();
-    if (error !== null || busy || !taken) return;
+    if (busy || !taken) return;
+    const targetName = chosen === template ? fullName : freeName(chosen, taken);
+    if (chosen === template && error !== null) return;
     setBusy(true);
     try {
-      await onAdd(template, fullName);
+      await onAdd(chosen, targetName);
       onClose();
     } finally {
       setBusy(false);
@@ -348,10 +398,10 @@ function AllTemplates({ folder, onAdd, onClose }: NewItemDialogProps) {
                 role="option"
                 aria-selected={item === template}
                 className="new-item-template"
-                onClick={() => setTemplate(item)}
+                onClick={() => setSelected(item)}
                 onDoubleClick={() => {
-                  setTemplate(item);
-                  if (!edited) void submit();
+                  setSelected(item);
+                  if (!edited) void submit(undefined, item);
                 }}
               >
                 <Icon name="file" size={15} />
@@ -376,6 +426,7 @@ function AllTemplates({ folder, onAdd, onClose }: NewItemDialogProps) {
             autoFocus
             value={value}
             onChange={(e) => {
+              setSelected(template);
               setName(e.target.value);
               setEdited(true);
             }}

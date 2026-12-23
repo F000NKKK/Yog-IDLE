@@ -41,11 +41,14 @@ export async function modIdOf(project: ProjectInfo): Promise<string> {
   return project.name.toLowerCase().replace(/[^a-z0-9_-]+/g, "_");
 }
 
-/** For `foo.yui` its code-behind `foo.rs`, and the other way round — F7 / Shift+F7 in Visual Studio. */
-export function codeBehindPair(path: string): { screen: string; code: string } | null {
-  const m = /^(.*)\.(yui|rs)$/i.exec(path);
+/** For `foo.yui` its code-behind `foo.rs` or `foo.ys`, and the other way round — F7 / Shift+F7 in Visual Studio. */
+export function codeBehindPair(path: string, language?: "Rust" | "YogScript"): { screen: string; code: string } | null {
+  const m = /^(.*)\.(yui|rs|ys)$/i.exec(path);
   if (!m || /\.designer$/i.test(m[1])) return null;
-  return { screen: `${m[1]}.yui`, code: `${m[1]}.rs` };
+  const ext = m[2].toLowerCase();
+  const codeExt = language ? (language === "YogScript" ? "ys" : "rs") : ext === "ys" ? "ys" : "rs";
+  if (ext !== "yui" && ext !== codeExt) return null;
+  return { screen: `${m[1]}.yui`, code: `${m[1]}.${codeExt}` };
 }
 
 export const copyText = (text: string) =>

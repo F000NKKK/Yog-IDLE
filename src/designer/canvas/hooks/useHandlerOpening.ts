@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { serveMethod } from "../../../data/yogIds.generated";
 import { openFile, reportError } from "substrate-platform-ui";
 import { cli } from "../../../toolchain/cli";
+import { supportedYuiLanguages } from "../../../toolchain/yuiLanguages";
 import { emitTo, EVENT } from "../../../app/events";
 import type { ScreenDesignerProps } from "../../view/ScreenDesigner";
 import { findNode, mapNode, withAttrs } from "../../model/yui";
@@ -18,13 +19,22 @@ export function useHandlerOpening(props: ScreenDesignerProps, designerDocument: 
 
   /**
    * As in Visual Studio: the handler of `node`'s `attr` event in the
-   * screen's code-behind `.rs` — the event named first if it has none
+   * screen's code-behind in its declared language — the event named first if it has none
    * (`<id>_click`), the handler added if missing — opened at its body.
    */
   const openHandler = async (uid: string, attr: string, name?: string) => {
     const s = sessionRef.current;
     const node = s ? findNode(s.doc.root, uid) : null;
     if (!s || !node) return;
+    const document = s.doc;
+    const language = document.root.attrs["x:Language"];
+    // Do not let an older CLI create a Rust handler for a Yog Script screen.
+    if (language === "YogScript" && !(await supportedYuiLanguages()).includes("YogScript")) {
+      reportError(t("Yog Script UI requires a CLI that supports it."));
+      return;
+    }
+    // A different document may have been opened while checking the CLI.
+    if (sessionRef.current !== s || s.doc !== document) return;
     let event = node.attrs[attr];
     if (!event) {
       if (readOnly) return;

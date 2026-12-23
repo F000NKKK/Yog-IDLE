@@ -29,11 +29,20 @@ export function useAddItems(props: ExplorerTreeProps, explorerTreeView: Explorer
     const srcDir = isWithin(folder, src) ? folder.slice(src.length + 1).replace(/\\/g, "/") : "";
     const created = templateFiles(template, name, { modId, srcDir });
     await attempt(t("Failed to create {name}", { name }), async () => {
+      // Recheck the actual destination (the project-root template can redirect
+      // into src/ or resources/). Never truncate an existing companion file.
+      const taken = await takenNames(folder);
+      const clash = created.find(([file]) => taken.has(file.toLowerCase()));
+      if (clash) throw new Error(t('\"{name}\" already exists here.', { name: clash[0] }));
       for (const [file, made] of created) {
         const path = joinPath(folder, file);
         const contents = await made;
-        await files.createFile(path);
-        if (contents) await files.write(path, contents);
+        if (template.requiredLanguage === "YogScript") {
+          await files.createWorkspaceText(project.root, path, contents);
+        } else {
+          await files.createFile(path);
+          if (contents) await files.write(path, contents);
+        }
       }
       await tree.reload(folder);
       changedDisk();

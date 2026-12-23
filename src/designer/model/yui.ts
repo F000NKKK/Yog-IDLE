@@ -149,6 +149,16 @@ export function parseYui(text: string): YuiDoc {
   return { prolog: start > 0 ? text.slice(0, start) : "", root: fromElement(root) };
 }
 
+/** Legacy screens without a language selector author their code-behind in Rust. */
+export function yuiLanguage(text: string): "Rust" | "YogScript" | null {
+  try {
+    const language = parseYui(text).root.attrs["x:Language"];
+    return language === undefined || language === "Rust" ? "Rust" : language === "YogScript" ? "YogScript" : null;
+  } catch {
+    return null;
+  }
+}
+
 export function escapeAttr(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/\n/g, "&#10;");
 }

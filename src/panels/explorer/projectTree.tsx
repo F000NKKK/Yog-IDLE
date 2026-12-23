@@ -9,12 +9,12 @@ import { generatedCodePath, isWithin, parentOf } from "../../project/paths";
 
 /**
  * Visual Studio's file nesting (`Form1.cs` ▸ `Form1.Designer.cs`, `Form1.resx`):
- * a screen's code-behind `foo.rs` goes under `foo.yui`, and a lock file under
+ * a screen's code-behind `foo.rs` or `foo.ys` goes under `foo.yui`, and a lock file under
  * its manifest.
  */
 export function nestParent(name: string, siblings: Set<string>): string | null {
   const lower = name.toLowerCase();
-  const code = /^(.*)\.rs$/.exec(lower);
+  const code = /^(.*)\.(?:rs|ys)$/.exec(lower);
   if (code && siblings.has(`${code[1]}.yui`)) return `${code[1]}.yui`;
   // A resource set's culture variants under its neutral file: `Strings.ru_ru.yres` ▸ under `Strings.yres`.
   const culture = /^(.*)\.[a-z]{2,3}_[a-z0-9]{2,4}\.yres$/.exec(lower);
