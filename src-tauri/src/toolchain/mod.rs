@@ -6,4 +6,5 @@ pub(crate) mod cli;
 pub(crate) mod diagnostics_feed;
 pub(crate) mod dispatch;
 pub(crate) mod format;
+pub(crate) mod script_analyzer;
 pub(crate) mod tools;

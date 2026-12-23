@@ -39,6 +39,7 @@ export function useExplorerMenu(props: ExplorerTreeProps, explorerTreeView: Expl
       items.push(item("build", node));
       items.push(item("clean", node));
     }
+    if (node.id === project.root) items.push(item("codeCleanup",node));
     if (node.kind === "folder") {
       items.push(
         item("add", node, {

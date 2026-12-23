@@ -5,7 +5,8 @@ set -euo pipefail
 binary="$(realpath "$1")"
 product="$2"
 cli="$(realpath "$3")"
-output="$(realpath -m "$4")"
+analyzer="$(realpath "$4")"
+output="$(realpath -m "$5")"
 scratch="$(mktemp -d)"
 pid=""
 wm=""
@@ -27,15 +28,17 @@ mkdir -m 700 "$scratch/runtime"
 export XDG_RUNTIME_DIR="$scratch/runtime" GDK_BACKEND=x11 LANG=C.UTF-8
 export RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}"
 export HOME="$scratch/home" XDG_CONFIG_HOME="$scratch/config" XDG_DATA_HOME="$scratch/data" XDG_CACHE_HOME="$scratch/cache" YOG_HOME="$scratch/yog"
-python3 - "$product" "$cli" <<'PY2'
+python3 - "$product" "$cli" "$analyzer" <<'PY2'
 import json, os, sys
 from pathlib import Path
-product, cli = sys.argv[1:]
+product, cli, analyzer = sys.argv[1:]
 assert product in ("yog.idle", "yog.idle.nightly")
 receipt = (
-    f"[selections.'{product}'.versions]\n'yog.cli' = ['0.60.0']\n"
-    f"[[external.'{product}']]\nid = 'yog.cli'\nversion = '0.60.0'\n"
+    f"[selections.'{product}'.versions]\n'yog.cli' = ['0.61.0']\n'yog.script.analyzer' = ['0.1.0']\n"
+    f"[[external.'{product}']]\nid = 'yog.cli'\nversion = '0.61.0'\n"
     f"path = {json.dumps(cli)}\n"
+    f"[[external.'{product}']]\nid = 'yog.script.analyzer'\nversion = '0.1.0'\n"
+    f"path = {json.dumps(analyzer)}\n"
 )
 Path(os.environ["YOG_HOME"], "component-ownership.toml").write_text(receipt)
 PY2

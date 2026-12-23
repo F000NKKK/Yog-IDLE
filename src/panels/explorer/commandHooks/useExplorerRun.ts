@@ -1,6 +1,7 @@
 // Each command's action, the shortcut chords, and build commands.
 
-import { type FileTreeMenuItem, type FileTreeNode, type HostCommand, openFile, t } from "substrate-platform-ui";
+import { createElement } from "react";
+import { Icon, type FileTreeMenuItem, type FileTreeNode, type HostCommand, openFile, t } from "substrate-platform-ui";
 import { commandLabel, explorerCommand, type ExplorerCommandId } from "../commands";
 import { yog } from "../../../host.generated";
 import { runModCommand } from "../../../running/runModCommand";
@@ -10,6 +11,7 @@ import { copyText } from "../explorerModel";
 import type { ExplorerOperations } from "../useExplorerOperations";
 import type { ExplorerTreeView } from "../useExplorerTreeView";
 import type { ViewSwitch } from "./useViewSwitch";
+import { useCodeCleanup } from "../operations/useCodeCleanup";
 
 /** Each command's action, the shortcut chords, and build commands. */
 export function useExplorerRun(props: ExplorerTreeProps, explorerTreeView: ExplorerTreeView, explorerOperations: ExplorerOperations, viewSwitch: ViewSwitch) {
@@ -17,6 +19,7 @@ export function useExplorerRun(props: ExplorerTreeProps, explorerTreeView: Explo
   const { shell, setScopes, setNewItem, setShowAllFiles, setTrackActive, setSearchContents } = explorerTreeView;
   const { folderOf, startNew, addExisting, putOnClipboard, paste, duplicate, startRename, remove, showProperties, collapseDescendants, collapseAll, openInTerminal, openInFileExplorer, relativePath, scopeTo, syncTo, activePath, refresh, focusSearch, toggleFilter, focusedNode } = explorerOperations;
   const { viewCode, viewDesigner } = viewSwitch;
+  const {cleanup,canCleanup}=useCodeCleanup();
   const run: Record<ExplorerCommandId, (node: FileTreeNode) => void> = {
     open: (n) => n.kind === "file" && openFile({ path: n.id, name: n.name }),
     openWith: () => {},
@@ -24,6 +27,7 @@ export function useExplorerRun(props: ExplorerTreeProps, explorerTreeView: Explo
     viewDesigner: (n) => viewDesigner(n),
     build: () => void runBuild(yog.run.modBuild, t("Build")),
     clean: () => void runBuild(yog.run.modClean, t("Clean")),
+    codeCleanup: () => void cleanup(),
     add: () => {},
     newItem: (n) => setNewItem({ folder: folderOf(n), full: true }),
     quickAdd: (n) => setNewItem({ folder: folderOf(n), full: false }),
@@ -73,7 +77,7 @@ export function useExplorerRun(props: ExplorerTreeProps, explorerTreeView: Explo
 
   /** A menu entry for a command — its name and shortcut from the table, run on `node`. */
   function item(id: ExplorerCommandId, node: FileTreeNode, extra: Partial<FileTreeMenuItem> = {}): FileTreeMenuItem {
-    return { label: commandLabel(id), shortcut: explorerCommand(id).shortcut, onSelect: () => run[id](node), ...extra };
+    return { label: commandLabel(id), shortcut: explorerCommand(id).shortcut, ...(id==="codeCleanup"?{icon:createElement(Icon,{name:"format",size:15}),disabled:!canCleanup}:{}), onSelect: () => run[id](node), ...extra };
   }
 
   return { run, runBuild, item };

@@ -47,6 +47,7 @@ pub(crate) fn run(args: impl IntoIterator<Item = OsString>) -> Option<Result<i32
     let command = match tool.as_deref().and_then(OsStr::to_str) {
         Some(yog_ids::program::CLI) => super::cli::command(),
         Some(ANALYZER) => analyzer_command(),
+        Some(super::script_analyzer::PROGRAM) => super::script_analyzer::command(),
         _ => Err("Unknown IDLE profile tool.".into()),
     };
     Some(command.and_then(|mut command| {

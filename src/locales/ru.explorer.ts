@@ -2,6 +2,11 @@ import { contextKey, registerTranslations, RU } from "substrate-platform-ui";
 
 /** Project Explorer and Add New Item in Russian. */
 registerTranslations(RU, {
+  "Code Cleanup": "Очистка кода",
+  "No code cleanup changes.": "Изменения для очистки кода не требуются.",
+  "Code Cleanup is unavailable.": "Очистка кода недоступна.",
+  "Code Cleanup failed: {error}": "Ошибка очистки кода: {error}",
+
   // Project Explorer
   "No project open — use File > Open Project or Open Folder.": "Проект не открыт — используйте Файл > Открыть проект или Открыть папку.",
   "Open With": "Открыть с помощью",

@@ -12,6 +12,8 @@ import { LspBridge } from "./lspBridge.mjs";
 
 const yog = resolve(process.env.YOG_VISUAL_CLI ?? "");
 assert(process.env.YOG_VISUAL_CLI, "YOG_VISUAL_CLI must point to a development Yog CLI");
+assert(process.env.YOG_SCRIPT_ANALYZER, "YOG_SCRIPT_ANALYZER must point to the standalone analyzer");
+const analyzer = resolve(process.env.YOG_SCRIPT_ANALYZER);
 const root = await mkdtemp(join(tmpdir(), "yog-code-search-"));
 const shots = resolve(process.env.CODE_SEARCH_SHOTS ?? "artifacts/code-search");
 const src = join(root, "src");
@@ -43,7 +45,7 @@ async function start(language) {
     assert(rust || language === "yog-script", language);
     const bridge = rust
       ? new LspBridge("rustup", ["run", "1.100.0", "rust-analyzer"], { cwd: root, env })
-      : new LspBridge(yog, ["lsp"], { cwd: root, env });
+      : new LspBridge(analyzer, [], { cwd: root, env });
     live.push(bridge);
     bridge.onNotification = message => {
       if (page && !page.isClosed() && (message.method === "textDocument/publishDiagnostics" || /^workspace\/(semanticTokens|inlayHint|codeLens)\/refresh$/.test(message.method))) {

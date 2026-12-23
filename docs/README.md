@@ -22,10 +22,10 @@ Use **F12** or **Shift-click** when the analyzer supplies a definition.
 
 Code Search (Ctrl+T) uses standard `workspace/symbol` from the workspace's language servers for declarations, including their unsaved buffers. File and text modes are independent of language servers.
 
-- **Rust (.rs):** install `rust-analyzer` (for example with `rustup component add --toolchain 1.100.0 rust-analyzer rust-src`), open the project; IDLE starts the server automatically when the first Rust file opens. Rustdoc comments appear on hover and in completion details when the server provides them. For a Yog project rooted at `yog.toml`, the bundled catalog runs `yog prepare --json` (CLI 0.60.0 or later) and passes the generated Cargo manifest to rust-analyzer; ordinary Cargo projects are unchanged.
+- **Rust (.rs):** install `rust-analyzer` (for example with `rustup component add --toolchain 1.100.0 rust-analyzer rust-src`), open the project; IDLE starts the server automatically when the first Rust file opens. Rustdoc comments appear on hover and in completion details when the server provides them. For a Yog project rooted at `yog.toml`, the bundled catalog runs `yog prepare --json` (CLI 0.61.0 or later) and passes the generated Cargo manifest to rust-analyzer; ordinary Cargo projects are unchanged.
 - **YAML (.yaml, .yml):** put [`yaml-language-server`](https://github.com/redhat-developer/yaml-language-server) on PATH (for example `npm install -g yaml-language-server`) and open a YAML file. A file can reference a schema with `# yaml-language-server: $schema=./schema.json`. Suggestions and hover use the server’s schema; open only projects you trust, or disable language servers in Tools for an untrusted workspace.
 - **TOML (.toml, including Cargo.toml):** put the [Taplo CLI with language-server support](https://taplo.tamasfe.dev/cli/installation/cargo.html) on PATH and open a TOML file. Taplo serves suggestions and documentation from its schemas. To choose a local schema, add `#:schema ./cargo.schema.json` at the top of the file.
-- **Yog Script (.ys):** the matching Yog CLI supplies symbols, documentation from `///` comments, completions and navigation.
+- **Yog Script (.ys):** the independent `yog-script-analyzer` (0.1.0 or later), installed by Yog Installer, supplies symbols, documentation from `///` comments, completions and navigation. IDLE selects the analyzer from its product profile, independently of Yog CLI.
 - **JSON:** suggestions use the current document and any schema available to the editor. Known JSON Schema dialects work offline; unknown `$schema` URLs are not fetched. Schema fields can provide documentation and examples.
 - **XML:** plain XML offers closing tags and standard attributes. With the native [LemMinX binary](https://github.com/redhat-developer/vscode-xml#lemminx-binary) named `lemminx` on PATH and language servers enabled by default, `.xml` and `.xsd` use the XML language server. XML files can reference a local XSD with `xsi:noNamespaceSchemaLocation="./schema.xsd"`; IDLE configures LemMinX not to download external schemas. Yog UI markup keeps its own vocabulary and localized documentation in both source views.
 
@@ -33,6 +33,8 @@ Language servers recover automatically after a process exits, with backoff and t
 
 Other formats keep their own highlighting; full documentation and completion
 need a language provider. All providers use the same editor UI.
+
+Right-click the project root and choose **Code Cleanup** to review formatting and supported organize-imports edits across project sources. Rust formatting does not remove imports without an analyzer-supported action. Automatic formatting is limited to the block closed by a typed `}`; comments, strings and other typing do not trigger it.
 
 ## Interface and preview languages
 

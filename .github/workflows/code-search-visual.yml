@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Substrate-Platform
-          ref: 4be19a5fbbef853efe5f544fcd6ae0b3cd94555f
+          ref: 596cdbacb91cc13112bdb35c4c2d9d54b08b1c58
           path: Substrate-Platform
       - uses: actions/checkout@v7
         with:
@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: e211dcc68f50cc51074804b49fe8149fb6eb0b5b
+          ref: 919f0c4355755b7192e4bbd08c241f448e090301
           path: yog/Yog-Mod-Loader
       - uses: actions/setup-node@v7
         with:
@@ -42,7 +42,7 @@ jobs:
         working-directory: yog/Yog-Mod-Loader/rust
         run: |
           rustup toolchain install 1.100.0 --profile minimal --component rust-analyzer --component rust-src --component rustfmt
-          cargo +1.100.0 build --locked -p yog-cli
+          cargo +1.100.0 build --locked -p yog-cli -p yog-script-analyzer
       - name: Shared UI dependencies
         working-directory: Substrate-Platform/ui
         run: npm ci
@@ -55,6 +55,7 @@ jobs:
         working-directory: yog/Yog-IDLE
         env:
           YOG_VISUAL_CLI: ${{ github.workspace }}/yog/Yog-Mod-Loader/rust/target/debug/yog
+          YOG_SCRIPT_ANALYZER: ${{ github.workspace }}/yog/Yog-Mod-Loader/rust/target/debug/yog-script-analyzer
           CODE_SEARCH_SHOTS: artifacts/code-search
         run: node e2e/codeSearch.mjs
       - uses: actions/upload-artifact@v7

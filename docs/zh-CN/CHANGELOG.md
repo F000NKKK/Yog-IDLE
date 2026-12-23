@@ -1,5 +1,15 @@
 # 更新日志
 
+## [2.10.0]
+
+- Yog Script 语言功能由独立的 `yog-script-analyzer` 可执行文件提供，并按产品配置检查选定版本和工具恢复状态。CLI 继续负责项目准备和构建。
+- 项目资源管理器中的 **代码清理** 可格式化受支持的源文件，并仅删除语言服务器确认可以移除的导入。Yog Script 支持此操作；Rust 只格式化，不猜测未使用的导入。应用前提供分组、语法高亮的更改预览，并保留未保存的编辑内容。
+- 自动格式化仅在输入匹配的右花括号时触发，不修改其他代码块，也不会在字符串或注释中触发。仍可手动格式化文档。
+- 输入时的代码补全会同步未保存的项目文档并拒绝过期的服务器响应。
+- 发布包要求 Yog CLI >= 0.61.0、Yog Script Analyzer >= 0.1.0 和 Rust >= 1.100.0。旧版 Stable/Nightly 保留兼容的 CLI 要求。
+
+[发行说明](releases/2.10.0.md)。
+
 ## [2.9.0]
 
 - Stable 和 Nightly 可独立安装，拥有独立的应用标识、设置及各自的开发工具配置。
@@ -90,3 +100,4 @@
 [2.5.0]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.5.0
 [releases]: https://github.com/F000NKKK/Yog-IDLE/releases
 [2.9.0]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.9.0
+[2.10.0]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.10.0

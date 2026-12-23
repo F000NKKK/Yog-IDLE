@@ -1,5 +1,5 @@
 # Checks Yog IDLE on every push: types and tests, the editors' files checked
-# by the published CLI's live check (`yog data check`).
+# by the reviewed CLI's live check (`yog data check`).
 name: CI
 
 on:
@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Substrate-Platform
-          ref: 4be19a5fbbef853efe5f544fcd6ae0b3cd94555f # Substrate UI: control-flow palette and LSP fixes (0.7.0 Rust crates unchanged)
+          ref: 596cdbacb91cc13112bdb35c4c2d9d54b08b1c58 # reviewed shared UI and analyzer integration
           path: Substrate-Platform
       - uses: actions/checkout@v7
         with:
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: e211dcc68f50cc51074804b49fe8149fb6eb0b5b # reviewed tooling and matching syntax package
+          ref: 919f0c4355755b7192e4bbd08c241f448e090301 # reviewed tooling and matching syntax package
           path: yog/Yog-Mod-Loader
 
       # The real content fixtures used by shapeEditors.test.ts must not be skipped in CI.
@@ -68,11 +68,12 @@ jobs:
         working-directory: yog/Yog-IDLE
         run: bash .github/scripts/test-release.sh
 
-      - name: The published CLI (what the editors' tests check with)
+      - name: Build the reviewed CLI and standalone language server
         working-directory: yog/Yog-IDLE
         run: |
           rustup show active-toolchain || rustup toolchain install
-          cargo install --debug --locked --version 0.60.0 --root "${{ runner.temp }}/yog-cli" yog-cli
+          cargo install --debug --locked --path ../Yog-Mod-Loader/rust/crates/yog-cli --root "${{ runner.temp }}/yog-cli"
+          cargo install --debug --locked --path ../Yog-Mod-Loader/rust/crates/yog-script-analyzer --root "${{ runner.temp }}/yog-cli"
           echo "${{ runner.temp }}/yog-cli/bin" >> "$GITHUB_PATH"
 
       - name: Check IDLE Rust formatting
@@ -100,6 +101,7 @@ jobs:
         env:
           # Here the CLI's checks must run, not be skipped.
           YOG_REQUIRE_CLI: "1"
+          YOG_SCRIPT_ANALYZER: ${{ runner.temp }}/yog-cli/bin/yog-script-analyzer
           YOG_CLI: ${{ runner.temp }}/yog-cli/bin/yog
         run: npx vitest run
 
@@ -120,12 +122,12 @@ jobs:
         working-directory: yog/Yog-IDLE/src-tauri
         run: cargo test --locked --test profile_tool
 
-      - name: Exchange real LSP frames through the selected CLI
+      - name: Exchange real LSP frames through the selected standalone analyzer
         working-directory: yog/Yog-IDLE/src-tauri
         timeout-minutes: 2
         env:
-          YOG_CLI: ${{ runner.temp }}/yog-cli/bin/yog
-        run: cargo test --locked --test profile_tool selected_cli_exchanges_real_lsp_frames -- --ignored
+          YOG_SCRIPT_ANALYZER: ${{ runner.temp }}/yog-cli/bin/yog-script-analyzer
+        run: cargo test --locked --test profile_tool selected_analyzer_exchanges_real_lsp_frames -- --ignored
 
       - name: Verify the installed Rust LSP components
         working-directory: yog/Yog-IDLE/src-tauri
@@ -134,6 +136,13 @@ jobs:
           cargo test --locked --lib toolchain::tools::tests
           cargo test --locked --lib toolchain::tools::tests::installed_rust_lsp_components_are_detected -- --ignored
           cargo test --locked --lib toolchain::tools::tests::installed_cli_reports_its_real_identity -- --ignored
+
+      - name: Real language-server cleanup and completion regressions
+        working-directory: Substrate-Platform/ui
+        env:
+          YOG_SCRIPT_ANALYZER: ${{ runner.temp }}/yog-cli/bin/yog-script-analyzer
+        run: |
+          RUST_ANALYZER="$(command -v rust-analyzer)" npx vitest run src/lsp/projectCleanup.live.test.ts
 
       # The catalog regression uses Python's standard-library TOML parser.
       - uses: actions/setup-python@v6
@@ -146,7 +155,7 @@ jobs:
           python3 -m unittest discover -s installer -p 'test_*.py'
           python3 installer/release_requirements.py "$RUNNER_TEMP/yog-release.json"
 
-      - name: Real published CLI prepares a project for rust-analyzer
+      - name: Reviewed CLI prepares a project for rust-analyzer
         working-directory: yog/Yog-IDLE
         run: python3 ../Yog-Mod-Loader/scripts/test-ide-rust-analyzer.py "${{ runner.temp }}/yog-cli/bin/yog" 1.100.0 --catalog src-tauri/language-servers.toml
 
@@ -173,7 +182,7 @@ jobs:
         env:
           YOG_TEST_PRODUCT: yog.idle.nightly
           YOG_IDLE_BINARY: ${{ runner.temp }}/idle-nightly-package/usr/bin/yog-idle-nightly
-          YOG_CLI: ${{ runner.temp }}/yog-cli/bin/yog
+          YOG_SCRIPT_ANALYZER: ${{ runner.temp }}/yog-cli/bin/yog-script-analyzer
         run: |
           cargo test --manifest-path src-tauri/Cargo.toml --locked --test profile_tool -- --include-ignored
 
@@ -182,7 +191,7 @@ jobs:
         timeout-minutes: 15
         env:
           YOG_TEST_PRODUCT: yog.idle
-          YOG_CLI: ${{ runner.temp }}/yog-cli/bin/yog
+          YOG_SCRIPT_ANALYZER: ${{ runner.temp }}/yog-cli/bin/yog-script-analyzer
         run: |
           set -euo pipefail
           npm run tauri build -- --bundles deb
@@ -201,13 +210,17 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Installer
-          ref: a57fa75ec52dad2e910a635ac495fd574d26f616 # Installer archive and profile migration implementation
+          ref: 1a0a7efdf6287f9d83c87a6ae3fb6da1575f37be # Installer archive and standalone analyzer profile verification
           path: yog/Yog-Installer
       - name: Install both actual packages through Installer and verify migrated profiles
         working-directory: yog/Yog-Installer
         timeout-minutes: 10
         env:
           YOG_NATIVE_CLI: ${{ runner.temp }}/yog-cli/bin/yog
+          YOG_NATIVE_ANALYZER: ${{ runner.temp }}/yog-cli/bin/yog-script-analyzer
+          YOG_NATIVE_MANIFEST: ${{ runner.temp }}/yog-release.json
+          YOG_NATIVE_IDLE_CATALOG: ${{ github.workspace }}/yog/Yog-IDLE/installer/catalog.toml
+          YOG_NATIVE_LOADER_CATALOG: ${{ github.workspace }}/yog/Yog-Mod-Loader/installer/catalog.toml
         run: |
           set -euo pipefail
           stable=""
@@ -227,10 +240,11 @@ jobs:
         timeout-minutes: 5
         env:
           YOG_CLI: ${{ runner.temp }}/yog-cli/bin/yog
+          YOG_SCRIPT_ANALYZER: ${{ runner.temp }}/yog-cli/bin/yog-script-analyzer
         run: |
           set -euo pipefail
-          xvfb-run -a -s '-screen 0 1280x800x24' dbus-run-session -- bash .github/scripts/native-package-smoke.sh "$RUNNER_TEMP/idle-nightly-package/usr/bin/yog-idle-nightly" yog.idle.nightly "$YOG_CLI" "$RUNNER_TEMP/idle-nightly.png"
-          xvfb-run -a -s '-screen 0 1280x800x24' dbus-run-session -- bash .github/scripts/native-package-smoke.sh "$RUNNER_TEMP/idle-stable-package/usr/bin/yog-idle" yog.idle "$YOG_CLI" "$RUNNER_TEMP/idle-stable.png"
+          xvfb-run -a -s '-screen 0 1280x800x24' dbus-run-session -- bash .github/scripts/native-package-smoke.sh "$RUNNER_TEMP/idle-nightly-package/usr/bin/yog-idle-nightly" yog.idle.nightly "$YOG_CLI" "$YOG_SCRIPT_ANALYZER" "$RUNNER_TEMP/idle-nightly.png"
+          xvfb-run -a -s '-screen 0 1280x800x24' dbus-run-session -- bash .github/scripts/native-package-smoke.sh "$RUNNER_TEMP/idle-stable-package/usr/bin/yog-idle" yog.idle "$YOG_CLI" "$YOG_SCRIPT_ANALYZER" "$RUNNER_TEMP/idle-stable.png"
 
       - uses: actions/upload-artifact@v7
         if: always()
@@ -257,7 +271,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Substrate-Platform
-          ref: 4be19a5fbbef853efe5f544fcd6ae0b3cd94555f
+          ref: 596cdbacb91cc13112bdb35c4c2d9d54b08b1c58
           path: Substrate-Platform
       - uses: actions/checkout@v7
         with:
@@ -267,7 +281,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: e211dcc68f50cc51074804b49fe8149fb6eb0b5b
+          ref: 919f0c4355755b7192e4bbd08c241f448e090301
           path: yog/Yog-Mod-Loader
       - uses: actions/setup-node@v7
         with:
@@ -280,12 +294,12 @@ jobs:
         run: |
           npm ci
           npm run build
-      - name: Install published CLI
-        working-directory: yog/Yog-IDLE/src-tauri
-        run: cargo install --debug --locked --version 0.60.0 --root "${{ runner.temp }}/yog-cli" yog-cli
+      - name: Build the reviewed standalone language server
+        working-directory: yog/Yog-IDLE
+        run: cargo install --debug --locked --path ../Yog-Mod-Loader/rust/crates/yog-script-analyzer --root "${{ runner.temp }}/yog-cli"
       - name: Native release-profile dispatch and real LSP
         working-directory: yog/Yog-IDLE/src-tauri
         timeout-minutes: 20
         env:
-          YOG_CLI: ${{ runner.temp }}/yog-cli/bin/${{ runner.os == 'Windows' && 'yog.exe' || 'yog' }}
+          YOG_SCRIPT_ANALYZER: ${{ runner.temp }}/yog-cli/bin/${{ runner.os == 'Windows' && 'yog-script-analyzer.exe' || 'yog-script-analyzer' }}
         run: cargo test --locked --release --test profile_tool -- --include-ignored

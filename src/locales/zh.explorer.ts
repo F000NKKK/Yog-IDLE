@@ -2,6 +2,11 @@ import { contextKey, registerTranslations, ZH } from "substrate-platform-ui";
 
 /** Project Explorer and Add New Item in Simplified Chinese. */
 registerTranslations(ZH, {
+  "Code Cleanup": "代码清理",
+  "No code cleanup changes.": "无需清理代码。",
+  "Code Cleanup is unavailable.": "代码清理不可用。",
+  "Code Cleanup failed: {error}": "代码清理失败：{error}",
+
   // Project Explorer
   "No project open — use File > Open Project or Open Folder.": "未打开项目，请使用“文件 > 打开项目”或“打开文件夹”。",
   "Open With": "打开方式",

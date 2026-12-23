@@ -109,7 +109,11 @@ pub(crate) fn lsp_rust_channel(cli: Option<&Path>) -> Option<String> {
 /// the default Cargo home and desktop PATH. Re-read on each request so an
 /// installation or repair takes effect without restarting the editor.
 pub(super) fn tool_directories() -> Vec<PathBuf> {
-    let tools = ["yog.cli", "cargo-zigbuild"];
+    let tools = [
+        "yog.cli",
+        "cargo-zigbuild",
+        super::script_analyzer::COMPONENT,
+    ];
     let bindings = Bindings::active().ok();
     let pinned = |id| {
         bindings
@@ -219,13 +223,18 @@ pub struct Status {
     pub rust_ready: bool,
     pub rust_analyzer: Option<String>,
     pub rust_source_ready: bool,
+    pub script_analyzer_version: Option<String>,
+    pub script_analyzer_compatible: bool,
+    pub script_analyzer_error: Option<String>,
     pub profile_error: Option<String>,
     pub profile_revision: Option<String>,
 }
 
 const REQUIRED_RUST: &str = env!("CARGO_PKG_RUST_VERSION");
 /// Minimum published CLI required by the editor.
-const REQUIRED_CLI: &str = ">=0.60.0";
+const REQUIRED_CLI: &str = ">=0.61.0";
+/// Independently installed Yog Script language server.
+pub(super) const REQUIRED_SCRIPT_ANALYZER: &str = ">=0.1.0";
 
 #[derive(Deserialize)]
 struct Doctor {
@@ -407,11 +416,33 @@ pub fn status() -> Status {
     };
     let (cli_rust_toolchain, rustc, rust_ready) = rust_status(doctor.as_ref(), installed);
     let (rust_analyzer, rust_source_ready) = rust_lsp_status();
+    let analyzer = super::script_analyzer::probe();
+    let profile_revision = Bindings::active().ok().map(|bindings| {
+        format!(
+            "{}:{}",
+            bindings.revision(),
+            super::script_analyzer::revision(&analyzer)
+        )
+    });
+    let script_analyzer_version = analyzer
+        .as_ref()
+        .ok()
+        .and_then(Option::as_ref)
+        .map(|selection| selection.version.clone());
+    let script_analyzer_compatible = analyzer
+        .as_ref()
+        .ok()
+        .and_then(Option::as_ref)
+        .is_some_and(|selection| selection.compatible());
+    let script_analyzer_error = analyzer.err();
     Status {
         yog: binary.map(|p| p.display().to_string()),
         cli_version,
         profile_error,
-        profile_revision: Bindings::active().ok().map(|bindings| bindings.revision()),
+        profile_revision,
+        script_analyzer_version,
+        script_analyzer_compatible,
+        script_analyzer_error,
         cli_compatible: cli_compatible(doctor.as_ref()),
         loader_sdk: resolver
             .and_then(|r| r.loader_sdk())
@@ -491,11 +522,11 @@ mod tests {
         assert_eq!(compiler.as_deref(), Some("rustc 1.100.0"));
         assert!(ready);
 
-        let new = doctor("0.60.0", "1.100.0", Some("rustc 1.100.0"));
+        let new = doctor("0.61.0", "1.100.0", Some("rustc 1.100.0"));
         assert!(cli_compatible(Some(&new)));
         assert!(rust_status(Some(&new), None).2);
 
-        let missing = doctor("0.60.0", "1.100.0", None);
+        let missing = doctor("0.61.0", "1.100.0", None);
         assert!(cli_compatible(Some(&missing)));
         assert!(!rust_status(Some(&missing), None).2);
         assert!(rust_status(Some(&missing), Some("rustc 1.100.0".into())).2);
@@ -506,9 +537,9 @@ mod tests {
     #[test]
     fn incompatible_or_unstable_cli_is_not_ready() {
         assert!(!cli_compatible(Some(&doctor("0.58.1", "1.100.0", None))));
-        assert!(!cli_compatible(Some(&doctor("0.59.0", "1.100.0", None))));
-        assert!(!cli_compatible(Some(&doctor("0.60.0", "nightly", None))));
-        let new = doctor("0.60.0", "1.100.0", Some("rustc 1.99.1"));
+        assert!(!cli_compatible(Some(&doctor("0.60.0", "1.100.0", None))));
+        assert!(!cli_compatible(Some(&doctor("0.61.0", "nightly", None))));
+        let new = doctor("0.61.0", "1.100.0", Some("rustc 1.99.1"));
         assert!(cli_compatible(Some(&new)));
         assert!(!rust_status(Some(&new), None).2);
     }
@@ -525,7 +556,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "needs installed yog-cli 0.60.0 or later"]
+    #[ignore = "needs installed yog-cli 0.61.0 or later"]
     fn installed_cli_reports_its_real_identity() {
         let binary = crate::toolchain::cli::binary().expect("installed yog");
         let doctor = read_doctor(&binary).expect("working yog doctor");

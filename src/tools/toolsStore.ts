@@ -42,6 +42,9 @@ export interface ToolsStatus {
   rustReady: boolean;
   rustAnalyzer: string | null;
   rustSourceReady: boolean;
+  scriptAnalyzerVersion: string | null;
+  scriptAnalyzerCompatible: boolean;
+  scriptAnalyzerError: string | null;
   profileError?: string | null;
   profileRevision?: string | null;
 }
@@ -52,7 +55,8 @@ export function toolsStatus(): Promise<ToolsStatus> {
 
 /** What Yog needs and this machine hasn't (English names, shown through `t`). */
 export function missingTools(status: ToolsStatus): string[] {
-  return [status.yog ? null : "Yog CLI", status.loaderSdk ? null : "Yog Mod Loader SDK",
+  return [status.yog ? null : "Yog CLI",
+    !status.scriptAnalyzerVersion ? "Yog Script language server (yog-script-analyzer)" : !status.scriptAnalyzerCompatible ? "Compatible Yog Script language server" : null, status.loaderSdk ? null : "Yog Mod Loader SDK",
     status.rustReady ? null : "Rust toolchain",
     status.rustReady && !status.rustAnalyzer ? "Rust language server (rust-analyzer)" : null,
     status.rustReady && !status.rustSourceReady ? "Rust standard library sources (rust-src)" : null,

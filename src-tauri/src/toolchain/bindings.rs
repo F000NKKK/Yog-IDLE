@@ -85,21 +85,39 @@ impl Bindings {
     /// An explicitly pinned CLI is not interchangeable with another PATH
     /// binary, even when the pinned installation has disappeared.
     pub(super) fn cli(&self) -> Result<Option<(&Installed, PathBuf)>, String> {
-        let Some(pins) = self.profile.pins(CLI) else {
+        self.pinned_executable(CLI, yog_ids::program::CLI, "Yog CLI")
+    }
+
+    /// The selected receipt's executable, or absence of a component pin.
+    /// A missing pinned component is an error, never a request to search PATH.
+    pub(super) fn pinned_executable(
+        &self,
+        id: &str,
+        program: &str,
+        label: &str,
+    ) -> Result<Option<(&Installed, PathBuf)>, String> {
+        let Some(pins) = self.profile.pins(id) else {
             return Ok(None);
         };
-        let cli = self.component(CLI).ok_or_else(|| {
+        let tool = self.component(id).ok_or_else(|| {
             format!(
-                "Selected Yog CLI version is missing: {}",
+                "Selected {label} version is missing: {}",
                 pins.iter().cloned().collect::<Vec<_>>().join(", ")
             )
         })?;
-        let exe = format!("{}{}", yog_ids::program::CLI, std::env::consts::EXE_SUFFIX);
-        let path = executable_dir(&cli.path)
-            .map(|p| p.join(exe))
-            .filter(|p| executable(p))
-            .ok_or_else(|| format!("Selected Yog CLI {} is not executable.", cli.version))?;
-        Ok(Some((cli, path)))
+        let exe = format!("{program}{}", std::env::consts::EXE_SUFFIX);
+        let path = if tool.path.is_dir() {
+            tool.path.join(exe)
+        } else {
+            tool.path.clone()
+        };
+        if !executable(&path) {
+            return Err(format!(
+                "Selected {label} {} is not executable.",
+                tool.version
+            ));
+        }
+        Ok(Some((tool, path)))
     }
 
     pub(super) fn verified_cli(&self) -> Result<Option<PathBuf>, String> {

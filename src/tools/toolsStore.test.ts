@@ -8,12 +8,15 @@ const installed: ToolsStatus = {
   hostTag: "linux-x86_64",
   requiredRustToolchain: "1.100.0",
   cliRustToolchain: "1.100.0",
-  cliVersion: "0.58.1",
+  cliVersion: "0.61.0",
   cliCompatible: true,
   rustc: "rustc 1.100.0",
   rustReady: true,
   rustAnalyzer: "rust-analyzer 1.100.0",
   rustSourceReady: true,
+  scriptAnalyzerVersion: "0.1.0",
+  scriptAnalyzerCompatible: true,
+  scriptAnalyzerError: null,
 };
 
 describe("missing toolchain components", () => {
@@ -32,6 +35,11 @@ describe("missing toolchain components", () => {
     expect(missingTools({ ...installed, rustSourceReady: false })).toEqual(["Rust standard library sources (rust-src)"]);
     expect(missingTools({ ...installed, rustAnalyzer: null, rustSourceReady: false })).toEqual(["Rust language server (rust-analyzer)", "Rust standard library sources (rust-src)"]);
     expect(missingTools({ ...installed, rustReady: false, rustAnalyzer: null, rustSourceReady: false })).toEqual(["Rust toolchain"]);
+  });
+
+  it("requires the standalone Yog Script server independently of Rust and CLI", () => {
+    expect(missingTools({ ...installed, scriptAnalyzerVersion: null, scriptAnalyzerCompatible: false })).toEqual(["Yog Script language server (yog-script-analyzer)"]);
+    expect(missingTools({ ...installed, scriptAnalyzerVersion: "0.0.9", scriptAnalyzerCompatible: false })).toEqual(["Compatible Yog Script language server"]);
   });
 
   it("reports a missing CLI only once", () => {

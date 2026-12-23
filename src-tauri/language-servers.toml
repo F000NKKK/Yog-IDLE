@@ -28,4 +28,4 @@ initialization_options = { settings = { xml = { downloadExternalResources = { en
 
 [language.yog-script]
 extensions = ["ys"]
-server = { command = "yog", args = ["lsp"] }
+server = { command = "yog-script-analyzer" }

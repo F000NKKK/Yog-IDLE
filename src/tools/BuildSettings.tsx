@@ -15,7 +15,7 @@ import {
 import "./Build.css";
 
 /** The Build page's labels — for Options' search. */
-export const buildSettingsKeywords = ["Build for this platform only", "Local yog-api crate", "YOG_API_PATH", "YOG_TARGETS", "Yog Installer", "Rust toolchain", "Required Rust version", "Installed Rust compiler", "Yog CLI version", "Rust language server (rust-analyzer)", "Rust standard library sources (rust-src)"];
+export const buildSettingsKeywords = ["Build for this platform only", "Local yog-api crate", "YOG_API_PATH", "YOG_TARGETS", "Yog Installer", "Rust toolchain", "Required Rust version", "Installed Rust compiler", "Yog CLI version", "Rust language server (rust-analyzer)", "Yog Script language server (yog-script-analyzer)", "Rust standard library sources (rust-src)"];
 
 /** The options, read and written through `state.json`, handed to the backend on every change; undoable. */
 function useBuildSettings(): [BuildSettings, (patch: Partial<BuildSettings>) => void] {
@@ -74,6 +74,10 @@ export function BuildSettingsPage() {
           {status ? (status.cliVersion ?? t(status.yog ? "Failed" : "Not installed")) : "—"}
         </FormField>
         {status?.profileError && <FormField label={t("Failed")}>{status.profileError}</FormField>}
+        <FormField label={t("Yog Script language server (yog-script-analyzer)")}>
+          {status ? (status.scriptAnalyzerVersion ? (status.scriptAnalyzerCompatible ? status.scriptAnalyzerVersion : `${status.scriptAnalyzerVersion} (${t("Incompatible version")})`) : t(status.scriptAnalyzerError ? "Failed" : "Not installed")) : "—"}
+        </FormField>
+        {status?.scriptAnalyzerError && <FormField label={t("Failed")}>{status.scriptAnalyzerError}</FormField>}
         <FormField label={t("Yog CLI toolchain")}>
           {status?.cliRustToolchain ?? "—"}
         </FormField>

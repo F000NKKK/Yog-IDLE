@@ -28,20 +28,21 @@ impl Fixture {
     }
 
     fn program(&self, marker: &str) -> PathBuf {
-        let path = self
-            .0
-            .join(marker)
-            .join(format!("yog{}", std::env::consts::EXE_SUFFIX));
+        let path = self.0.join(marker).join(format!(
+            "yog-script-analyzer{}",
+            std::env::consts::EXE_SUFFIX
+        ));
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         let compiler = std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into());
-        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/profile_cli.rs");
+        let source =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/profile_analyzer.rs");
         let output = Command::new(compiler)
             .arg("--edition=2024")
             .arg(source)
             .arg("-o")
             .arg(&path)
             .output()
-            .expect("compile native CLI fixture");
+            .expect("compile native analyzer fixture");
         assert!(
             output.status.success(),
             "{}",
@@ -53,7 +54,7 @@ impl Fixture {
     fn select(&self, version: &str, path: &Path) {
         let product = product();
         std::fs::write(self.0.join(yog_home::profile::FILE), format!(
-            "[selections.'{product}'.versions]\n'yog.cli' = ['{version}']\n[[external.'{product}']]\nid = 'yog.cli'\nversion = '{version}'\npath = {:?}\n",
+            "[selections.'{product}'.versions]\n'yog.script.analyzer' = ['{version}']\n[[external.'{product}']]\nid = 'yog.script.analyzer'\nversion = '{version}'\npath = {:?}\n",
             path.to_string_lossy()
         )).unwrap();
     }
@@ -62,10 +63,12 @@ impl Fixture {
         let binary = std::env::var_os("YOG_IDLE_BINARY")
             .unwrap_or_else(|| env!("CARGO_BIN_EXE_yog-idle-tauri").into());
         let mut child = Command::new(binary)
-            .args(["--yog-profile-tool", "yog", "lsp"])
+            .args(["--yog-profile-tool", "yog-script-analyzer"])
             .env(yog_ids::env::HOME, &self.0)
             .env(yog_home::profile::PRODUCT_ENV, product())
             .env("PATH", path)
+            .env("CARGO_HOME", self.0.join("cargo-home"))
+            .env_remove("CARGO_INSTALL_ROOT")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -92,14 +95,14 @@ fn the_next_lsp_launch_reads_the_changed_product_profile() {
     let first = fixture.program("one");
     let second = fixture.program("two");
     let fallback = first.parent().unwrap();
-    fixture.select("0.60.0", &first);
+    fixture.select("0.1.0", &first);
     let output = fixture.invoke(fallback, Some(b"frame\n"));
     assert!(output.status.success());
-    assert_eq!(output.stdout, b"one lsp frame\n");
-    fixture.select("0.60.1", &second);
+    assert_eq!(output.stdout, b"one frame\n");
+    fixture.select("0.1.1", &second);
     let output = fixture.invoke(fallback, Some(b"frame\n"));
     assert!(output.status.success());
-    assert_eq!(output.stdout, b"two lsp frame\n");
+    assert_eq!(output.stdout, b"two frame\n");
     let output = fixture.invoke(fallback, Some(b"fail\n"));
     assert_eq!(output.status.code(), Some(7));
     assert!(output.stdout.is_empty());
@@ -107,12 +110,58 @@ fn the_next_lsp_launch_reads_the_changed_product_profile() {
         String::from_utf8_lossy(&output.stderr).trim(),
         "two failure"
     );
-    fixture.select("0.60.2", &fixture.0.join("missing"));
+    fixture.select("0.1.2", &second);
+    let output = fixture.invoke(fallback, None);
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("did not report its version"));
+    fixture.select("0.1.2", &fixture.0.join("missing"));
     let output = fixture.invoke(fallback, None);
     assert!(!output.status.success());
     assert!(output.stdout.is_empty());
     assert!(
-        String::from_utf8_lossy(&output.stderr).contains("Selected Yog CLI version is missing")
+        String::from_utf8_lossy(&output.stderr)
+            .contains("Selected Yog Script analyzer version is missing")
+    );
+    fixture.select("0.1.1", &second.parent().unwrap().join("missing-analyzer"));
+    let output = fixture.invoke(fallback, None);
+    assert!(!output.status.success());
+    let outdated = fixture.program("old");
+    fixture.select("0.0.9", &outdated);
+    let output = fixture.invoke(fallback, None);
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("does not meet >=0.1.0"));
+    // Repair the selected profile, without restarting the editor.
+    fixture.select("0.1.1", &second);
+    assert_eq!(
+        fixture.invoke(fallback, Some(b"frame\n")).stdout,
+        b"two frame\n"
+    );
+}
+
+#[test]
+fn an_unpinned_analyzer_uses_the_recorded_location_or_path() {
+    let fixture = Fixture::new();
+    let first = fixture.program("one");
+    let second = fixture.program("two");
+    let fallback = first.parent().unwrap();
+    // With no ownership profile, the analyzer may be found on PATH.
+    assert_eq!(
+        fixture.invoke(fallback, Some(b"frame\n")).stdout,
+        b"one frame\n"
+    );
+    let home = yog_home::Home::at(fixture.0.clone());
+    yog_home::components::Components {
+        installed: vec![yog_home::components::Installed {
+            id: "yog.script.analyzer".into(),
+            version: "0.1.1".into(),
+            path: second,
+        }],
+    }
+    .write(&home.components_file())
+    .unwrap();
+    assert_eq!(
+        fixture.invoke(fallback, Some(b"frame\n")).stdout,
+        b"two frame\n"
     );
 }
 
@@ -146,17 +195,19 @@ fn read_messages(mut buffer: &[u8]) -> Vec<Value> {
 }
 
 #[test]
-#[ignore = "requires an actual packaged Yog CLI, supplied as YOG_CLI by CI"]
-fn selected_cli_exchanges_real_lsp_frames() {
-    let cli =
-        std::fs::canonicalize(std::env::var_os("YOG_CLI").expect("YOG_CLI is required")).unwrap();
+#[ignore = "requires an actual standalone analyzer, supplied as YOG_SCRIPT_ANALYZER by CI"]
+fn selected_analyzer_exchanges_real_lsp_frames() {
+    let analyzer = std::fs::canonicalize(
+        std::env::var_os("YOG_SCRIPT_ANALYZER").expect("YOG_SCRIPT_ANALYZER is required"),
+    )
+    .unwrap();
     let fixture = Fixture::new();
     let file = fixture.0.join("Probe.ys");
     let source = "public class Probe {\n    public i32 Read(i32 value) => value + 1;\n}\n";
     std::fs::write(&file, source).unwrap();
     let uri = tauri::Url::from_file_path(&file).unwrap().to_string();
-    fixture.select("0.60.0", &cli);
-    // No suitable executable on PATH: the selected absolute CLI must run.
+    fixture.select("0.1.0", &analyzer);
+    // No suitable executable on PATH: the selected absolute analyzer must run.
     let messages = framed_messages(&[
         json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}),
         json!({"jsonrpc":"2.0","method":"initialized","params":{}}),
@@ -184,7 +235,7 @@ fn selected_cli_exchanges_real_lsp_frames() {
         assert!(reply.get("error").is_none(), "{reply}");
         &reply["result"]
     };
-    assert_eq!(response(1)["serverInfo"]["version"], "0.60.0");
+    assert_eq!(response(1)["serverInfo"]["version"], "0.1.0");
     assert_eq!(response(1)["capabilities"]["typeHierarchyProvider"], true);
     assert!(!response(2)["data"].as_array().unwrap().is_empty());
     assert!(!response(3).as_array().unwrap().is_empty());

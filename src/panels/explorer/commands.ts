@@ -24,6 +24,7 @@ export const EXPLORER_COMMANDS = {
   viewDesigner: { label: "View Designer", shortcut: "Shift+F7" },
   build: { label: "Build", context: "command" },
   clean: { label: "Clean" },
+  codeCleanup: { label: "Code Cleanup", icon: "format" },
   add: { label: "Add" },
   newItem: { label: "New Item..." },
   quickAdd: { label: "Quick Add...", shortcut: "Ctrl+Shift+A" },

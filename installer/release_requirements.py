@@ -21,17 +21,22 @@ def requirements(root: Path) -> dict[str, dict[str, str]]:
 
     tools = (root / "src-tauri/src/toolchain/tools.rs").read_text()
     cli = re.findall(r'^const REQUIRED_CLI: &str = "(>=(' + VERSION + r'))";$', tools, re.M)
-    if len(cli) != 1:
-        raise ValueError("Could not derive the editor's minimum CLI requirement")
+    analyzer = re.findall(r'^pub\(super\) const REQUIRED_SCRIPT_ANALYZER: &str = "(>=(' + VERSION + r'))";$', tools, re.M)
+    if len(cli) != 1 or len(analyzer) != 1:
+        raise ValueError("Could not derive the editor's minimum tool requirements")
     if 'const REQUIRED_RUST: &str = env!("CARGO_PKG_RUST_VERSION");' not in tools:
         raise ValueError("Editor compiler requirement differs from Cargo metadata")
 
     # IDs belong to the owning product, and must be declared in its own workloads.
     catalog = tomllib.loads((root / "installer/catalog.toml").read_text())
-    required = {component for workload in catalog["workload"] for component in workload["required"]}
-    selected = {"yog.cli": cli[0][0], "rust.toolchain": ">=" + rust}
-    if not selected.keys() <= required:
+    declared = {component for workload in catalog["workload"] for field in ("required", "recommended", "optional") for component in workload.get(field, [])}
+    selected = {"yog.cli": cli[0][0], "yog.script.analyzer": analyzer[0][0], "rust.toolchain": ">=" + rust}
+    if not selected.keys() <= declared:
         raise ValueError("Release requirements refer to undeclared workload components")
+    for workload in catalog["workload"]:
+        if ("yog.script.analyzer" not in workload.get("optional", [])
+                or any("yog.script.analyzer" in workload.get(field, []) for field in ("required", "recommended"))):
+            raise ValueError("The new analyzer must be optional in shared historical workloads")
     return {"requires": selected}
 
 

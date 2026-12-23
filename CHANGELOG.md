@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.10.0]
+
+- Yog Script language intelligence runs through the independent `yog-script-analyzer` executable, with selected-version checking and repair detection per product profile. The CLI continues to prepare and build projects.
+- Project Explorer **Code Cleanup** formats supported source files and removes only imports positively identified by the server's organize-imports action. Yog Script supports this action; Rust is formatted without guessing unused imports. Review grouped, syntax-highlighted before/after changes before applying them. Unsaved editor buffers are respected.
+- Automatic formatting runs only when a matching closing brace is typed, and never reformats unrelated blocks. Comments and strings do not trigger it. Manual document formatting remains available.
+- Completion during typing synchronizes unsaved workspace documents and rejects stale server responses.
+- Release packages declare Yog CLI >= 0.61.0, Yog Script Analyzer >= 0.1.0, and Rust >= 1.100.0. Older Stable/Nightly releases retain their compatible CLI requirements.
+
+[Release notes](docs/releases/2.10.0.md).
+
 ## [2.9.0]
 
 - Independent Stable and Nightly installations, with separate application identities, settings and product-specific tool profiles.
@@ -91,3 +101,4 @@ See the [GitHub release archive][releases].
 [2.5.0]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.5.0
 [releases]: https://github.com/F000NKKK/Yog-IDLE/releases
 [2.9.0]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.9.0
+[2.10.0]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.10.0

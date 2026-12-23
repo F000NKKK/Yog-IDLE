@@ -69,7 +69,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Substrate-Platform
-          ref: 4be19a5fbbef853efe5f544fcd6ae0b3cd94555f # Substrate UI: control-flow palette and LSP fixes (0.7.0 Rust crates unchanged)
+          ref: 596cdbacb91cc13112bdb35c4c2d9d54b08b1c58 # reviewed shared UI and analyzer integration
           path: Substrate-Platform
       # Substrate Data's TypeScript port (substrate.paths.ts).
       - uses: actions/checkout@v7
@@ -81,7 +81,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: e211dcc68f50cc51074804b49fe8149fb6eb0b5b # reviewed syntax package; published CLI checked separately
+          ref: 919f0c4355755b7192e4bbd08c241f448e090301 # reviewed syntax package; published CLI checked separately
           path: yog/Yog-Mod-Loader
 
       - name: Linux libraries

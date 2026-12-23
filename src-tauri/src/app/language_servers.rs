@@ -18,7 +18,10 @@ pub(crate) fn runtime_definitions() -> Result<Languages, LspError> {
 
 fn bind_runtime(catalog: Languages, host: &std::path::Path) -> Languages {
     let route = |program: &mut String, args: &mut Vec<String>| {
-        if program == yog_ids::program::CLI || program == crate::toolchain::dispatch::ANALYZER {
+        if program == yog_ids::program::CLI
+            || program == crate::toolchain::dispatch::ANALYZER
+            || program == crate::toolchain::script_analyzer::PROGRAM
+        {
             let tool = std::mem::replace(program, host.to_string_lossy().into_owned());
             args.splice(0..0, [crate::toolchain::dispatch::FLAG.into(), tool]);
         }
@@ -47,7 +50,7 @@ mod tests {
         let catalog = bind_runtime(definitions().unwrap(), &path);
         let script = catalog.find("yog-script").unwrap().server.as_ref().unwrap();
         assert_eq!(script.command, path.to_string_lossy());
-        assert_eq!(script.args, ["--yog-profile-tool", "yog", "lsp"]);
+        assert_eq!(script.args, ["--yog-profile-tool", "yog-script-analyzer"]);
         let rust = catalog.find("rust").unwrap().server.as_ref().unwrap();
         let prepare = rust.preparation.as_ref().unwrap();
         assert_eq!(prepare.command, path.to_string_lossy());
@@ -74,8 +77,8 @@ mod tests {
         let language = catalog.for_path(Path::new("source.YS")).unwrap();
         assert_eq!(language.id, "yog-script");
         let server = language.server.as_ref().unwrap();
-        assert_eq!(server.command, "yog");
-        assert_eq!(server.args, ["lsp"]);
+        assert_eq!(server.command, "yog-script-analyzer");
+        assert!(server.args.is_empty());
     }
 
     #[test]

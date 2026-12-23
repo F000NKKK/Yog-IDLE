@@ -137,12 +137,12 @@ Rust crate 通过 crates.io 获取；Substrate UI、Substrate Data TypeScript �
 
 ```bash
 git clone https://github.com/F000NKKK/Substrate-Platform.git
-git -C Substrate-Platform checkout --detach 9e60068e45cafcb235dccd8d43308d0a940cb338
+git -C Substrate-Platform checkout --detach 596cdbacb91cc13112bdb35c4c2d9d54b08b1c58
 git clone https://github.com/F000NKKK/Substrate-Data.git
 git -C Substrate-Data checkout --detach 908920c087c15b0ac1ed5efc9d89cdfb296bffb8
 mkdir -p yog
 git clone https://github.com/F000NKKK/Yog-Mod-Loader.git yog/Yog-Mod-Loader
-git -C yog/Yog-Mod-Loader checkout --detach 6febe0e1e975025a1610e8016dd85d9f57f0a48c
+git -C yog/Yog-Mod-Loader checkout --detach 919f0c4355755b7192e4bbd08c241f448e090301
 git clone https://github.com/F000NKKK/Yog-IDLE.git yog/Yog-IDLE
 git clone --filter=blob:none --no-checkout https://github.com/F000NKKK/HexMod-Yog.git yog/HexMod-Yog
 git -C yog/HexMod-Yog sparse-checkout set --no-cone /resources/particle/conjure_particle.yparticle /resources/sound/abacus.ysound
@@ -152,10 +152,11 @@ git -C yog/Yog-VLSI sparse-checkout set --no-cone /resources/block/alu_side_diam
 git -C yog/Yog-VLSI checkout --detach ce919ffa883c52313a6151bd1b356e7ac1549122
 
 npm ci --prefix Substrate-Platform/ui
-cargo +1.100.0 install --locked --version 0.59.0 yog-cli
+cargo +1.100.0 install --locked --path yog/Yog-Mod-Loader/rust/crates/yog-cli
+cargo +1.100.0 install --locked --path yog/Yog-Mod-Loader/rust/crates/yog-script-analyzer
 cd yog/Yog-IDLE
 npm ci
-YOG_REQUIRE_CLI=1 npm test
+YOG_REQUIRE_CLI=1 YOG_SCRIPT_ANALYZER="$(command -v yog-script-analyzer)" npm test
 cargo fmt --manifest-path src-tauri/Cargo.toml --all --check
 npm run tauri dev      # 启动开发环境（热更新）
 npm run tauri build    # 构建安装包
