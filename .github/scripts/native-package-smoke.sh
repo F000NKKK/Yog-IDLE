@@ -8,12 +8,23 @@ cli="$(realpath "$3")"
 output="$(realpath -m "$4")"
 scratch="$(mktemp -d)"
 pid=""
+wm=""
 cleanup() {
+  local status=$?
+  if (( status != 0 )); then
+    echo "Native window smoke test failed; startup log follows." >&2
+    cat "$output.log" >&2 || true
+    xwininfo -root -tree >&2 || true
+    import -window root "$output.diagnostic.png" || true
+  fi
   if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi
+  if [[ -n "$wm" ]]; then kill "$wm" 2>/dev/null || true; wait "$wm" 2>/dev/null || true; fi
   rm -rf "$scratch"
 }
 trap cleanup EXIT
 mkdir -p "$scratch"/{home,config,data,cache,yog}
+mkdir -m 700 "$scratch/runtime"
+export XDG_RUNTIME_DIR="$scratch/runtime" GDK_BACKEND=x11 LANG=C.UTF-8
 export RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}"
 export HOME="$scratch/home" XDG_CONFIG_HOME="$scratch/config" XDG_DATA_HOME="$scratch/data" XDG_CACHE_HOME="$scratch/cache" YOG_HOME="$scratch/yog"
 python3 - "$product" "$cli" <<'PY2'
@@ -28,10 +39,17 @@ receipt = (
 )
 Path(os.environ["YOG_HOME"], "component-ownership.toml").write_text(receipt)
 PY2
+# A real window manager is required for native focus/visibility checks.
+openbox --sm-disable >"$output.wm.log" 2>&1 &
+wm=$!
+for _ in $(seq 1 30); do
+  if xprop -root _NET_SUPPORTING_WM_CHECK | grep -q '^_NET_SUPPORTING_WM_CHECK(WINDOW)'; then break; fi
+  sleep 0.2
+done
 "$binary" >"$output.log" 2>&1 &
 pid=$!
 window=""
-for _ in $(seq 1 50); do
+for _ in $(seq 1 100); do
   kill -0 "$pid"
   window="$(xdotool search --onlyvisible --pid "$pid" 2>/dev/null | head -n 1 || true)"
   if [[ -z "$window" ]]; then window="$(xdotool search --onlyvisible --name '^Yog IDLE' 2>/dev/null | head -n 1 || true)"; fi

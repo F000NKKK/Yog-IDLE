@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 
 const root = resolve(process.argv[2] ?? ".");
 const npm = JSON.parse(readFileSync(resolve(root, "package-lock.json"), "utf8"));
-const cargo = readFileSync(resolve(root, "src-tauri/Cargo.lock"), "utf8");
+const cargo = readFileSync(resolve(root, "src-tauri/Cargo.lock"), "utf8").replace(/\r\n/g, "\n");
 
 function releaseLine(version) {
   const match = /^(\d+)\.(\d+)\.\d+$/.exec(version ?? "");
