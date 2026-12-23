@@ -1,0 +1,27 @@
+# Repair metadata omitted when a previously verified release is made public early.
+# This job cannot publish an application, replace assets, or create/move tags.
+name: Recover published metadata
+on:
+  push:
+    branches: [master]
+    paths: [release-metadata-repair.json]
+permissions:
+  contents: read
+jobs:
+  metadata:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Verify the exact public release and recover metadata
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/recover-published-metadata.sh release-metadata-repair.json
