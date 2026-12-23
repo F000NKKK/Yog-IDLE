@@ -1,7 +1,7 @@
 // Editing and saving tabs: their text, an editor's side state, Save, Save As, Save All.
 
 import { useCallback, useRef } from "react";
-import { fileNameOf, reportError, t } from "substrate-platform-ui";
+import { canFormat, fileNameOf, formatLanguageDocument, getEditorView, reportError, t, useTheme } from "substrate-platform-ui";
 import { files } from "../../project/files";
 import { invalidateDesignResources } from "../../lang/designResources";
 import type { SideState } from "../openFilesValue";
@@ -11,6 +11,8 @@ import type { OpenTabs } from "./useOpenTabs";
 /** Editing and saving tabs: their text, an editor's side state, Save, Save As, Save All. */
 export function useTabSaving(openTabs: OpenTabs) {
   const { setTabs, tabsRef } = openTabs;
+  const { editorPreferences: {formatOnSave} } = useTheme();
+  const saving = useRef(new Map<string,Promise<boolean>>());
   const updateContent = useCallback((id: string, content: string) => {
     setTabs((prev) => prev.map((t) => (t.id === id ? { ...t, content, dirty: content !== t.diskContent || t.missing || t.sideDirty } : t)));
   }, []);
@@ -25,7 +27,7 @@ export function useTabSaving(openTabs: OpenTabs) {
     );
   }, []);
 
-  const save = useCallback(async (id: string): Promise<boolean> => {
+  const saveOne = useCallback(async (id: string): Promise<boolean> => {
     const tab = tabsRef.current.find((t) => t.id === id);
     if (!tab || !tab.dirty) return true;
     // Its `content` is a placeholder "" (see `open`) — writing it would
@@ -41,7 +43,23 @@ export function useTabSaving(openTabs: OpenTabs) {
       }
       if (tab.content === tab.diskContent && !tab.missing) return true;
     }
-    const written = tab.content;
+    let written = tab.content;
+    const view=getEditorView(tab.path);
+    if(formatOnSave && tab.content!==tab.diskContent && view && canFormat(view)){
+      if(view.state.doc.toString()!==tab.content)return false;
+      const doc=view.state.doc;
+      try{
+        const result=await formatLanguageDocument(view);
+        if(result==="stale")return false;
+        written=view.state.doc.toString();
+      }catch(err){
+        // A formatter may decline malformed source. Saving the unchanged
+        // text remains possible; never overwrite a newer editor revision.
+        if(view.state.doc!==doc)return false;
+        reportError(t("Format Document failed for {name}: {error}",{name:tab.name,error:String(err)}));
+      }
+      if(getEditorView(tab.path)!==view||!tabsRef.current.some(t=>t.id===id&&t.path===tab.path))return false;
+    }
     try {
       await files.write(tab.path, written);
     } catch (err) {
@@ -55,7 +73,17 @@ export function useTabSaving(openTabs: OpenTabs) {
     if (/\.(yui|yres|yblock|yitem)$/i.test(tab.path)) regenerateScreen(tab.path);
     if (/\.yres$/i.test(tab.path)) invalidateDesignResources();
     return true;
-  }, []);
+  }, [formatOnSave]);
+
+  const save=useCallback((id:string):Promise<boolean>=>{
+    const pending=saving.current.get(id);
+    if(pending)return pending;
+    const operation=saveOne(id);
+    saving.current.set(id,operation);
+    const clear=()=>{if(saving.current.get(id)===operation)saving.current.delete(id);};
+    void operation.then(clear,clear);
+    return operation;
+  },[saveOne]);
 
   const saveAs = useCallback(async (id: string, path: string): Promise<boolean> => {
     const tab = tabsRef.current.find((t) => t.id === id);

@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import {
   documentHistory,
   canFindReferences,
+  canFormat as canLanguageFormat,
+  formatLanguageDocument,
   findReferences,
   editorCanRedo,
   editorCanToggleComment,
@@ -93,17 +95,19 @@ export function useEditorActions() {
   const history = useDocumentHistory(tab?.path);
   const { save, saveAll, hasDirty, closeTab } = useOpenFiles();
   const localFormatter = tab ? LOCAL_FORMATTERS[extensionOf(tab.path)] : undefined;
-  const canFormat = (useFormatSupported(textView && tab && !localFormatter ? tab.path : null) || !!localFormatter) && !!textView && !textView.state.readOnly;
+  const legacyFormat = useFormatSupported(textView && tab && !localFormatter ? tab.path : null);
+  const canFormat = !!textView && !textView.state.readOnly && (canLanguageFormat(textView) || legacyFormat || !!localFormatter);
 
   async function format() {
     const view = textView;
     if (!view || !tab || !canFormat) return;
-    const contents = view.state.doc.toString();
+    const doc = view.state.doc, contents = doc.toString();
     try {
+      if (!localFormatter && canLanguageFormat(view)) { await formatLanguageDocument(view); return; }
       const formatted = localFormatter ? localFormatter(contents) : await invokeCommand<string>(yog.code.formatDocument, { path: tab.path, contents });
       // Skipped if the user typed while the formatter ran — its output
       // would silently undo that.
-      if (view.state.doc.toString() === contents) editorSetText(view, formatted);
+      if (view.state.doc === doc && view.dom.isConnected) editorSetText(view, formatted);
     } catch (err) {
       reportError(t("Format Document failed for {name}: {error}", { name: tab.name, error: String(err) }));
     }
