@@ -4,6 +4,7 @@ schema = 1
 [[product]]
 id = "yog.idle"
 name = "Yog IDLE"
+localized = { "ru" = { name = "Yog IDLE", description = "Редактор, средство запуска и отладчик модов Yog." }, "zh-CN" = { name = "Yog IDLE", description = "用于编辑、启动和调试 Yog 模组。" } }
 description = "The editor, launcher and debugger for Yog mods."
 workloads = ["yog.workload.mods", "yog.workload.loader"]
 # What starts it (on macOS, the .app inside the package).
@@ -26,6 +27,7 @@ debian = { package = "yog-idle", asset_prefix = "Yog.IDLE_", tag_prefix = "v" }
 [[product]]
 id = "yog.idle.nightly"
 name = "Yog IDLE Nightly"
+localized = { "ru" = { name = "Yog IDLE Nightly", description = "Экспериментальные сборки редактора, средства запуска и отладчика модов Yog." }, "zh-CN" = { name = "Yog IDLE Nightly", description = "用于编辑、启动和调试 Yog 模组的实验构建。" } }
 description = "Experimental builds of the editor, launcher and debugger for Yog mods."
 workloads = ["yog.workload.mods", "yog.workload.loader"]
 program = "yog-idle-nightly"
@@ -46,6 +48,7 @@ needs = ["libwebkit2gtk-4.1.so.0", "libjavascriptcoregtk-4.1.so.0", "libsoup-3.0
 [[workload]]
 id = "yog.workload.mods"
 name = "Mod development"
+localized = { "ru" = { name = "Разработка модов", description = "Создание, сборка, запуск и отладка модов Yog на Rust: Yog CLI, набор инструментов Rust для всех платформ, которые несет .yog, и игра для проверки." }, "zh-CN" = { name = "模组开发", description = "使用 Rust 编写、构建、运行和调试 Yog 模组。包含 Yog CLI、.yog 支持的各平台所需的 Rust 工具链，以及用于测试的游戏。" } }
 description = "Write, build, run and debug Yog mods in Rust: the Yog CLI, the Rust toolchain for every platform a .yog carries, and the game to test in."
 icon = "puzzle"
 required = ["yog.cli", "rust.toolchain", "rust.analyzer", "rust.src"]
@@ -55,6 +58,7 @@ optional = ["yog.jdk.17", "yog.jdk.25", "yog.symbols.runtime"]
 [[workload]]
 id = "yog.workload.loader"
 name = "Loader development"
+localized = { "ru" = { name = "Разработка загрузчика", description = "Работа над самим Yog Mod Loader: его исходный код и JDK для каждой версии Minecraft, на которой он работает." }, "zh-CN" = { name = "加载器开发", description = "用于开发 Yog Mod Loader 本身：包含源代码，以及每个受支持的 Minecraft 版本所需的 JDK。" } }
 description = "Work on Yog Mod Loader itself: its source and the JDK of every Minecraft version it runs on."
 icon = "layers"
 required = ["yog.sdk.loader", "rust.toolchain", "rust.analyzer", "rust.src", "yog.jdk.17", "yog.jdk.21", "yog.jdk.25"]
