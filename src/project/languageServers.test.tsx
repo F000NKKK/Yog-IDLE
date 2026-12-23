@@ -2,7 +2,7 @@ import { mockIPC, clearMocks } from "@tauri-apps/api/mocks";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import type { LanguageInfo } from "substrate-platform-ui";
+import { activeLspSessions, lspSession, type LanguageInfo } from "substrate-platform-ui";
 import { yog } from "../host.generated";
 import { ProjectProvider, useProject, workspaceLspHost } from "./ProjectContext";
 
@@ -85,6 +85,51 @@ it("restarts analyzer discovery only when the product's tool revision changes", 
   } finally {
     await act(async () => react.unmount());
     load.mockRestore();
+    clearMocks();
+    localStorage.removeItem("yog-idle.lastOpened");
+    localStorage.removeItem("yog-idle.recentFolders");
+    scope.IS_REACT_ACT_ENVIRONMENT = oldScope;
+  }
+});
+
+it("explicitly disabling language servers retires a running Rust process and keeps it off", async () => {
+  const box = document.createElement("div");
+  const react = createRoot(box);
+  const scope = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+  const oldScope = scope.IS_REACT_ACT_ENVIRONMENT;
+  scope.IS_REACT_ACT_ENVIRONMENT = true;
+  const root = "/work/disable-rust";
+  const open = `plugin:${yog.project.projectOpen.plugin}|${yog.project.projectOpen.command}`;
+  mockIPC((name, params) => name === open
+    ? { root: (params as { path: string }).path, name: "test", kind: null }
+    : undefined);
+  const catalog: LanguageInfo[] = [{ id: "rust", extensions: ["rs"], fileNames: [], hasServer: true }];
+  const load = vi.spyOn(workspaceLspHost, "languages").mockResolvedValue(catalog);
+  const start = vi.spyOn(workspaceLspHost, "start").mockResolvedValue({});
+  const stop = vi.spyOn(workspaceLspHost, "stop").mockResolvedValue(undefined);
+  const notification = vi.spyOn(workspaceLspHost, "onNotification").mockResolvedValue(() => {});
+  const output = vi.spyOn(workspaceLspHost, "onOutput").mockResolvedValue(() => {});
+  let current!: ReturnType<typeof useProject>;
+  function Probe() { current = useProject(); return null; }
+  try {
+    await act(async () => { react.render(<ProjectProvider><Probe /></ProjectProvider>); });
+    await act(async () => { await current.openPath(root, "folder"); });
+    await lspSession(workspaceLspHost, root, "rust").start();
+    expect(start).toHaveBeenCalledExactlyOnceWith(root, "rust");
+    expect(activeLspSessions(root)).toHaveLength(1);
+    await act(async () => current.toggleLanguageServers());
+    await vi.waitFor(() => expect(stop).toHaveBeenCalledExactlyOnceWith(root, "rust"));
+    expect(activeLspSessions(root)).toHaveLength(0);
+    expect(current.languageServersEnabled).toBe(false);
+    expect(current.languages).toEqual([]);
+    const previousLoads = load.mock.calls.length;
+    await act(async () => { window.dispatchEvent(new Event("focus")); });
+    expect(load).toHaveBeenCalledTimes(previousLoads);
+    expect(start).toHaveBeenCalledTimes(1);
+  } finally {
+    await act(async () => react.unmount());
+    load.mockRestore(); start.mockRestore(); stop.mockRestore();
+    notification.mockRestore(); output.mockRestore();
     clearMocks();
     localStorage.removeItem("yog-idle.lastOpened");
     localStorage.removeItem("yog-idle.recentFolders");
