@@ -24,6 +24,14 @@ describe("Yog Script highlighting", () => {
     ]);
   });
 
+  it("keeps statements distinct from declaration and type keywords", () => {
+    const source = "class Probe { static i32 Run() { if (true) { for (;;) { break; } } else while (false) { continue; } return 0; } }";
+    expect(tokens(source).filter(([kind]) => kind === "controlKeyword").map(([, word]) => word))
+      .toEqual(["if", "for", "break", "else", "while", "continue", "return"]);
+    expect(tokens(source)).toContainEqual(["keyword", "class"]);
+    expect(tokens(source)).toContainEqual(["typeName", "i32"]);
+  });
+
   it("does not guess the role of user identifiers before the analyzer replies", () => {
     const names = new Set(["Mode", "Idle", "Reader", "reader", "Read", "value"]);
     const code = [
@@ -37,14 +45,14 @@ describe("Yog Script highlighting", () => {
   it("preserves nested multiline comments and returns to code on the same line", () => {
     expect(tokens("1+/* outer\n  /* nested */\n  component */return 0xA_F")).toEqual([
       ["number", "1"], ["operator", "+"], ["blockComment", "/* outer"], ["blockComment", "  /* nested */"],
-      ["blockComment", "  component */"], ["keyword", "return"], ["number", "0xA_F"],
+      ["blockComment", "  component */"], ["controlKeyword", "return"], ["number", "0xA_F"],
     ]);
   });
 
   it("highlights interpolation expressions without interpreting verbatim or raw escapes", () => {
     const source = 'return @"C:\\mods\\{{cache}} {Measure(12, 3):F2} ""ok""";\n"""line\nreturn {5}"""; null';
     const result = tokens(source);
-    expect(result.filter(([kind]) => kind === "keyword")).toEqual([["keyword", "return"], ["keyword", "null"]]);
+    expect(result.filter(([kind]) => kind === "keyword" || kind === "controlKeyword")).toEqual([["controlKeyword", "return"], ["keyword", "null"]]);
     expect(result.filter(([kind]) => kind === "number")).toEqual([["number", "12"], ["number", "3"]]);
     expect(result).toContainEqual(["string", ":F2"]);
     expect(result).toContainEqual(["string", 'return {5}"""']);

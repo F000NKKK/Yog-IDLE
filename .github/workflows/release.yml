@@ -69,7 +69,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Substrate-Platform
-          ref: 8608f2f9c49ebc5f4751dedecf5e7c5c80106ef4 # Substrate UI: LSP refresh, formatting and divergent Git pull (0.7.0 Rust crates unchanged)
+          ref: 4be19a5fbbef853efe5f544fcd6ae0b3cd94555f # Substrate UI: control-flow palette and LSP fixes (0.7.0 Rust crates unchanged)
           path: Substrate-Platform
       # Substrate Data's TypeScript port (substrate.paths.ts).
       - uses: actions/checkout@v7
@@ -81,7 +81,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: 8993f7aec5855d54baeab9e5668cc46171affd94 # reviewed source corresponding to yog-cli 0.60.0
+          ref: e211dcc68f50cc51074804b49fe8149fb6eb0b5b # reviewed syntax package; published CLI checked separately
           path: yog/Yog-Mod-Loader
 
       - name: Linux libraries
