@@ -1,5 +1,5 @@
 //! Exercise the real child-mode entry point without opening an IDE window.
-use std::io::Write;
+use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -59,10 +59,11 @@ impl Fixture {
         )).unwrap();
     }
 
-    fn invoke(&self, path: &Path, input: Option<&[u8]>) -> Output {
+    fn command(&self, path: &Path) -> Command {
         let binary = std::env::var_os("YOG_IDLE_BINARY")
             .unwrap_or_else(|| env!("CARGO_BIN_EXE_yog-idle-tauri").into());
-        let mut child = Command::new(binary)
+        let mut command = Command::new(binary);
+        command
             .args(["--yog-profile-tool", "yog-script-analyzer"])
             .env(yog_ids::env::HOME, &self.0)
             .env(yog_home::profile::PRODUCT_ENV, product())
@@ -70,10 +71,12 @@ impl Fixture {
             .env("CARGO_HOME", self.0.join("cargo-home"))
             .env_remove("CARGO_INSTALL_ROOT")
             .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .unwrap();
+            .stdout(Stdio::piped());
+        command
+    }
+
+    fn invoke(&self, path: &Path, input: Option<&[u8]>) -> Output {
+        let mut child = self.command(path).stderr(Stdio::piped()).spawn().unwrap();
         let mut stdin = child.stdin.take().unwrap();
         if let Some(input) = input {
             stdin.write_all(input).unwrap();
@@ -165,33 +168,60 @@ fn an_unpinned_analyzer_uses_the_recorded_location_or_path() {
     );
 }
 
-fn framed_messages(messages: &[Value]) -> Vec<u8> {
-    let mut buffer = Vec::new();
-    for message in messages {
-        let body = serde_json::to_vec(message).unwrap();
-        write!(buffer, "Content-Length: {}\r\n\r\n", body.len()).unwrap();
-        buffer.extend(body);
-    }
-    buffer
+fn write_lsp_message(output: &mut impl Write, message: &Value) {
+    let body = serde_json::to_vec(message).unwrap();
+    write!(output, "Content-Length: {}\r\n\r\n", body.len()).unwrap();
+    output.write_all(&body).unwrap();
+    output.flush().unwrap();
 }
 
-fn read_messages(mut buffer: &[u8]) -> Vec<Value> {
-    let mut messages = Vec::new();
-    while !buffer.is_empty() {
-        let split = buffer.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
-        let header = std::str::from_utf8(&buffer[..split]).unwrap();
-        let size: usize = header
-            .lines()
-            .find_map(|line| line.strip_prefix("Content-Length:"))
-            .unwrap()
-            .trim()
-            .parse()
-            .unwrap();
-        buffer = &buffer[split + 4..];
-        messages.push(serde_json::from_slice(&buffer[..size]).unwrap());
-        buffer = &buffer[size..];
+fn read_lsp_response(input: &mut impl BufRead, id: u64) -> Value {
+    loop {
+        let mut size = None;
+        loop {
+            let mut line = String::new();
+            assert!(
+                input.read_line(&mut line).unwrap() > 0,
+                "LSP exited before response {id}"
+            );
+            if line == "\r\n" {
+                break;
+            }
+            if let Some(length) = line.strip_prefix("Content-Length:") {
+                size = Some(length.trim().parse::<usize>().unwrap());
+            }
+        }
+        let mut body = vec![0; size.expect("LSP frame lacks Content-Length")];
+        input.read_exact(&mut body).unwrap();
+        let message: Value = serde_json::from_slice(&body).unwrap();
+        if let Some(response_id) = message["id"].as_u64() {
+            assert_eq!(response_id, id, "{message}");
+            assert!(message.get("error").is_none(), "{message}");
+            return message["result"].clone();
+        }
     }
-    messages
+}
+
+#[test]
+fn response_reader_skips_notifications_without_consuming_the_next_reply() {
+    let mut frames = Vec::new();
+    for message in [
+        json!({"jsonrpc":"2.0","method":"window/logMessage","params":{"message":"ready"}}),
+        json!({"jsonrpc":"2.0","id":2,"result":{"data":[1,2,3]}}),
+        json!({"jsonrpc":"2.0","id":3,"result":null}),
+    ] {
+        write_lsp_message(&mut frames, &message);
+    }
+    let mut stream = frames.as_slice();
+    assert_eq!(read_lsp_response(&mut stream, 2)["data"], json!([1, 2, 3]));
+    assert!(read_lsp_response(&mut stream, 3).is_null());
+    assert!(stream.is_empty());
+}
+
+#[test]
+#[should_panic(expected = "LSP exited before response 2")]
+fn response_reader_reports_the_missing_id_at_eof() {
+    read_lsp_response(&mut &b""[..], 2);
 }
 
 #[test]
@@ -208,7 +238,7 @@ fn selected_analyzer_exchanges_real_lsp_frames() {
     let uri = tauri::Url::from_file_path(&file).unwrap().to_string();
     fixture.select("0.1.0", &analyzer);
     // No suitable executable on PATH: the selected absolute analyzer must run.
-    let messages = framed_messages(&[
+    let requests = [
         json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}),
         json!({"jsonrpc":"2.0","method":"initialized","params":{}}),
         json!({"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{
@@ -222,19 +252,26 @@ fn selected_analyzer_exchanges_real_lsp_frames() {
         }}),
         json!({"jsonrpc":"2.0","id":4,"method":"shutdown","params":null}),
         json!({"jsonrpc":"2.0","method":"exit","params":null}),
-    ]);
-    let output = fixture.invoke(&fixture.0, Some(&messages));
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let replies = read_messages(&output.stdout);
-    let response = |id| {
-        let reply = replies.iter().find(|msg| msg["id"] == json!(id)).unwrap();
-        assert!(reply.get("error").is_none(), "{reply}");
-        &reply["result"]
-    };
+    ];
+    let mut child = fixture
+        .command(&fixture.0)
+        .stderr(Stdio::inherit())
+        .spawn()
+        .unwrap();
+    let mut stdin = child.stdin.take().unwrap();
+    let mut stdout = BufReader::new(child.stdout.take().unwrap());
+    let mut replies = std::collections::BTreeMap::new();
+    // The analyzer uses an asynchronous worker: keep the transport open and
+    // wait for each result before shutdown can cancel outstanding requests.
+    for request in &requests {
+        write_lsp_message(&mut stdin, request);
+        if let Some(id) = request["id"].as_u64() {
+            replies.insert(id, read_lsp_response(&mut stdout, id));
+        }
+    }
+    drop(stdin);
+    assert!(child.wait().unwrap().success());
+    let response = |id| &replies[&id];
     assert_eq!(response(1)["serverInfo"]["version"], "0.1.0");
     assert_eq!(response(1)["capabilities"]["typeHierarchyProvider"], true);
     assert!(!response(2)["data"].as_array().unwrap().is_empty());
