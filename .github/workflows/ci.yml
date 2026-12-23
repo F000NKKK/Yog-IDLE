@@ -9,6 +9,7 @@ on:
     # later publication-control and one-file request commits.
     paths-ignore:
       - "binary-release-request.json"
+      - "release-metadata-repair-nightly.json"
   pull_request:
 
 permissions:

@@ -1,0 +1,32 @@
+# Attach only exact verified source metadata to the already public Nightly.
+# No publication, tags, application binaries, or regular release cancellation.
+name: Recover published Nightly metadata
+on:
+  push:
+    branches: [master]
+    paths: [release-metadata-repair-nightly.json]
+permissions:
+  contents: read
+concurrency:
+  group: nightly-metadata-recovery
+  cancel-in-progress: false
+jobs:
+  metadata:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Validate metadata-only recovery
+        run: bash .github/scripts/test-recover-nightly-metadata.sh
+      - name: Verify the exact public Nightly and recover metadata
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/recover-nightly-metadata.sh release-metadata-repair-nightly.json
