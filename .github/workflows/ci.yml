@@ -132,7 +132,7 @@ jobs:
       - name: Verify the installed Rust LSP components
         working-directory: yog/Yog-IDLE/src-tauri
         run: |
-          rustup component add --toolchain 1.100.0 rust-analyzer rust-src
+          rustup component add --toolchain 1.100.0 rust-analyzer rust-src rustfmt
           cargo test --locked --lib toolchain::tools::tests
           cargo test --locked --lib toolchain::tools::tests::installed_rust_lsp_components_are_detected -- --ignored
           cargo test --locked --lib toolchain::tools::tests::installed_cli_reports_its_real_identity -- --ignored
@@ -140,9 +140,16 @@ jobs:
       - name: Real language-server cleanup and completion regressions
         working-directory: Substrate-Platform/ui
         env:
+          RUSTUP_TOOLCHAIN: "1.100.0"
           YOG_SCRIPT_ANALYZER: ${{ runner.temp }}/yog-cli/bin/yog-script-analyzer
         run: |
-          RUST_ANALYZER="$(command -v rust-analyzer)" npx vitest run src/lsp/projectCleanup.live.test.ts
+          # The live fixture creates a temporary Cargo project outside IDLE's
+          # rust-toolchain.toml. Do not select the runner's default toolchain.
+          export RUST_ANALYZER="$(rustup which --toolchain "$RUSTUP_TOOLCHAIN" rust-analyzer)"
+          test -x "$RUST_ANALYZER"
+          "$RUST_ANALYZER" --version
+          rustup run "$RUSTUP_TOOLCHAIN" rustfmt --version
+          npx vitest run src/lsp/projectCleanup.live.test.ts
 
       # The catalog regression uses Python's standard-library TOML parser.
       - uses: actions/setup-python@v6
