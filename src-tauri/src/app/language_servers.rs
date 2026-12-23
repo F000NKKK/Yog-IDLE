@@ -90,6 +90,10 @@ mod tests {
         let search = &options["workspace"]["symbol"]["search"];
         assert_eq!(search["kind"], "all_symbols");
         assert_eq!(search["scope"], "workspace");
+        // Disabling these produces "proc-macro expansion is disabled"
+        // diagnostics for ordinary derives and hides generated declarations.
+        assert_eq!(options["cargo"]["buildScripts"]["enable"], true);
+        assert_eq!(options["procMacro"]["enable"], true);
     }
 
     #[test]
