@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Substrate-Platform
-          ref: 9e60068e45cafcb235dccd8d43308d0a940cb338 # Substrate Platform 0.7.0
+          ref: 32f9fdb82b25d6d0677ca76743b5589e7349cd79 # Substrate UI: retained LSP refresh decorations (0.7.0 Rust crates unchanged)
           path: Substrate-Platform
       - uses: actions/checkout@v7
         with:
@@ -257,7 +257,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Substrate-Platform
-          ref: 9e60068e45cafcb235dccd8d43308d0a940cb338
+          ref: 32f9fdb82b25d6d0677ca76743b5589e7349cd79
           path: Substrate-Platform
       - uses: actions/checkout@v7
         with:
