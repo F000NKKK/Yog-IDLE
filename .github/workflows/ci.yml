@@ -5,6 +5,10 @@ name: CI
 on:
   push:
     branches: ["master"]
+    # The release gate checks the original source's completed CI, not its
+    # later publication-control and one-file request commits.
+    paths-ignore:
+      - "binary-release-request.json"
   pull_request:
 
 permissions:

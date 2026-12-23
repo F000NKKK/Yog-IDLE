@@ -6,6 +6,8 @@ name: Release
 on:
   push:
     tags: ["v*", "nightly-*"]
+    branches: [master]
+    paths: ["binary-release-request.json"]
   workflow_dispatch:
 
 permissions:
@@ -16,9 +18,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # The tag must point to the exact source already verified on master.
+  # A tag or an explicit one-file Stable request must select the exact
+  # source already verified on master.
   release:
-    if: github.ref_type == 'tag'
+    if: github.ref_type == 'tag' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
     runs-on: ubuntu-22.04
     permissions:
       contents: write
@@ -31,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 2
+          fetch-depth: 3
       - uses: actions/setup-node@v7
         with:
           node-version: 22

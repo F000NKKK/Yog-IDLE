@@ -14,6 +14,12 @@ prefix=${MOCK_PREFIX:-Test.App_1.2.3_}
 case "$*" in
   'api --method GET '*'/actions/workflows/'*'/runs '*)
     printf '{"workflow_runs":[{"head_sha":"%s","conclusion":"%s","event":"push"}]}\n' "$MOCK_SHA" "${MOCK_CI:-success}";;
+  'api --method POST '*'/git/refs -f ref=refs/tags/'*' -f sha='*)
+    [[ "$*" == "api --method POST repos/$GITHUB_REPOSITORY/git/refs -f ref=refs/tags/$tag -f sha=$MOCK_SHA" ]]
+    [[ -z "$(git ls-remote --tags origin "refs/tags/$tag")" ]]
+    git push --quiet origin "$MOCK_SHA:refs/tags/$tag"
+    printf 'tag created\n' >> "$MOCK_TAG_CREATES"
+    jq -nc --arg ref "refs/tags/$tag" --arg sha "$MOCK_SHA" '{ref:$ref,object:{sha:$sha}}';;
   'api --paginate '*'/releases')
     if [[ -e "$MOCK_STATE" ]]; then
       count=$(cat "$MOCK_STATE")
@@ -137,3 +143,73 @@ if MOCK_PREFIX=Test.App_1.2.3_ bash "$scripts/publish-release.sh"; then echo 'St
 bash "$scripts/publish-release.sh"
 [[ -e "$MOCK_PUBLISHED" ]]
 [[ "$(git ls-remote --tags origin "refs/tags/$MOCK_TAG" | cut -f1)" == "$MOCK_SHA" ]]
+
+# Branch release requests are exactly one file, with an explicit publish
+# flag, a direct control parent and a direct, already verified source.
+rm "$MOCK_STATE" "$MOCK_WAITS" "$MOCK_PUBLISHED"
+export MOCK_TAG=v1.2.3 MOCK_PRERELEASE=false MOCK_PREFIX=Test.App_1.2.3_
+export GITHUB_REF_TYPE=branch GITHUB_REF_NAME=master GITHUB_EVENT_NAME=push
+export MOCK_TAG_CREATES="$base/tag-creates"
+git checkout --quiet --detach "$MOCK_SHA"
+git push --quiet origin :refs/tags/v1.2.3
+mkdir -p .github/workflows
+printf 'release control\n' > .github/workflows/release.yml
+git add .github/workflows/release.yml
+git commit --quiet -m release-control
+control_sha=$(git rev-parse HEAD)
+request() {
+  jq -nc --arg source "$1" --arg control "$2" --arg version "$3" --argjson publish "$4" \
+    '{source_sha:$source,expected_sha:$control,version:$version,publish:$publish}' > binary-release-request.json
+  git add binary-release-request.json
+  git commit --quiet -m request
+  export GITHUB_SHA=$(git rev-parse HEAD)
+}
+# Missing approval and stale/forged SHA must not create either a tag or draft.
+request "$MOCK_SHA" "$control_sha" 1.2.3 false
+if gate; then echo 'unapproved request accepted' >&2; exit 1; fi
+git checkout --quiet --detach "$control_sha"
+request "$MOCK_SHA" "$MOCK_SHA" 1.2.3 true
+if gate; then echo 'wrong control parent accepted' >&2; exit 1; fi
+git checkout --quiet --detach "$control_sha"
+request "$MOCK_SHA" "$control_sha" 9.9.9 true
+if gate; then echo 'mismatched version accepted' >&2; exit 1; fi
+git checkout --quiet --detach "$control_sha"
+request "$MOCK_SHA" "$control_sha" 1.2.3 true
+if GITHUB_EVENT_NAME=workflow_dispatch gate; then echo 'manual branch dispatch accepted' >&2; exit 1; fi
+if GITHUB_SHA="$control_sha" gate; then echo 'wrong event commit accepted' >&2; exit 1; fi
+if MOCK_CI=failure gate; then echo 'unverified branch source accepted' >&2; exit 1; fi
+[[ ! -e "$MOCK_TAG_CREATES" && ! -e "$MOCK_STATE" ]]
+[[ -z "$(git ls-remote --tags origin refs/tags/v1.2.3)" ]]
+# A non-release-control change is forbidden, even if source CI passed.
+git checkout --quiet --detach "$MOCK_SHA"
+printf 'not release control\n' > app.txt
+git add app.txt
+git commit --quiet -m invalid-control
+bad_control=$(git rev-parse HEAD)
+request "$MOCK_SHA" "$bad_control" 1.2.3 true
+if gate; then echo 'source changes in control accepted' >&2; exit 1; fi
+git checkout --quiet --detach "$control_sha"
+printf 'hidden source edit\n' > app.txt
+git add app.txt
+request "$MOCK_SHA" "$control_sha" 1.2.3 true
+if gate; then echo 'extra request file accepted' >&2; exit 1; fi
+[[ ! -e "$MOCK_TAG_CREATES" && ! -e "$MOCK_STATE" ]]
+git checkout --quiet --detach "$control_sha"
+request "$MOCK_SHA" "$control_sha" 1.2.3 true
+git push --quiet origin "$other_sha:refs/tags/v1.2.3"
+if gate; then echo 'existing wrong tag accepted' >&2; exit 1; fi
+[[ "$(git ls-remote --tags origin refs/tags/v1.2.3 | cut -f1)" == "$other_sha" ]]
+[[ ! -e "$MOCK_TAG_CREATES" && ! -e "$MOCK_STATE" ]]
+git push --quiet origin :refs/tags/v1.2.3
+gate
+[[ "$(git ls-remote --tags origin refs/tags/v1.2.3 | cut -f1)" == "$MOCK_SHA" ]]
+[[ "$(wc -l < "$MOCK_TAG_CREATES")" == 1 ]]
+grep -Fx "source_sha=$MOCK_SHA" "$GITHUB_OUTPUT"
+grep -Fx 'prerelease=false' "$GITHUB_OUTPUT"
+gate
+[[ "$(wc -l < "$MOCK_TAG_CREATES")" == 1 ]]
+# Publish runs on the original verified source, never the control or request.
+git checkout --quiet --detach "$MOCK_SHA"
+export SOURCE_SHA="$MOCK_SHA" RELEASE_TAG=v1.2.3 RELEASE_ID=123
+bash "$scripts/publish-release.sh"
+[[ -e "$MOCK_PUBLISHED" ]]
