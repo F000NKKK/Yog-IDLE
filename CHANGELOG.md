@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.9.0]
+
+- Independent Stable and Nightly installations, with separate application identities, settings and product-specific tool profiles.
+- Use the selected Yog CLI, Rust ABI toolchain, rust-analyzer and development components without silently falling back to incompatible versions. Refresh the profile and language servers when installed tools change.
+- Substrate Platform 0.7.0: shared editor menus, quick actions, navigation to implementations, hierarchy, formatting, refactoring previews, structured folding and completion for supported Rust and Yog Script language-server capabilities.
+- Semantic highlighting distinguishes generic parameters, attributes and macros; editor intelligence remains language-server driven.
+- Release packages include the repository-owned Installer catalog and compatibility descriptor (Yog CLI >= 0.60.0, Rust >= 1.100.0).
+
+[Release notes](docs/releases/2.9.0.md).
+
 ## [2.8.0]
 
 - Prepare the Cargo graph for rust-analyzer in Yog projects using Yog CLI 0.59.0.
@@ -80,3 +90,4 @@ See the [GitHub release archive][releases].
 [2.6.0]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.6.0
 [2.5.0]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.5.0
 [releases]: https://github.com/F000NKKK/Yog-IDLE/releases
+[2.9.0]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.9.0

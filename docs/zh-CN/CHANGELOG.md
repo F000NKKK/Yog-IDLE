@@ -1,5 +1,15 @@
 # 更新日志
 
+## [2.9.0]
+
+- Stable 和 Nightly 可独立安装，拥有独立的应用标识、设置及各自的开发工具配置。
+- 使用选定的 Yog CLI、Rust ABI 工具链、rust-analyzer 和开发组件，而不静默回退到不兼容版本。安装的工具发生变化时刷新配置及语言服务器。
+- Substrate Platform 0.7.0：根据 Rust 和 Yog Script 语言服务器的能力，提供共享编辑器菜单、快速操作、转到实现、层次结构、格式化、重构预览、结构化折叠和自动补全。
+- 语义高亮区分泛型参数、特性和宏；语言智能由语言服务器提供。
+- 发布包附带由仓库维护的 Installer 目录和兼容性描述（Yog CLI >= 0.60.0，Rust >= 1.100.0）。
+
+[发行说明](releases/2.9.0.md)。
+
 ## [2.8.0]
 
 - 通过 Yog CLI 0.59.0 为 Yog 项目的 rust-analyzer 准备 Cargo 项目图。
@@ -79,3 +89,4 @@
 [2.6.0]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.6.0
 [2.5.0]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.5.0
 [releases]: https://github.com/F000NKKK/Yog-IDLE/releases
+[2.9.0]: https://github.com/F000NKKK/Yog-IDLE/releases/tag/v2.9.0
