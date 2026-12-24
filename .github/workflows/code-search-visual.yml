@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: 18b1df162e30b2c153f417863446fe6b41bf0684
+          ref: 4a09efbe3779ff76ee049fc2ac36aad61d1d92ca
           path: yog/Yog-Mod-Loader
       - uses: actions/setup-node@v7
         with:
