@@ -1,6 +1,6 @@
 {
   "source_sha": "9704758b72630441806e1659c3f480e6ffa7a4e9",
-  "expected_sha": "c38ab51cbdcd80ae42e3b3af84da80020dea4bf4",
-  "tag": "v2.11.0",
+  "expected_sha": "51e2e3593c28a736a8a07cf0fd3e0e74b72d30b6",
+  "tag": "nightly-20261224-170308",
   "publish": true
 }
