@@ -39,9 +39,10 @@ else
     [[ "$(git rev-list --parents -n1 "$expected_sha")" == "$expected_sha $control_sha" ]]
     [[ "$(git diff --name-only --no-renames "$control_sha" "$expected_sha")" == "$request" ]]
   fi
-  # A single failed Stable request may be followed by an allowlisted
-  # control-only correction and a retry. Prove the old request's complete
-  # chain and the failed Release run before accepting this recovery shape.
+  # Permit at most two failed Stable requests, each followed by an
+  # allowlisted control-only correction. Prove every request's complete
+  # chain and the failed Release run. No arbitrary history or further retry
+  # is accepted by this recovery path.
   control_changes_only() {
     local file
     local -a control_files
@@ -54,9 +55,10 @@ else
       esac
     done
   }
-  if [[ "$(git rev-list --parents -n1 "$control_sha")" == "$control_sha $verified_sha" ]]; then
-    control_changes_only "$verified_sha" "$control_sha"
-  else
+  corrections=0
+  until [[ "$(git rev-list --parents -n1 "$control_sha")" == "$control_sha $verified_sha" ]]; do
+    corrections=$((corrections + 1))
+    (( corrections <= 2 ))
     failed_sha=$(git rev-parse "$control_sha^")
     [[ "$(git rev-list --parents -n1 "$control_sha")" == "$control_sha $failed_sha" ]]
     control_changes_only "$failed_sha" "$control_sha"
@@ -67,12 +69,12 @@ else
     original_control=$(jq -er .expected_sha <<< "$failed_request")
     [[ "$(git rev-list --parents -n1 "$failed_sha")" == "$failed_sha $original_control" ]]
     [[ "$(git diff --name-only --no-renames "$original_control" "$failed_sha")" == "$request" ]]
-    [[ "$(git rev-list --parents -n1 "$original_control")" == "$original_control $verified_sha" ]]
-    control_changes_only "$verified_sha" "$original_control"
-    echo "Checking prior failed Stable release request"
+    echo "Checking prior failed Stable release request $failed_sha"
     gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs" -f head_sha="$failed_sha" -f branch=master -f status=failure \
       | jq -e --arg sha "$failed_sha" '.workflow_runs | any(.head_sha == $sha and .conclusion == "failure" and .event == "push")' >/dev/null
-  fi
+    control_sha="$original_control"
+  done
+  control_changes_only "$verified_sha" "$control_sha"
   source_sha="$verified_sha"
   request_mode=true
   if [[ "$release_prerelease" == true ]]; then
@@ -111,10 +113,28 @@ else
 fi
 # Retrying can reuse the same draft. No public release is created until all bundles succeed.
 lookup_release() {
-  gh api --paginate "repos/$GITHUB_REPOSITORY/releases" | jq -s -c --arg tag "$tag" '
-    if length == 0 or any(.[]; type != "array") then error("invalid release listing") else . end
-    | [.[][] | select(.tag_name == $tag)]
-    | if length > 1 then error("duplicate releases for tag") else first // empty end'
+  local result id owner name
+  owner=${GITHUB_REPOSITORY%%/*}
+  name=${GITHUB_REPOSITORY#*/}
+  # REST by tag alone cannot find a pending draft tag. Use the same exact
+  # GraphQL lookup as gh release view, but distinguish an authorized null
+  # from API errors: gh release view can mask a failed lookup with a 404
+  # from the competing published-tag request.
+  echo "Querying exact release tag via GraphQL" >&2
+  result=$(gh api graphql -f query='query($owner:String!,$name:String!,$tag:String!){repository(owner:$owner,name:$name){nameWithOwner release(tagName:$tag){databaseId tagName}}}' \
+    -f owner="$owner" -f name="$name" -f tag="$tag") || return 1
+  jq -e --arg repo "$GITHUB_REPOSITORY" '
+    ((has("errors") | not) or (.errors | type == "array" and length == 0))
+    and (.data.repository | type == "object" and .nameWithOwner == $repo and has("release"))' <<< "$result" >/dev/null || return 1
+  if jq -e '.data.repository.release == null' <<< "$result" >/dev/null; then
+    return 0
+  fi
+  id=$(jq -er --arg tag "$tag" '.data.repository.release
+    | select(.tagName == $tag) | .databaseId
+    | select(type == "number" and . > 0 and . == floor)' <<< "$result") || return 1
+  echo "Reading exact release ID $id" >&2
+  result=$(gh api "repos/$GITHUB_REPOSITORY/releases/$id") || return 1
+  jq -ce --argjson id "$id" --arg tag "$tag" 'select(.id == $id and .tag_name == $tag)' <<< "$result"
 }
 echo "Looking up release draft"
 release=$(lookup_release)
@@ -122,10 +142,13 @@ if [[ -z "$release" ]]; then
   flags=()
   [[ -z "$remote" ]] || flags+=(--verify-tag)
   if [[ "$release_prerelease" == true ]]; then flags+=(--prerelease); fi
+  echo "Creating exact-target release draft"
   gh release create "$tag" --draft --target "$source_sha" --title "$release_product $tag" --notes-file "$release_notes" "${flags[@]}"
-  # The release listing may lag a successful create. Poll read-only, never create again.
+  # The exact query may lag a successful create. Poll only an authorized
+  # null result; an inaccessible or malformed response stops immediately.
   for attempt in {1..12}; do
-    if release=$(lookup_release) && [[ -n "$release" ]]; then
+    release=$(lookup_release)
+    if [[ -n "$release" ]]; then
       break
     fi
     release=''

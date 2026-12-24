@@ -13,23 +13,31 @@ pre=${MOCK_PRERELEASE:-false}
 prefix=${MOCK_PREFIX:-Test.App_1.2.3_}
 case "$*" in
   'api --method GET '*'/actions/workflows/release.yml/runs '*)
-    printf '{"workflow_runs":[{"head_sha":"%s","conclusion":"%s","event":"push"}]}\n' "${MOCK_FAILED_SHA:-}" "${MOCK_FAILED_CONCLUSION:-failure}";;
+    jq -nc --arg first "${MOCK_FAILED_SHA:-}" --arg second "${MOCK_FAILED_SHA2:-}" --arg conclusion "${MOCK_FAILED_CONCLUSION:-failure}"       '{workflow_runs:([$first,$second] | map({head_sha:.,conclusion:$conclusion,event:"push"}))}';;
   'api --method GET '*'/actions/workflows/'*'/runs '*)
     printf '{"workflow_runs":[{"head_sha":"%s","conclusion":"%s","event":"push"}]}\n' "$MOCK_SHA" "${MOCK_CI:-success}";;
   'api --method POST '*'/git/refs '*)
     echo 'Unexpected direct Git refs write' >&2; exit 99;;
-  'api --paginate '*'/releases')
+  'api graphql '*)
+    [[ "$*" == *" -f owner=example -f name=app -f tag=$tag" ]]
+    pending=null
     if [[ -e "$MOCK_STATE" ]]; then
       count=$(cat "$MOCK_STATE")
       printf '%s\n' "$((count + 1))" > "$MOCK_STATE"
-      if (( count < ${MOCK_VISIBILITY_DELAY:-2} )); then
-        printf '[]\n'
-      else
-        jq -nc --arg tag "$tag" --arg sha "${MOCK_DRAFT_SHA:-$MOCK_SHA}" --argjson pre "$pre" '[{id:123,tag_name:$tag,draft:true,target_commitish:$sha,prerelease:$pre}]'
+      if (( count >= ${MOCK_VISIBILITY_DELAY:-2} )); then
+        pending=$(jq -nc --arg tag "$tag" '{databaseId:123,tagName:$tag}')
       fi
-    else
-      printf '[]\n'
-    fi;;
+    fi
+    case "${MOCK_LOOKUP_ISSUE:-}" in
+      forbidden) echo 'HTTP 403: Resource not accessible by integration' >&2; exit 1;;
+      graphql-error) printf '{"errors":[{"message":"Resource not accessible"}],"data":{"repository":{"nameWithOwner":"example/app","release":null}}}\n';;
+      missing-repository) printf '{"data":{"repository":null}}\n';;
+      missing-release) printf '{"data":{"repository":{"nameWithOwner":"example/app"}}}\n';;
+      wrong-repository) printf '{"data":{"repository":{"nameWithOwner":"another/app","release":null}}}\n';;
+      wrong-tag) printf '{"data":{"repository":{"nameWithOwner":"example/app","release":{"databaseId":123,"tagName":"v9.9.9"}}}}\n';;
+      invalid-id) jq -nc --arg tag "$tag" '{data:{repository:{nameWithOwner:"example/app",release:{databaseId:0,tagName:$tag}}}}';;
+      *) jq -nc --argjson pending "$pending" '{data:{repository:{nameWithOwner:"example/app",release:$pending}}}';;
+    esac;;
   "release create $tag --draft --target "*)
     if [[ "$tag" == nightly-* ]]; then [[ " $* " == *" --prerelease "* ]]; else [[ " $* " != *" --prerelease "* ]]; fi
     [[ ! -e "$MOCK_STATE" ]] || { echo 'Duplicate create attempted' >&2; exit 99; }
@@ -55,6 +63,7 @@ case "$*" in
         elif $issue == "starter" then .assets[-1].state = "starter"
         else . end';;
   'api '*'/releases/123')
+    [[ "${MOCK_LOOKUP_ISSUE:-}" != rest-forbidden ]] || { echo 'HTTP 403: Resource not accessible by integration' >&2; exit 1; }
     draft=true
     [[ ! -e "$MOCK_PUBLISHED" ]] || draft=false
     names=$(jq -nc --arg prefix "$prefix" '["amd64.AppImage","x64-setup.exe","universal.app.tar.gz","amd64.deb"] | map($prefix + .) | . + ["installer-catalog.toml", "yog-release.json"]')
@@ -111,12 +120,20 @@ git push --quiet origin "$MOCK_SHA:refs/tags/v1.2.3"
 if MOCK_CI=failure gate; then echo 'CI failure accepted' >&2; exit 1; fi
 if MOCK_SHA=0000000000000000000000000000000000000000 gate; then echo 'wrong CI commit accepted' >&2; exit 1; fi
 [[ ! -e "$MOCK_STATE" ]]
-# Valid tagged source creates only one draft, even when two API listings lag.
+# Only an explicitly authorized GraphQL null is absence. A forbidden,
+# malformed, mismatched or partial response must not trigger creation.
+for issue in forbidden graphql-error missing-repository missing-release wrong-repository wrong-tag invalid-id; do
+  if MOCK_LOOKUP_ISSUE="$issue" gate; then echo "invalid lookup accepted: $issue" >&2; exit 1; fi
+  [[ ! -e "$MOCK_STATE" ]]
+done
+# Valid tagged source creates only one draft, even when two exact queries lag.
 gate
 [[ "$(wc -l < "$MOCK_WAITS")" == 2 ]]
 grep -Fx "source_sha=$MOCK_SHA" "$GITHUB_OUTPUT"
 grep -Fx 'release_id=123' "$GITHUB_OUTPUT"
 [[ -e "$MOCK_STATE" ]]
+# An inaccessible existing draft lookup fails closed rather than creating another.
+if MOCK_LOOKUP_ISSUE=rest-forbidden gate; then echo 'inaccessible draft accepted' >&2; exit 1; fi
 # A stale/wrong draft cannot be accepted, even when the tag matches.
 if MOCK_DRAFT_SHA=0000000000000000000000000000000000000000 gate; then echo 'wrong draft target accepted' >&2; exit 1; fi
 # Reuse the same draft safely; then publish after all builds.
@@ -233,6 +250,23 @@ control_sha=$(git rev-parse HEAD)
 request "$MOCK_SHA" "$control_sha" v1.2.3 true
 if MOCK_FAILED_CONCLUSION=success gate; then echo 'nonfailed request recovery accepted' >&2; exit 1; fi
 if MOCK_FAILED_SHA="$MOCK_SHA" gate; then echo 'unrelated failed run accepted' >&2; exit 1; fi
+# A second known failure and correction are supported, but not a third.
+export MOCK_FAILED_SHA2=$(git rev-parse HEAD)
+printf 'second release control correction\n' > .github/workflows/release.yml
+git add .github/workflows/release.yml
+git commit --quiet -m release-control-correction
+control_sha=$(git rev-parse HEAD)
+request "$MOCK_SHA" "$control_sha" v1.2.3 true
+if MOCK_FAILED_SHA2="$MOCK_SHA" gate; then echo 'unrelated second failure accepted' >&2; exit 1; fi
+retry_sha=$(git rev-parse HEAD)
+printf 'third release control correction\n' > .github/workflows/release.yml
+git add .github/workflows/release.yml
+git commit --quiet -m third-correction
+third_control=$(git rev-parse HEAD)
+request "$MOCK_SHA" "$third_control" v1.2.3 true
+if gate; then echo 'third correction accepted' >&2; exit 1; fi
+git checkout --quiet --detach "$retry_sha"
+export GITHUB_SHA="$retry_sha"
 gate
 [[ -z "$(git ls-remote --tags origin refs/tags/v1.2.3)" && ! -e "$MOCK_TAG_CREATES" ]]
 grep -Fx "source_sha=$MOCK_SHA" "$GITHUB_OUTPUT"
@@ -320,12 +354,12 @@ grep -Fx "tag=$MOCK_TAG" "$GITHUB_OUTPUT"
 grep -Fx "prerelease=true" "$GITHUB_OUTPUT"
 gate
 [[ ! -e "$MOCK_TAG_CREATES" ]]
-# Exercise the exact six-object shallow checkout used by GitHub Actions.
+# Exercise the exact eight-object shallow checkout used by GitHub Actions.
 git push --quiet origin "$nightly_request_sha:refs/heads/master"
-git clone --quiet --depth 6 --branch master "file://$base/remote" "$base/shallow"
+git clone --quiet --depth 8 --branch master "file://$base/remote" "$base/shallow"
 (
   cd "$base/shallow"
-  [[ "$(git rev-list --count HEAD)" == 6 ]]
+  [[ "$(git rev-list --count HEAD)" == 8 ]]
   [[ "$(git rev-parse --is-shallow-repository)" == true ]]
   gate
 )
