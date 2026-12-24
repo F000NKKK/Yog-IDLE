@@ -21,6 +21,7 @@ fn bind_runtime(catalog: Languages, host: &std::path::Path) -> Languages {
         if program == yog_ids::program::CLI
             || program == crate::toolchain::dispatch::ANALYZER
             || program == crate::toolchain::script_analyzer::PROGRAM
+            || program == crate::toolchain::taplo::PROGRAM
         {
             let tool = std::mem::replace(program, host.to_string_lossy().into_owned());
             args.splice(0..0, [crate::toolchain::dispatch::FLAG.into(), tool]);
@@ -59,6 +60,9 @@ mod tests {
             ["--yog-profile-tool", "yog", "prepare", "--json"]
         );
         assert_eq!(rust.args, ["--yog-profile-tool", "rust-analyzer"]);
+        let toml = catalog.find("toml").unwrap().server.as_ref().unwrap();
+        assert_eq!(toml.command, path.to_string_lossy());
+        assert_eq!(toml.args, ["--yog-profile-tool", "taplo", "lsp", "stdio"]);
         assert_eq!(
             catalog
                 .find("xml")

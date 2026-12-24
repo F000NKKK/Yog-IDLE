@@ -48,6 +48,7 @@ pub(crate) fn run(args: impl IntoIterator<Item = OsString>) -> Option<Result<i32
         Some(yog_ids::program::CLI) => super::cli::command(),
         Some(ANALYZER) => analyzer_command(),
         Some(super::script_analyzer::PROGRAM) => super::script_analyzer::command(),
+        Some(super::taplo::PROGRAM) => super::taplo::command(),
         _ => Err("Unknown IDLE profile tool.".into()),
     };
     Some(command.and_then(|mut command| {

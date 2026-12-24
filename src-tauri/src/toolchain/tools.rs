@@ -113,6 +113,7 @@ pub(super) fn tool_directories() -> Vec<PathBuf> {
         "yog.cli",
         "cargo-zigbuild",
         super::script_analyzer::COMPONENT,
+        super::taplo::COMPONENT,
     ];
     let bindings = Bindings::active().ok();
     let pinned = |id| {

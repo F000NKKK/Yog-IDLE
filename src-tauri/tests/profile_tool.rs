@@ -28,10 +28,14 @@ impl Fixture {
     }
 
     fn program(&self, marker: &str) -> PathBuf {
-        let path = self.0.join(marker).join(format!(
-            "yog-script-analyzer{}",
-            std::env::consts::EXE_SUFFIX
-        ));
+        self.named_program(marker, "yog-script-analyzer")
+    }
+
+    fn named_program(&self, marker: &str, program: &str) -> PathBuf {
+        let path = self
+            .0
+            .join(marker)
+            .join(format!("{program}{}", std::env::consts::EXE_SUFFIX));
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         let compiler = std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into());
         let source =
@@ -52,19 +56,27 @@ impl Fixture {
     }
 
     fn select(&self, version: &str, path: &Path) {
+        self.select_component("yog.script.analyzer", version, path);
+    }
+
+    fn select_component(&self, component: &str, version: &str, path: &Path) {
         let product = product();
         std::fs::write(self.0.join(yog_home::profile::FILE), format!(
-            "[selections.'{product}'.versions]\n'yog.script.analyzer' = ['{version}']\n[[external.'{product}']]\nid = 'yog.script.analyzer'\nversion = '{version}'\npath = {:?}\n",
+            "[selections.'{product}'.versions]\n'{component}' = ['{version}']\n[[external.'{product}']]\nid = '{component}'\nversion = '{version}'\npath = {:?}\n",
             path.to_string_lossy()
         )).unwrap();
     }
 
     fn command(&self, path: &Path) -> Command {
+        self.command_for(path, "yog-script-analyzer")
+    }
+
+    fn command_for(&self, path: &Path, program: &str) -> Command {
         let binary = std::env::var_os("YOG_IDLE_BINARY")
             .unwrap_or_else(|| env!("CARGO_BIN_EXE_yog-idle-tauri").into());
         let mut command = Command::new(binary);
         command
-            .args(["--yog-profile-tool", "yog-script-analyzer"])
+            .args(["--yog-profile-tool", program])
             .env(yog_ids::env::HOME, &self.0)
             .env(yog_home::profile::PRODUCT_ENV, product())
             .env("PATH", path)
@@ -166,6 +178,35 @@ fn an_unpinned_analyzer_uses_the_recorded_location_or_path() {
         fixture.invoke(fallback, Some(b"frame\n")).stdout,
         b"two frame\n"
     );
+}
+
+#[test]
+fn taplo_uses_the_installer_binding_instead_of_the_desktop_path() {
+    let fixture = Fixture::new();
+    let desktop = fixture.named_program("one", "taplo");
+    let managed = fixture.named_program("two", "taplo");
+    let invoke = |input: Option<&[u8]>| {
+        let mut child = fixture
+            .command_for(desktop.parent().unwrap(), "taplo")
+            .args(["lsp", "stdio"])
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut stdin = child.stdin.take().unwrap();
+        if let Some(input) = input {
+            stdin.write_all(input).unwrap();
+        }
+        drop(stdin);
+        child.wait_with_output().unwrap()
+    };
+    fixture.select_component("taplo", "0.10.0", &managed);
+    assert_eq!(invoke(Some(b"frame\n")).stdout, b"two frame\n");
+    fixture.select_component("taplo", "0.10.0", &fixture.0.join("missing"));
+    let output = invoke(None);
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("Selected Taplo version is missing"));
+    fixture.select_component("taplo", "0.10.0", &desktop);
+    assert_eq!(invoke(Some(b"frame\n")).stdout, b"one frame\n");
 }
 
 fn write_lsp_message(output: &mut impl Write, message: &Value) {

@@ -1,5 +1,6 @@
 import json
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -12,6 +13,19 @@ class ReleaseRequirementsTest(unittest.TestCase):
         self.assertEqual(set(manifest["requires"]), {"yog.cli", "yog.script.analyzer", "rust.toolchain"})
         self.assertTrue(all(v.startswith(">=") for v in manifest["requires"].values()))
         self.assertEqual(json.loads(json.dumps(manifest)), manifest)
+
+    def test_toml_language_server_is_installed_with_every_workload(self):
+        catalog = tomllib.loads((ROOT / "installer/catalog.toml").read_text())
+        taplo = next(component for component in catalog["component"]
+                     if component["id"] == "taplo")
+        self.assertEqual(taplo["minimum_version"], "0.10.0")
+        self.assertEqual(taplo["source"], {
+            "kind": "crate", "name": "taplo-cli",
+            "executable": {"name": "taplo", "version_prefix": "taplo "},
+        })
+        self.assertEqual(taplo["requires"], ["rust.toolchain"])
+        for workload in catalog["workload"]:
+            self.assertIn("taplo", workload["required"])
 
     def test_missing_or_changed_runtime_declaration_cannot_publish(self):
         with tempfile.TemporaryDirectory() as temp:

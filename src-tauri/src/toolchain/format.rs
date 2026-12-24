@@ -12,8 +12,16 @@ pub(crate) fn formatter_for(path: &Path) -> Option<(&'static str, Vec<String>)> 
             "rustfmt",
             args(&["--edition", &rust_edition(path), "--emit", "stdout"]),
         )),
-        "toml" => Some(("taplo", args(&["fmt", "-"]))),
+        "toml" => Some((super::taplo::PROGRAM, args(&["fmt", "-"]))),
         _ => None,
+    }
+}
+
+fn formatter_command(program: &str) -> Result<std::process::Command, String> {
+    if program == super::taplo::PROGRAM {
+        super::taplo::command()
+    } else {
+        Ok(substrate_process::command(program))
     }
 }
 
@@ -46,7 +54,10 @@ pub(crate) async fn format_supported(path: String) -> bool {
         return false;
     };
     tauri::async_runtime::spawn_blocking(move || {
-        substrate_process::command(program)
+        let Ok(mut command) = formatter_command(program) else {
+            return false;
+        };
+        command
             .arg("--version")
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
@@ -86,7 +97,7 @@ pub(crate) async fn format_document(path: String, contents: String) -> Result<St
     tauri::async_runtime::spawn_blocking(move || {
         use std::io::Write;
         use std::process::Stdio;
-        let mut command = substrate_process::command(program);
+        let mut command = formatter_command(program)?;
         command
             .args(args)
             .stdin(Stdio::piped())
