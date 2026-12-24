@@ -1,0 +1,142 @@
+//! An IDLE workspace uses the SDK selected by its project. The toolchain
+//! launcher owns the manifest and installation resolution; IDLE only checks
+//! whether the reported component versions fit this editor release.
+
+use serde::Deserialize;
+use std::{collections::BTreeMap, path::Path};
+
+use super::tools::{REQUIRED_CLI, REQUIRED_RUST, REQUIRED_SCRIPT_ANALYZER};
+
+pub(super) const REQUIRED_GENERATOR: &str = ">=0.1.0, <0.2.0";
+pub(super) const REQUIRED_COMPILER: &str = ">=0.1.0, <0.2.0";
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct ProjectSdk {
+    version: String,
+    protocol: u16,
+    components: BTreeMap<String, String>,
+}
+
+impl ProjectSdk {
+    fn component(&self, id: &str) -> Result<&str, String> {
+        self.components
+            .get(id)
+            .map(String::as_str)
+            .ok_or_else(|| format!("SDK {} does not specify {id}.", self.version))
+    }
+
+    fn validate(&self) -> Result<(), String> {
+        if self.version.is_empty() || self.protocol != 1 {
+            return Err(format!(
+                "SDK {} uses an incompatible worker protocol.",
+                self.version
+            ));
+        }
+        for (id, requirement) in [
+            ("yog.cli", REQUIRED_CLI),
+            ("yog.script.analyzer", REQUIRED_SCRIPT_ANALYZER),
+            ("yog.script.generator", REQUIRED_GENERATOR),
+            ("yog.script.compiler", REQUIRED_COMPILER),
+        ] {
+            let version = self.component(id)?;
+            if !yog_home::version::meets(version, requirement) {
+                return Err(format!(
+                    "SDK {}: {id} {version} does not meet {requirement}.",
+                    self.version
+                ));
+            }
+        }
+        let rust = self.rust_channel()?;
+        if !super::tools::stable_version(rust)
+            || yog_home::version::compare(rust, REQUIRED_RUST).is_lt()
+        {
+            return Err(format!(
+                "SDK {} requires an incompatible Rust toolchain {rust}.",
+                self.version
+            ));
+        }
+        Ok(())
+    }
+
+    pub(super) fn rust_channel(&self) -> Result<&str, String> {
+        self.component("rust.toolchain")
+    }
+}
+
+/// Only discover whether a project opts in. The CLI parses and validates the
+/// SDK version and all its actual installed receipts, never the editor.
+fn declares_sdk() -> Result<bool, String> {
+    let path = std::env::current_dir()
+        .map_err(|error| error.to_string())?
+        .join(yog_ids::file::MANIFEST);
+    let source = match std::fs::read_to_string(path) {
+        Ok(source) => source,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(error) => return Err(error.to_string()),
+    };
+    let manifest: toml::Value =
+        toml::from_str(&source).map_err(|error| format!("Invalid yog.toml: {error}"))?;
+    Ok(manifest.get("sdk").is_some())
+}
+
+fn read(cli: &Path) -> Result<ProjectSdk, String> {
+    let result = substrate_process::command(cli)
+        .args(["tools", "sdk", "--json"])
+        .env("PATH", super::tools::joined_path())
+        .output()
+        .map_err(|error| error.to_string())?;
+    if !result.status.success() {
+        return Err(String::from_utf8_lossy(&result.stderr).trim().to_owned());
+    }
+    let sdk: ProjectSdk = serde_json::from_slice(&result.stdout)
+        .map_err(|error| format!("Invalid project SDK report: {error}"))?;
+    sdk.validate()?;
+    Ok(sdk)
+}
+
+pub(super) fn current() -> Result<Option<ProjectSdk>, String> {
+    if !declares_sdk()? {
+        return Ok(None);
+    }
+    read(&super::cli::verified_binary()?).map(Some)
+}
+
+pub(super) fn from_launcher(cli: &Path) -> Result<Option<ProjectSdk>, String> {
+    if !declares_sdk()? {
+        return Ok(None);
+    }
+    read(cli).map(Some)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn exact_sdk_members_not_global_profile_define_compatibility() {
+        let mut report = json!({"version":"1.0.0","protocol":1,"components":{
+            "yog.cli":"0.63.0","yog.script.analyzer":"0.1.2","yog.script.generator":"0.1.0",
+            "yog.script.compiler":"0.1.0","rust.toolchain":"1.100.0"
+        }});
+        let sdk: ProjectSdk = serde_json::from_value(report.clone()).unwrap();
+        assert!(sdk.validate().is_ok());
+        assert_eq!(sdk.rust_channel().unwrap(), "1.100.0");
+        report["components"]["yog.script.analyzer"] = json!("0.2.0");
+        assert!(
+            serde_json::from_value::<ProjectSdk>(report.clone())
+                .unwrap()
+                .validate()
+                .is_err()
+        );
+        report["components"]["yog.script.analyzer"] = json!("0.1.2");
+        report["protocol"] = json!(2);
+        assert!(
+            serde_json::from_value::<ProjectSdk>(report)
+                .unwrap()
+                .validate()
+                .is_err()
+        );
+    }
+}

@@ -13,3 +13,4 @@
 "yog.jdk.25" = "*"
 "yog.symbols.runtime" = "*"
 "taplo" = ">=0.10.0"
+"yog.sdk.toolchain" = "*"

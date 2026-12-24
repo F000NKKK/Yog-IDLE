@@ -118,11 +118,11 @@ fn the_next_lsp_launch_reads_the_changed_product_profile() {
     let first_cli = fixture.named_program("one", "yog");
     let second_cli = fixture.named_program("two", "yog");
     let fallback = first.parent().unwrap();
-    fixture.select_tools("0.62.0", &first_cli, "0.1.2", &first);
+    fixture.select_tools("0.63.0", &first_cli, "0.1.2", &first);
     let output = fixture.invoke(fallback, Some(b"frame\n"));
     assert!(output.status.success());
     assert_eq!(output.stdout, b"one frame\n");
-    fixture.select_tools("0.62.1", &second_cli, "0.1.3", &second);
+    fixture.select_tools("0.63.1", &second_cli, "0.1.3", &second);
     let output = fixture.invoke(fallback, Some(b"frame\n"));
     assert!(output.status.success());
     assert_eq!(output.stdout, b"two frame\n");
@@ -134,11 +134,11 @@ fn the_next_lsp_launch_reads_the_changed_product_profile() {
         "two failure"
     );
 
-    fixture.select_tools("0.62.1", &second_cli, "0.1.4", &second);
+    fixture.select_tools("0.63.1", &second_cli, "0.1.4", &second);
     let output = fixture.invoke(fallback, None);
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("did not report its version"));
-    fixture.select_tools("0.62.1", &second_cli, "0.1.3", &fixture.0.join("missing"));
+    fixture.select_tools("0.63.1", &second_cli, "0.1.3", &fixture.0.join("missing"));
     let output = fixture.invoke(fallback, None);
     assert!(!output.status.success());
     assert!(output.stdout.is_empty());
@@ -147,7 +147,7 @@ fn the_next_lsp_launch_reads_the_changed_product_profile() {
             .contains("Selected Yog Script analyzer version is missing")
     );
     let outdated = fixture.program("old");
-    fixture.select_tools("0.62.1", &second_cli, "0.1.1", &outdated);
+    fixture.select_tools("0.63.1", &second_cli, "0.1.1", &outdated);
     let output = fixture.invoke(fallback, None);
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("does not meet >=0.1.2"));
@@ -156,8 +156,8 @@ fn the_next_lsp_launch_reads_the_changed_product_profile() {
     fixture.select_tools("0.61.0", &old_cli, "0.1.3", &second);
     let output = fixture.invoke(fallback, None);
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("does not meet >=0.62.0"));
-    fixture.select_tools("0.62.1", &second_cli, "0.1.3", &second);
+    assert!(String::from_utf8_lossy(&output.stderr).contains("does not meet >=0.63.0"));
+    fixture.select_tools("0.63.1", &second_cli, "0.1.3", &second);
     assert_eq!(
         fixture.invoke(fallback, Some(b"frame\n")).stdout,
         b"two frame\n"
@@ -276,13 +276,70 @@ fn selected_analyzer_exchanges_real_lsp_frames() {
     )
     .unwrap();
     let fixture = Fixture::new();
-    let file = fixture.0.join("Probe.ys");
+    let project = fixture.0.join("project");
+    std::fs::create_dir(&project).unwrap();
+    let file = project.join("Probe.ys");
     let source = "public class Probe {\n    public i32 Read(i32 value) => value + 1;\n}\n";
     std::fs::write(&file, source).unwrap();
     let uri = tauri::Url::from_file_path(&file).unwrap().to_string();
     let cli = analyzer.with_file_name(format!("yog{}", std::env::consts::EXE_SUFFIX));
     assert!(cli.is_file());
-    fixture.select_tools("0.62.0", &cli, "0.1.2", &analyzer);
+    fixture.select_tools("0.63.0", &cli, "0.1.2", &analyzer);
+    // The global profile contains a newer stand-in analyzer; the project's
+    // SDK must use the exact real analyzer and shared independent workers.
+    use yog_home::{
+        Home,
+        components::{Components, Installed},
+    };
+    let home = Home::at(fixture.0.clone());
+    let alternate = fixture.program("two");
+    let rustc = Command::new("rustup")
+        .args(["which", "--toolchain", "1.100.0", "rustc"])
+        .output()
+        .unwrap();
+    assert!(rustc.status.success(), "{rustc:?}");
+    let rustc = PathBuf::from(String::from_utf8_lossy(&rustc.stdout).trim());
+    let sibling = |name| analyzer.with_file_name(format!("{name}{}", std::env::consts::EXE_SUFFIX));
+    let sdk_dir = home.component_dir("yog.sdk.toolchain", "1.0.0");
+    std::fs::create_dir_all(&sdk_dir).unwrap();
+    let mut inventory = Components::default();
+    for (id, version, path) in [
+        ("yog.cli", "0.63.0", cli.clone()),
+        ("yog.script.analyzer", "0.1.2", analyzer.clone()),
+        ("yog.script.analyzer", "0.1.3", alternate),
+        (
+            "yog.script.generator",
+            "0.1.0",
+            sibling("yog-script-generator"),
+        ),
+        (
+            "yog.script.compiler",
+            "0.1.0",
+            sibling("yog-script-compiler"),
+        ),
+        ("rust.toolchain", "1.100.0", rustc),
+        ("yog.sdk.toolchain", "1.0.0", sdk_dir.clone()),
+    ] {
+        inventory.put(Installed {
+            id: id.into(),
+            version: version.into(),
+            path: if id == "yog.sdk.toolchain" {
+                path
+            } else {
+                path.canonicalize().unwrap()
+            },
+        });
+    }
+    inventory.write(&home.components_file()).unwrap();
+    let receipt = std::fs::read_to_string(home.root().join(yog_home::profile::FILE)).unwrap();
+    std::fs::write(home.root().join(yog_home::profile::FILE), receipt.replace("'yog.script.analyzer' = ['0.1.2']", "'yog.script.analyzer' = ['0.1.2', '0.1.3']\n'yog.script.generator' = ['0.1.0']\n'yog.script.compiler' = ['0.1.0']\n'rust.toolchain' = ['1.100.0']\n'yog.sdk.toolchain' = ['1.0.0']")).unwrap();
+    std::fs::write(sdk_dir.join("sdk.toml"), "schema = 1\nversion = '1.0.0'\nprotocol = 1\n[components]\n'yog.cli' = '0.63.0'\n'yog.script.analyzer' = '0.1.2'\n'yog.script.generator' = '0.1.0'\n'yog.script.compiler' = '0.1.0'\n'rust.toolchain' = '1.100.0'\n").unwrap();
+    std::fs::write(
+        project.join("yog.toml"),
+        "[mod]\nid = 'probe'\n[sdk]\nversion = '1.0.0'\n",
+    )
+    .unwrap();
+
     struct Stop<'a> {
         cli: &'a Path,
         home: &'a Path,
@@ -290,7 +347,7 @@ fn selected_analyzer_exchanges_real_lsp_frames() {
     impl Drop for Stop<'_> {
         fn drop(&mut self) {
             let _ = Command::new(self.cli)
-                .args(["services", "stop"])
+                .args(["services", "stop-all"])
                 .env(yog_ids::env::HOME, self.home)
                 .env(yog_home::profile::PRODUCT_ENV, product())
                 .output();
@@ -318,6 +375,7 @@ fn selected_analyzer_exchanges_real_lsp_frames() {
     ];
     let mut child = fixture
         .command(&fixture.0)
+        .current_dir(&project)
         .stderr(Stdio::inherit())
         .spawn()
         .unwrap();

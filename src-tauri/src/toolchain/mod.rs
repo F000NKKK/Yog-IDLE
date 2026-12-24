@@ -7,5 +7,6 @@ pub(crate) mod diagnostics_feed;
 pub(crate) mod dispatch;
 pub(crate) mod format;
 pub(crate) mod script_analyzer;
+mod sdk;
 pub(crate) mod taplo;
 pub(crate) mod tools;

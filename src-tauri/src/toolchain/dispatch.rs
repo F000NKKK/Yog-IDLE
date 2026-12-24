@@ -2,7 +2,7 @@
 //! The existing Substrate process launcher owns and kills the whole tree.
 
 use std::ffi::{OsStr, OsString};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 pub(crate) const FLAG: &str = "--yog-profile-tool";
@@ -23,10 +23,18 @@ pub(crate) fn host() -> std::io::Result<PathBuf> {
 
 fn analyzer_command() -> Result<Command, String> {
     let bindings = super::bindings::Bindings::active()?;
-    let selected = bindings.rust_channel();
+    let sdk = super::sdk::current()?;
+    let selected = match &sdk {
+        Some(sdk) => Some(sdk.rust_channel()?.to_owned()),
+        None => bindings.rust_channel(),
+    };
     let mut command = if let Some(channel) = selected {
-        let cli = bindings.verified_cli().ok().flatten();
-        let channel = super::tools::lsp_rust_channel(cli.as_deref()).unwrap_or(channel);
+        let channel = if sdk.is_some() {
+            channel
+        } else {
+            let cli = bindings.verified_cli().ok().flatten();
+            super::tools::lsp_rust_channel(cli.as_deref()).unwrap_or(channel)
+        };
         let mut rustup = substrate_process::command("rustup");
         rustup.args(["run", &channel, ANALYZER]);
         rustup
@@ -52,7 +60,12 @@ pub(crate) fn run(args: impl IntoIterator<Item = OsString>) -> Option<Result<i32
                 .map(OsString::as_os_str)
                 .eq([OsStr::new("services"), OsStr::new("lsp")])
             {
-                super::script_analyzer::require_compatible().and_then(|()| super::cli::command())
+                super::cli::command().and_then(|command| {
+                    if super::sdk::from_launcher(Path::new(command.get_program()))?.is_none() {
+                        super::script_analyzer::require_compatible()?;
+                    }
+                    Ok(command)
+                })
             } else {
                 super::cli::command()
             }

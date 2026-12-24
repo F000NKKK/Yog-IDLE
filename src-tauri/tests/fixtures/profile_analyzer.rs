@@ -19,7 +19,7 @@ fn main() {
         match program {
             "taplo" => println!("taplo 0.10.0"),
             "yog" => println!("yog {}", match marker {
-                "one" => "0.62.0", "two" => "0.62.1", "old" => "0.61.0",
+                "one" => "0.63.0", "two" => "0.63.1", "old" => "0.61.0",
                 _ => panic!("unexpected fixture directory"),
             }),
             "yog-script-analyzer" => println!("yog-script-analyzer {version}"),

@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: 4a09efbe3779ff76ee049fc2ac36aad61d1d92ca # reviewed tooling and matching syntax package
+          ref: 6f688e82b064415e340ec9e24928fc0ab1488cd8 # reviewed tooling and matching syntax package
           path: yog/Yog-Mod-Loader
 
       # The real content fixtures used by shapeEditors.test.ts must not be skipped in CI.
@@ -79,6 +79,8 @@ jobs:
           rustup show active-toolchain || rustup toolchain install
           cargo install --debug --locked --path ../Yog-Mod-Loader/rust/crates/yog-cli --root "${{ runner.temp }}/yog-cli"
           cargo install --debug --locked --path ../Yog-Mod-Loader/rust/crates/yog-script-analyzer --root "${{ runner.temp }}/yog-cli"
+          cargo install --debug --locked --path ../Yog-Mod-Loader/rust/crates/yog-script-generator --root "${{ runner.temp }}/yog-cli"
+          cargo install --debug --locked --path ../Yog-Mod-Loader/rust/crates/yog-script-compiler --root "${{ runner.temp }}/yog-cli"
           echo "${{ runner.temp }}/yog-cli/bin" >> "$GITHUB_PATH"
 
       - name: Check IDLE Rust formatting
@@ -222,7 +224,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Installer
-          ref: 800ab235c6f474e7099bf841edad5c2a006d3530 # Installer release-specific support and version-scoped bundles
+          ref: 49ed18994d880823148d6cdd6d9d38a2533aed11 # Installer release-specific support and version-scoped bundles
           path: yog/Yog-Installer
       - name: Install both actual packages through Installer and verify migrated profiles
         working-directory: yog/Yog-Installer
@@ -293,7 +295,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: 4a09efbe3779ff76ee049fc2ac36aad61d1d92ca
+          ref: 6f688e82b064415e340ec9e24928fc0ab1488cd8
           path: yog/Yog-Mod-Loader
       - uses: actions/setup-node@v7
         with:
@@ -311,6 +313,8 @@ jobs:
         run: |
           cargo install --debug --locked --path ../Yog-Mod-Loader/rust/crates/yog-cli --root "${{ runner.temp }}/yog-cli"
           cargo install --debug --locked --path ../Yog-Mod-Loader/rust/crates/yog-script-analyzer --root "${{ runner.temp }}/yog-cli"
+          cargo install --debug --locked --path ../Yog-Mod-Loader/rust/crates/yog-script-generator --root "${{ runner.temp }}/yog-cli"
+          cargo install --debug --locked --path ../Yog-Mod-Loader/rust/crates/yog-script-compiler --root "${{ runner.temp }}/yog-cli"
       - name: Native release-profile dispatch and real LSP
         working-directory: yog/Yog-IDLE/src-tauri
         timeout-minutes: 20

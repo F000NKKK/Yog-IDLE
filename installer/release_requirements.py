@@ -25,21 +25,26 @@ def requirements(root: Path) -> dict[str, dict[str, str]]:
     tools = (root / "src-tauri/src/toolchain/tools.rs").read_text()
     cli = re.findall(r'^(?:pub\(super\) )?const REQUIRED_CLI: &str = "(' + REQUIREMENT + r')";$', tools, re.M)
     analyzer = re.findall(r'^pub\(super\) const REQUIRED_SCRIPT_ANALYZER: &str = "(' + REQUIREMENT + r')";$', tools, re.M)
-    if len(cli) != 1 or len(analyzer) != 1:
-        raise ValueError("Could not derive the editor's minimum tool requirements")
+    sdk_tools = (root / "src-tauri/src/toolchain/sdk.rs").read_text()
+    generator = re.findall(r'^pub\(super\) const REQUIRED_GENERATOR: &str = "(' + REQUIREMENT + r')";$', sdk_tools, re.M)
+    compiler = re.findall(r'^pub\(super\) const REQUIRED_COMPILER: &str = "(' + REQUIREMENT + r')";$', sdk_tools, re.M)
+    if any(len(found) != 1 for found in (cli, analyzer, generator, compiler)):
+        raise ValueError("Could not derive the editor's tool requirements")
     if 'const REQUIRED_RUST: &str = env!("CARGO_PKG_RUST_VERSION");' not in tools:
         raise ValueError("Editor compiler requirement differs from Cargo metadata")
 
     # IDs belong to the owning product, and must be declared in its own workloads.
     catalog = tomllib.loads((root / "installer/catalog.toml").read_text())
     declared = {component for workload in catalog["workload"] for field in ("required", "recommended", "optional") for component in workload.get(field, [])}
-    selected = {"yog.cli": cli[0], "yog.script.analyzer": analyzer[0], "rust.toolchain": ">=" + rust}
+    selected = {"yog.cli": cli[0], "yog.script.analyzer": analyzer[0],
+                "yog.script.generator": generator[0], "yog.script.compiler": compiler[0],
+                "rust.toolchain": ">=" + rust}
     if not selected.keys() <= declared:
         raise ValueError("Release requirements refer to undeclared workload components")
     for workload in catalog["workload"]:
-        if ("yog.script.analyzer" not in workload.get("optional", [])
-                or any("yog.script.analyzer" in workload.get(field, []) for field in ("required", "recommended"))):
-            raise ValueError("The new analyzer must be optional in shared historical workloads")
+        for component in ("yog.script.analyzer", "yog.script.generator", "yog.script.compiler", "yog.sdk.toolchain"):
+            if component not in workload.get("optional", []) or any(component in workload.get(field, []) for field in ("required", "recommended")):
+                raise ValueError("Independent SDK tools must be optional in shared historical workloads")
     supported = tomllib.loads((root / "installer/supported-components.toml").read_text())["supports"]
     if set(supported) != declared - selected.keys():
         raise ValueError("Release support list must describe each remaining workload component exactly once")

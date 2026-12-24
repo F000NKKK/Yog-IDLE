@@ -55,7 +55,7 @@ description = "Write, build, run and debug Yog mods in Rust: the Yog CLI, the Ru
 icon = "puzzle"
 required = ["yog.cli", "rust.toolchain", "rust.analyzer", "rust.src", "taplo"]
 recommended = ["rust.targets", "zig", "cargo-zigbuild", "yog.sdk.loader", "yog.jdk.21"]
-optional = ["yog.script.analyzer", "yog.jdk.17", "yog.jdk.25", "yog.symbols.runtime"]
+optional = ["yog.script.analyzer", "yog.script.generator", "yog.script.compiler", "yog.sdk.toolchain", "yog.jdk.17", "yog.jdk.25", "yog.symbols.runtime"]
 
 [[workload]]
 id = "yog.workload.loader"
@@ -65,7 +65,7 @@ description = "Work on Yog Mod Loader itself: its source and the JDK of every Mi
 icon = "layers"
 required = ["yog.sdk.loader", "rust.toolchain", "rust.analyzer", "rust.src", "taplo", "yog.jdk.17", "yog.jdk.21", "yog.jdk.25"]
 recommended = ["rust.targets", "zig", "cargo-zigbuild", "yog.cli"]
-optional = ["yog.script.analyzer", "yog.symbols.runtime"]
+optional = ["yog.script.analyzer", "yog.script.generator", "yog.script.compiler", "yog.sdk.toolchain", "yog.symbols.runtime"]
 
 # The version that enables the language server and Rustls by default.
 [[component]]
