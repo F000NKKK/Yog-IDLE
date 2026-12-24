@@ -272,12 +272,8 @@ jobs:
 
 
   native-profile:
-    name: Native profile / ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    name: Native profile / Windows
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
         with:
@@ -319,5 +315,61 @@ jobs:
         working-directory: yog/Yog-IDLE/src-tauri
         timeout-minutes: 20
         env:
-          YOG_SCRIPT_ANALYZER: ${{ runner.temp }}/yog-cli/bin/${{ runner.os == 'Windows' && 'yog-script-analyzer.exe' || 'yog-script-analyzer' }}
+          YOG_SCRIPT_ANALYZER: ${{ runner.temp }}/yog-cli/bin/yog-script-analyzer.exe
         run: cargo test --locked --release --test profile_tool -- --include-ignored
+
+  macos-cross:
+    name: macOS universal package / Linux cross
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: yog/Yog-IDLE
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: F000NKKK/Substrate-Platform
+          ref: 611acc667a6f09bb166d1f881d9b7427242d659d
+          path: Substrate-Platform
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: F000NKKK/Substrate-Data
+          ref: 908920c087c15b0ac1ed5efc9d89cdfb296bffb8
+          path: Substrate-Data
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: F000NKKK/Yog-Mod-Loader
+          ref: 31d1ea07a7cfb1c1326bf35dde800f2b7e53afa0
+          path: yog/Yog-Mod-Loader
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Substrate UI dependencies
+        working-directory: Substrate-Platform/ui
+        run: npm ci
+      - name: Build frontend before release-profile test
+        working-directory: yog/Yog-IDLE
+        run: |
+          npm ci
+          npm run build
+      - name: Stable source tag
+        id: stable
+        working-directory: yog/Yog-IDLE
+        run: echo "tag=v$(jq -er .version src-tauri/tauri.conf.json)" >> "$GITHUB_OUTPUT"
+      - uses: ./yog/Yog-IDLE/.github/actions/macos-cross
+        with:
+          tag: ${{ steps.stable.outputs.tag }}
+          output: ${{ runner.temp }}/idle-macos
+          compile-tests: "true"
+      - uses: ./yog/Yog-IDLE/.github/actions/macos-cross
+        with:
+          tag: nightly-20261223-000001
+          output: ${{ runner.temp }}/idle-macos
+      - uses: actions/upload-artifact@v7
+        with:
+          name: idle-macos-cross-packages
+          path: ${{ runner.temp }}/idle-macos/*.app.tar.gz
+          if-no-files-found: error

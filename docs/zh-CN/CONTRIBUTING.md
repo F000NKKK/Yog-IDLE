@@ -39,6 +39,30 @@ Substrate-Platform 中，Yog 专用功能留在本仓库。界面文本使用英
 `src/locales/ru.*.ts` 和 `src/locales/zh.*.ts` 文件中添加俄语和简体中文翻译。
 请保留占位符原样，不要重复定义 Substrate 已提供的键。
 
+## macOS 打包
+
+自动 CI 和发布任务在 Linux 上使用固定的 Zig/SDK 镜像交叉编译两种
+macOS 架构。发行版提供通用 `.app.tar.gz` 压缩包（最低部署目标：Intel 10.13，
+Apple Silicon 11.0）。打包程序保留各渠道的标识符、图标、可执行文件、
+版本和调试器权限，验证资源哈希以及两个 Mach-O 切片的 ad-hoc 签名。
+交叉打包不生成 DMG，不进行 Developer ID 公证，也无法在 Linux 上运行
+macOS 应用。
+
+如需原生测试，请手动运行 **macOS native diagnostics** 工作流；
+该工作流不会发布。可选填 CI 运行 ID，以便在 Mac 上验证实际由 Linux 构建的压缩包。安装了 Xcode Command Line Tools 的 Mac 也可以
+使用 Tauri 原生打包工具：
+
+```bash
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+npm ci
+npm run tauri build -- --target universal-apple-darwin --bundles app,dmg
+```
+
+构建 Nightly 时，通过 `--config` 指定生成的配置文件
+（参见[说明](../../CONTRIBUTING.md#nightly-packaging)）。
+可使用 `codesign --verify --deep --strict` 在 macOS 上验证应用签名。
+本地构建和诊断构件不会自动发布。
+
 ## 代码风格
 
 - 与周围代码保持一致，包括命名、惯用写法和注释密度。

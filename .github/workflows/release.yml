@@ -58,9 +58,6 @@ jobs:
           - os: windows-latest
             args: ""
             nightly_args: "--bundles nsis"
-          - os: macos-latest
-            args: "--target universal-apple-darwin"
-            nightly_args: "--bundles app,dmg"
     runs-on: ${{ matrix.os }}
     steps:
       # The Yog repositories in `yog/`, Substrate's beside it: the layout the
@@ -102,7 +99,6 @@ jobs:
         shell: bash
         run: |
           rustup show active-toolchain || rustup toolchain install
-          if [ "$RUNNER_OS" = macOS ]; then rustup target add aarch64-apple-darwin x86_64-apple-darwin; fi
 
       - name: Substrate's UI packages
         working-directory: Substrate-Platform/ui
@@ -136,8 +132,82 @@ jobs:
           releaseId: ${{ needs.release.outputs.release_id }}
           args: ${{ matrix.args }} ${{ needs.release.outputs.prerelease == 'true' && '--config src-tauri/tauri.nightly.generated.json' || '' }} ${{ needs.release.outputs.prerelease == 'true' && matrix.nightly_args || '' }}
 
+  macos-cross:
+    name: macOS universal package / Linux cross
+    needs: release
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release.outputs.source_sha }}
+          path: yog/Yog-IDLE
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: F000NKKK/Substrate-Platform
+          ref: 611acc667a6f09bb166d1f881d9b7427242d659d # reviewed shared UI and analyzer integration
+          path: Substrate-Platform
+          persist-credentials: false
+      # Substrate Data's TypeScript port (substrate.paths.ts).
+      - uses: actions/checkout@v7
+        with:
+          repository: F000NKKK/Substrate-Data
+          ref: 908920c087c15b0ac1ed5efc9d89cdfb296bffb8
+          path: Substrate-Data
+          persist-credentials: false
+      # Yog Script's private frontend syntax package is still a source dependency.
+      - uses: actions/checkout@v7
+        with:
+          repository: F000NKKK/Yog-Mod-Loader
+          ref: 31d1ea07a7cfb1c1326bf35dde800f2b7e53afa0 # reviewed syntax package; published CLI checked separately
+          path: yog/Yog-Mod-Loader
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Substrate UI dependencies
+        working-directory: Substrate-Platform/ui
+        run: npm ci
+      - name: Build frontend
+        working-directory: yog/Yog-IDLE
+        run: |
+          npm ci
+          npm run build
+      - uses: ./yog/Yog-IDLE/.github/actions/macos-cross
+        with:
+          tag: ${{ needs.release.outputs.tag }}
+          output: ${{ runner.temp }}/idle-macos
+      - name: Attach the signed macOS application archive to the exact release
+        working-directory: yog/Yog-IDLE
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ needs.release.outputs.tag }}
+          SOURCE_SHA: ${{ needs.release.outputs.source_sha }}
+          RELEASE_ID: ${{ needs.release.outputs.release_id }}
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$SOURCE_SHA" ]]
+          source .github/scripts/release-identity.sh
+          release_identity "$RELEASE_TAG"
+          asset="${release_prefix}universal.app.tar.gz"
+          package="$RUNNER_TEMP/idle-macos/$asset"
+          test -s "$package"
+          release="$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID")"
+          jq -e --arg tag "$RELEASE_TAG" --argjson id "$RELEASE_ID" --argjson pre "$release_prerelease" '.id == $id and .tag_name == $tag and .prerelease == $pre' <<<"$release" >/dev/null
+          if jq -e --arg asset "$asset" '.assets | any(.name == $asset)' <<<"$release" >/dev/null; then
+            existing=$(mktemp -d)
+            gh release download "$RELEASE_TAG" --pattern "$asset" --dir "$existing"
+            cmp "$package" "$existing/$asset"
+          else
+            jq -e --arg sha "$SOURCE_SHA" '.draft and .target_commitish == $sha' <<<"$release" >/dev/null
+            gh release upload "$RELEASE_TAG" "$package"
+          fi
+
   publish:
-    needs: [release, build]
+    needs: [release, build, macos-cross]
     runs-on: ubuntu-22.04
     permissions:
       contents: write

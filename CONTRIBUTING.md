@@ -57,6 +57,31 @@ tag and checks its own prerelease asset matrix. Nightly builds are not promoted
 to Stable. This local command does not create a release or tag; Installer
 catalog integration and validation on all platforms are still in development.
 
+## macOS packaging
+
+Automatic CI and release jobs cross-build both macOS architectures on Linux
+using the pinned Zig/SDK image. The release includes the universal
+`.app.tar.gz` (deployment targets: Intel 10.13, Apple Silicon 11.0). The packager preserves
+each channel's bundle identity, icon, executable, version and debugger
+entitlement, seals resources and validates the ad-hoc code signature on
+both Mach-O slices. It does not create a DMG or perform Developer ID
+notarization. Cross-compilation does not run macOS executables.
+
+For native testing, use the manual **macOS native diagnostics** Actions
+workflow; it does not publish. Supply the optional CI run ID to test the actual Linux-built archives on macOS. On a Mac with Xcode command-line tools
+installed, the native Tauri bundler is also available locally:
+
+```bash
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+npm ci
+npm run tauri build -- --target universal-apple-darwin --bundles app,dmg
+```
+
+For Nightly, supply the generated Nightly JSON with `--config` as shown
+above. Native verification can use `codesign --verify --deep --strict`
+on the resulting application. Local builds and diagnostic artifacts
+never publish automatically.
+
 ## Style
 
 - Code reads like the code around it: same naming, idioms and comment density.

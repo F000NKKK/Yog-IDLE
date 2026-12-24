@@ -1,0 +1,137 @@
+# Deliberate native diagnostic fallback. Never publishes a release.
+name: macOS native diagnostics
+
+on:
+  workflow_dispatch:
+    inputs:
+      cross-run-id:
+        description: Optional CI run ID for verifying the actual Linux-built macOS archives
+        type: string
+        required: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  native-profile:
+    name: Native macOS profile and packages (manual)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: yog/Yog-IDLE
+      - uses: actions/checkout@v7
+        with:
+          repository: F000NKKK/Substrate-Platform
+          ref: 611acc667a6f09bb166d1f881d9b7427242d659d
+          path: Substrate-Platform
+      - uses: actions/checkout@v7
+        with:
+          repository: F000NKKK/Substrate-Data
+          ref: 908920c087c15b0ac1ed5efc9d89cdfb296bffb8
+          path: Substrate-Data
+      - uses: actions/checkout@v7
+        with:
+          repository: F000NKKK/Yog-Mod-Loader
+          ref: 31d1ea07a7cfb1c1326bf35dde800f2b7e53afa0
+          path: yog/Yog-Mod-Loader
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Substrate UI dependencies
+        working-directory: Substrate-Platform/ui
+        run: npm ci
+      - name: Build frontend before release-profile test
+        working-directory: yog/Yog-IDLE
+        run: |
+          npm ci
+          npm run build
+      - name: Build reviewed CLI, workers and analyzer
+        working-directory: yog/Yog-IDLE
+        run: |
+          cargo install --debug --locked --path ../Yog-Mod-Loader/rust/crates/yog-cli --root "${{ runner.temp }}/yog-cli"
+          cargo install --debug --locked --path ../Yog-Mod-Loader/rust/crates/yog-script-analyzer --root "${{ runner.temp }}/yog-cli"
+          cargo install --debug --locked --path ../Yog-Mod-Loader/rust/crates/yog-script-generator --root "${{ runner.temp }}/yog-cli"
+          cargo install --debug --locked --path ../Yog-Mod-Loader/rust/crates/yog-script-compiler --root "${{ runner.temp }}/yog-cli"
+      - name: Native release-profile dispatch and real LSP
+        working-directory: yog/Yog-IDLE/src-tauri
+        timeout-minutes: 20
+        env:
+          YOG_SCRIPT_ANALYZER: ${{ runner.temp }}/yog-cli/bin/yog-script-analyzer
+        run: cargo test --locked --release --test profile_tool -- --include-ignored
+      - name: Confirm the selected CI artifact belongs to this exact source
+        if: inputs.cross-run-id != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CROSS_RUN_ID: ${{ inputs.cross-run-id }}
+        working-directory: yog/Yog-IDLE
+        run: |
+          set -euo pipefail
+          [[ "$CROSS_RUN_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CROSS_RUN_ID" \
+            | jq -e --arg sha "$(git rev-parse HEAD)" '.head_sha == $sha and (.path | split("@")[0]) == ".github/workflows/ci.yml" and .conclusion == "success"' >/dev/null
+          gh run download "$CROSS_RUN_ID" --repo "$GITHUB_REPOSITORY" --name idle-macos-cross-packages --dir "$RUNNER_TEMP/idle-cross-artifacts"
+      - name: Verify and test the actual Linux-built applications on macOS
+        if: inputs.cross-run-id != ''
+        working-directory: yog/Yog-IDLE
+        env:
+          YOG_SCRIPT_ANALYZER: ${{ runner.temp }}/yog-cli/bin/yog-script-analyzer
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          packages=("$RUNNER_TEMP"/idle-cross-artifacts/*.app.tar.gz)
+          [[ ${#packages[@]} == 2 ]]
+          mkdir "$RUNNER_TEMP/idle-cross-extracted"
+          for package in "${packages[@]}"; do
+            tar -xzf "$package" -C "$RUNNER_TEMP/idle-cross-extracted"
+          done
+          for channel in Stable Nightly; do
+            if [[ "$channel" == Stable ]]; then
+              app="$RUNNER_TEMP/idle-cross-extracted/Yog IDLE.app"
+              export YOG_TEST_PRODUCT=yog.idle
+              export YOG_IDLE_BINARY="$app/Contents/MacOS/yog-idle"
+            else
+              app="$RUNNER_TEMP/idle-cross-extracted/Yog IDLE Nightly.app"
+              export YOG_TEST_PRODUCT=yog.idle.nightly
+              export YOG_IDLE_BINARY="$app/Contents/MacOS/yog-idle-nightly"
+            fi
+            codesign --verify --deep --strict "$app"
+            cargo test --manifest-path src-tauri/Cargo.toml --locked --release --test profile_tool -- --include-ignored
+          done
+      - name: Native universal Stable application
+        working-directory: yog/Yog-IDLE
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          npm run tauri build -- --target universal-apple-darwin --bundles app
+          codesign --verify --deep --strict "src-tauri/target/universal-apple-darwin/release/bundle/macos/Yog IDLE.app"
+      - name: Test actual Stable bundle on macOS
+        working-directory: yog/Yog-IDLE/src-tauri
+        env:
+          YOG_TEST_PRODUCT: yog.idle
+          YOG_IDLE_BINARY: ${{ github.workspace }}/yog/Yog-IDLE/src-tauri/target/universal-apple-darwin/release/bundle/macos/Yog IDLE.app/Contents/MacOS/yog-idle
+          YOG_SCRIPT_ANALYZER: ${{ runner.temp }}/yog-cli/bin/yog-script-analyzer
+        run: cargo test --locked --release --test profile_tool -- --include-ignored
+      - name: Native universal Nightly application
+        working-directory: yog/Yog-IDLE
+        run: |
+          node .github/scripts/nightly-config.mjs nightly-20261223-000001 "$RUNNER_TEMP/idle-nightly.json"
+          npm run tauri build -- --target universal-apple-darwin --config "$RUNNER_TEMP/idle-nightly.json" --bundles app
+          codesign --verify --deep --strict "src-tauri/target/universal-apple-darwin/release/bundle/macos/Yog IDLE Nightly.app"
+      - name: Test actual Nightly bundle on macOS
+        working-directory: yog/Yog-IDLE/src-tauri
+        env:
+          YOG_TEST_PRODUCT: yog.idle.nightly
+          YOG_IDLE_BINARY: ${{ github.workspace }}/yog/Yog-IDLE/src-tauri/target/universal-apple-darwin/release/bundle/macos/Yog IDLE Nightly.app/Contents/MacOS/yog-idle-nightly
+          YOG_SCRIPT_ANALYZER: ${{ runner.temp }}/yog-cli/bin/yog-script-analyzer
+        run: cargo test --locked --release --test profile_tool -- --include-ignored
+      - name: Archive diagnostic applications without losing Unix permissions
+        working-directory: yog/Yog-IDLE/src-tauri/target/universal-apple-darwin/release/bundle/macos
+        run: |
+          tar -czf "$RUNNER_TEMP/stable-native.app.tar.gz" "Yog IDLE.app"
+          tar -czf "$RUNNER_TEMP/nightly-native.app.tar.gz" "Yog IDLE Nightly.app"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos-native-diagnostic-apps
+          path: ${{ runner.temp }}/*-native.app.tar.gz
+          if-no-files-found: error

@@ -39,7 +39,9 @@ and the loader SDK. The Yog toolchain normally lives in `~/.yog`.
 
 You can also get the desktop packages from [Yog IDLE releases](https://github.com/F000NKKK/Yog-IDLE/releases/latest)
 when the builds are available. Choose the package for your operating system:
-Windows (.exe or .msi), Linux (.deb, .rpm or AppImage), or macOS (.dmg).
+Windows (.exe or .msi), Linux (.deb, .rpm or AppImage), or macOS (universal .app.tar.gz for Intel and Apple Silicon).
+On macOS, extract the archive and open the application. This is an ad-hoc-signed
+application, not a Developer ID-notarized disk image.
 If you installed IDLE directly, use **Tools → Check Components…** to see
 what's missing and **Tools → Yog Installer…** to set it up.
 

@@ -28,7 +28,7 @@ Yog IDLE 是 [Yog Minecraft 模组](https://github.com/F000NKKK/Yog-Mod-Loader)�
 
 推荐使用 [Yog Installer](https://github.com/F000NKKK/Yog-Installer/releases/latest) 安装 IDLE 和模组开发工具，包括 Yog CLI、Rust、所需 JDK 与加载器 SDK。工具链通常位于 `~/.yog`。
 
-也可以在 [Yog IDLE 发行版](https://github.com/F000NKKK/Yog-IDLE/releases/latest)中选择 Windows、Linux 或 macOS 的安装包。直接安装后，可通过 **工具 → 检查组件…** 查看缺少的工具，再用 **工具 → Yog Installer…** 安装。
+也可以在 [Yog IDLE 发行版](https://github.com/F000NKKK/Yog-IDLE/releases/latest)中选择 Windows、Linux 或 macOS 的安装包。macOS 使用同时兼容 Intel 和 Apple Silicon 的 `.app.tar.gz` 压缩包；解压后打开应用。应用采用 ad-hoc 签名，不包含 Developer ID 签名或公证。直接安装后，可通过 **工具 → 检查组件…** 查看缺少的工具，再用 **工具 → Yog Installer…** 安装。
 
 ## 功能导览
 
