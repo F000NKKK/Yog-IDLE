@@ -39,15 +39,40 @@ else
     [[ "$(git rev-list --parents -n1 "$expected_sha")" == "$expected_sha $control_sha" ]]
     [[ "$(git diff --name-only --no-renames "$control_sha" "$expected_sha")" == "$request" ]]
   fi
-  [[ "$(git rev-list --parents -n1 "$control_sha")" == "$control_sha $verified_sha" ]]
-  mapfile -d '' -t control_files < <(git diff --name-only --no-renames -z "$verified_sha" "$control_sha")
-  (( ${#control_files[@]} > 0 ))
-  for file in "${control_files[@]}"; do
-    case "$file" in
-      .github/workflows/release.yml|.github/workflows/ci.yml|.github/scripts/prepare-release.sh|.github/scripts/test-release.sh) ;;
-      *) echo "Unexpected release-control change: $file" >&2; exit 1;;
-    esac
-  done
+  # A single failed Stable request may be followed by an allowlisted
+  # control-only correction and a retry. Prove the old request's complete
+  # chain and the failed Release run before accepting this recovery shape.
+  control_changes_only() {
+    local file
+    local -a control_files
+    mapfile -d '' -t control_files < <(git diff --name-only --no-renames -z "$1" "$2")
+    (( ${#control_files[@]} > 0 ))
+    for file in "${control_files[@]}"; do
+      case "$file" in
+        .github/workflows/release.yml|.github/workflows/ci.yml|.github/scripts/prepare-release.sh|.github/scripts/publish-release.sh|.github/scripts/test-release.sh) ;;
+        *) echo "Unexpected release-control change: $file" >&2; return 1;;
+      esac
+    done
+  }
+  if [[ "$(git rev-list --parents -n1 "$control_sha")" == "$control_sha $verified_sha" ]]; then
+    control_changes_only "$verified_sha" "$control_sha"
+  else
+    failed_sha=$(git rev-parse "$control_sha^")
+    [[ "$(git rev-list --parents -n1 "$control_sha")" == "$control_sha $failed_sha" ]]
+    control_changes_only "$failed_sha" "$control_sha"
+    failed_request=$(git show "$failed_sha:$request")
+    validate_request <<< "$failed_request" >/dev/null
+    [[ "$(jq -er .source_sha <<< "$failed_request")" == "$verified_sha" ]]
+    [[ "$(jq -er .tag <<< "$failed_request")" == "v$(jq -er .version src-tauri/tauri.conf.json)" ]]
+    original_control=$(jq -er .expected_sha <<< "$failed_request")
+    [[ "$(git rev-list --parents -n1 "$failed_sha")" == "$failed_sha $original_control" ]]
+    [[ "$(git diff --name-only --no-renames "$original_control" "$failed_sha")" == "$request" ]]
+    [[ "$(git rev-list --parents -n1 "$original_control")" == "$original_control $verified_sha" ]]
+    control_changes_only "$verified_sha" "$original_control"
+    echo "Checking prior failed Stable release request"
+    gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs" -f head_sha="$failed_sha" -f branch=master -f status=failure \
+      | jq -e --arg sha "$failed_sha" '.workflow_runs | any(.head_sha == $sha and .conclusion == "failure" and .event == "push")' >/dev/null
+  fi
   source_sha="$verified_sha"
   request_mode=true
   if [[ "$release_prerelease" == true ]]; then
@@ -71,20 +96,19 @@ fi
 # The app config and release notes are unchanged from the verified source.
 release_identity "$tag"
 # Release only the exact source commit whose CI succeeded on master.
+echo "Checking verified source CI"
 gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/$ci_workflow/runs" -f head_sha="$source_sha" -f branch=master -f status=success \
   | jq -e --arg sha "$source_sha" '.workflow_runs | any(.head_sha == $sha and .conclusion == "success" and .event == "push")' >/dev/null
-# An existing tag must dereference to the approved source. Never move a tag.
+# An existing tag must dereference to the approved source. For an explicit
+# branch request without a tag, GitHub can create a draft targeting the exact
+# SHA and create its tag on publication; do not call the restricted Git refs
+# endpoint. A tag-triggered release still requires its exact tag.
 remote=$(git ls-remote --tags origin "refs/tags/$tag" "refs/tags/$tag^{}")
-if [[ -z "$remote" && "$request_mode" == true ]]; then
-  # The built-in GITHUB_TOKEN creates this exact source tag without causing
-  # another tag-triggered Actions run. Never overwrite an existing ref.
-  gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$source_sha" \
-    | jq -e --arg ref "refs/tags/$tag" --arg sha "$source_sha" '.ref == $ref and .object.sha == $sha' >/dev/null
-  remote=$(git ls-remote --tags origin "refs/tags/$tag" "refs/tags/$tag^{}")
+if [[ -n "$remote" ]]; then
+  [[ "$(awk '{print $1}' <<< "$remote" | tail -1)" == "$source_sha" ]]
+else
+  [[ "$request_mode" == true ]]
 fi
-[[ -n "$remote" ]]
-actual=$(awk '{print $1}' <<< "$remote" | tail -1)
-[[ "$actual" == "$source_sha" ]]
 # Retrying can reuse the same draft. No public release is created until all bundles succeed.
 lookup_release() {
   gh api --paginate "repos/$GITHUB_REPOSITORY/releases" | jq -s -c --arg tag "$tag" '
@@ -92,11 +116,13 @@ lookup_release() {
     | [.[][] | select(.tag_name == $tag)]
     | if length > 1 then error("duplicate releases for tag") else first // empty end'
 }
+echo "Looking up release draft"
 release=$(lookup_release)
 if [[ -z "$release" ]]; then
   flags=()
+  [[ -z "$remote" ]] || flags+=(--verify-tag)
   if [[ "$release_prerelease" == true ]]; then flags+=(--prerelease); fi
-  gh release create "$tag" --draft --verify-tag --target "$source_sha" --title "$release_product $tag" --notes-file "$release_notes" "${flags[@]}"
+  gh release create "$tag" --draft --target "$source_sha" --title "$release_product $tag" --notes-file "$release_notes" "${flags[@]}"
   # The release listing may lag a successful create. Poll read-only, never create again.
   for attempt in {1..12}; do
     if release=$(lookup_release) && [[ -n "$release" ]]; then
@@ -117,5 +143,6 @@ if jq -e '.draft == true' <<< "$release" >/dev/null; then
   jq -e --arg sha "$source_sha" '.target_commitish == $sha' <<< "$release" >/dev/null
 else
   jq -e '.draft == false' <<< "$release" >/dev/null
+  [[ -n "$remote" ]]
 fi
-printf 'tag=%s\nsource_sha=%s\nrelease_id=%s\nprerelease=%s\n' "$tag" "$source_sha" "$release_id" "$release_prerelease" >> "$GITHUB_OUTPUT"
+printf 'tag=%s\nsource_sha=%s\nrelease_id=%s\nprerelease=%s\nrequest_mode=%s\n' "$tag" "$source_sha" "$release_id" "$release_prerelease" "$request_mode" >> "$GITHUB_OUTPUT"

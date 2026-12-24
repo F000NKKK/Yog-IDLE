@@ -31,10 +31,11 @@ jobs:
       source_sha: ${{ steps.prepare.outputs.source_sha }}
       release_id: ${{ steps.prepare.outputs.release_id }}
       prerelease: ${{ steps.prepare.outputs.prerelease }}
+      request_mode: ${{ steps.prepare.outputs.request_mode }}
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 4
+          fetch-depth: 6
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -215,6 +216,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.release.outputs.source_sha }}
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: release-control
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -251,4 +257,8 @@ jobs:
           RELEASE_TAG: ${{ needs.release.outputs.tag }}
           SOURCE_SHA: ${{ needs.release.outputs.source_sha }}
           RELEASE_ID: ${{ needs.release.outputs.release_id }}
-        run: bash .github/scripts/publish-release.sh
+          REQUEST_MODE: ${{ needs.release.outputs.request_mode }}
+        run: |
+          set -euo pipefail
+          [[ "$(git -C release-control rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          bash release-control/.github/scripts/publish-release.sh

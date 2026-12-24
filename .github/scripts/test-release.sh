@@ -12,14 +12,12 @@ tag=${MOCK_TAG:-v1.2.3}
 pre=${MOCK_PRERELEASE:-false}
 prefix=${MOCK_PREFIX:-Test.App_1.2.3_}
 case "$*" in
+  'api --method GET '*'/actions/workflows/release.yml/runs '*)
+    printf '{"workflow_runs":[{"head_sha":"%s","conclusion":"%s","event":"push"}]}\n' "${MOCK_FAILED_SHA:-}" "${MOCK_FAILED_CONCLUSION:-failure}";;
   'api --method GET '*'/actions/workflows/'*'/runs '*)
     printf '{"workflow_runs":[{"head_sha":"%s","conclusion":"%s","event":"push"}]}\n' "$MOCK_SHA" "${MOCK_CI:-success}";;
-  'api --method POST '*'/git/refs -f ref=refs/tags/'*' -f sha='*)
-    [[ "$*" == "api --method POST repos/$GITHUB_REPOSITORY/git/refs -f ref=refs/tags/$tag -f sha=$MOCK_SHA" ]]
-    [[ -z "$(git ls-remote --tags origin "refs/tags/$tag")" ]]
-    git push --quiet origin "$MOCK_SHA:refs/tags/$tag"
-    printf 'tag created\n' >> "$MOCK_TAG_CREATES"
-    jq -nc --arg ref "refs/tags/$tag" --arg sha "$MOCK_SHA" '{ref:$ref,object:{sha:$sha}}';;
+  'api --method POST '*'/git/refs '*)
+    echo 'Unexpected direct Git refs write' >&2; exit 99;;
   'api --paginate '*'/releases')
     if [[ -e "$MOCK_STATE" ]]; then
       count=$(cat "$MOCK_STATE")
@@ -32,9 +30,15 @@ case "$*" in
     else
       printf '[]\n'
     fi;;
-  "release create $tag --draft --verify-tag --target "*)
+  "release create $tag --draft --target "*)
     if [[ "$tag" == nightly-* ]]; then [[ " $* " == *" --prerelease "* ]]; else [[ " $* " != *" --prerelease "* ]]; fi
     [[ ! -e "$MOCK_STATE" ]] || { echo 'Duplicate create attempted' >&2; exit 99; }
+    [[ "$*" == *"--target $MOCK_SHA "* ]]
+    if [[ -n "$(git ls-remote --tags origin "refs/tags/$tag")" ]]; then
+      [[ " $* " == *" --verify-tag "* ]]
+    else
+      [[ " $* " != *" --verify-tag "* ]]
+    fi
     printf '0\n' > "$MOCK_STATE";;
   'api '*'/releases/tags/v1.2.3')
     # Stable remains independent of the Nightly draft fixture. A complete
@@ -62,7 +66,12 @@ case "$*" in
         elif $issue == "starter" then .assets[-1].state = "starter"
         elif $issue == "no-size" then del(.assets[-1].size)
         else . end';;
-  "release edit $tag --draft=false") touch "$MOCK_PUBLISHED";;
+  "release edit $tag --draft=false")
+    if [[ -z "$(git ls-remote --tags origin "refs/tags/$tag")" ]]; then
+      git push --quiet origin "$MOCK_SHA:refs/tags/$tag"
+      printf 'tag created on publication\n' >> "$MOCK_TAG_CREATES"
+    fi
+    touch "$MOCK_PUBLISHED";;
   *) printf 'Unexpected gh invocation: %s\n' "$*" >&2; exit 99;;
 esac
 MOCK
@@ -215,19 +224,38 @@ if gate; then echo 'existing wrong tag accepted' >&2; exit 1; fi
 [[ "$(git ls-remote --tags origin refs/tags/v1.2.3 | cut -f1)" == "$other_sha" ]]
 [[ ! -e "$MOCK_TAG_CREATES" && ! -e "$MOCK_STATE" ]]
 git push --quiet origin :refs/tags/v1.2.3
+# Recover only from a prior failed request plus a control-only correction.
+export MOCK_FAILED_SHA=$(git rev-parse HEAD)
+printf 'corrected release control\n' > .github/workflows/release.yml
+git add .github/workflows/release.yml
+git commit --quiet -m release-control-correction
+control_sha=$(git rev-parse HEAD)
+request "$MOCK_SHA" "$control_sha" v1.2.3 true
+if MOCK_FAILED_CONCLUSION=success gate; then echo 'nonfailed request recovery accepted' >&2; exit 1; fi
+if MOCK_FAILED_SHA="$MOCK_SHA" gate; then echo 'unrelated failed run accepted' >&2; exit 1; fi
 gate
-[[ "$(git ls-remote --tags origin refs/tags/v1.2.3 | cut -f1)" == "$MOCK_SHA" ]]
-[[ "$(wc -l < "$MOCK_TAG_CREATES")" == 1 ]]
+[[ -z "$(git ls-remote --tags origin refs/tags/v1.2.3)" && ! -e "$MOCK_TAG_CREATES" ]]
 grep -Fx "source_sha=$MOCK_SHA" "$GITHUB_OUTPUT"
 grep -Fx 'prerelease=false' "$GITHUB_OUTPUT"
 gate
-[[ "$(wc -l < "$MOCK_TAG_CREATES")" == 1 ]]
+[[ ! -e "$MOCK_TAG_CREATES" ]]
 stable_request_sha=$(git rev-parse HEAD)
 # Publish runs on the original verified source, never the control or request.
 git checkout --quiet --detach "$MOCK_SHA"
 export SOURCE_SHA="$MOCK_SHA" RELEASE_TAG=v1.2.3 RELEASE_ID=123
-bash "$scripts/publish-release.sh"
+if bash "$scripts/publish-release.sh"; then echo 'missing tag accepted without request mode' >&2; exit 1; fi
+for issue in missing empty starter; do
+  if REQUEST_MODE=true MOCK_ASSET_ISSUE="$issue" bash "$scripts/publish-release.sh"; then echo 'incomplete request draft published' >&2; exit 1; fi
+done
+if REQUEST_MODE=true MOCK_DRAFT_SHA="$other_sha" bash "$scripts/publish-release.sh"; then echo 'wrong request draft target accepted' >&2; exit 1; fi
+[[ -z "$(git ls-remote --tags origin refs/tags/v1.2.3)" && ! -e "$MOCK_PUBLISHED" ]]
+REQUEST_MODE=true bash "$scripts/publish-release.sh"
 [[ -e "$MOCK_PUBLISHED" ]]
+[[ "$(git ls-remote --tags origin refs/tags/v1.2.3 | cut -f1)" == "$MOCK_SHA" ]]
+[[ "$(wc -l < "$MOCK_TAG_CREATES")" == 1 ]]
+# Re-running publish cannot create another tag.
+REQUEST_MODE=true bash "$scripts/publish-release.sh"
+[[ "$(wc -l < "$MOCK_TAG_CREATES")" == 1 ]]
 
 # Only the exact second request can ask for Nightly, and Stable must already
 # be publicly available from the same source with all required assets.
@@ -286,24 +314,25 @@ if gate; then echo 'third request accepted' >&2; exit 1; fi
 git checkout --quiet --detach "$nightly_request_sha"
 export GITHUB_SHA="$nightly_request_sha"
 gate
-[[ "$(git ls-remote --tags origin "refs/tags/$MOCK_TAG" | cut -f1)" == "$MOCK_SHA" ]]
-[[ "$(wc -l < "$MOCK_TAG_CREATES")" == 1 ]]
+[[ -z "$(git ls-remote --tags origin "refs/tags/$MOCK_TAG")" && ! -e "$MOCK_TAG_CREATES" ]]
 grep -Fx "source_sha=$MOCK_SHA" "$GITHUB_OUTPUT"
 grep -Fx "tag=$MOCK_TAG" "$GITHUB_OUTPUT"
 grep -Fx "prerelease=true" "$GITHUB_OUTPUT"
 gate
-[[ "$(wc -l < "$MOCK_TAG_CREATES")" == 1 ]]
-# Exercise the exact four-object shallow checkout used by GitHub Actions.
+[[ ! -e "$MOCK_TAG_CREATES" ]]
+# Exercise the exact six-object shallow checkout used by GitHub Actions.
 git push --quiet origin "$nightly_request_sha:refs/heads/master"
-git clone --quiet --depth 4 --branch master "file://$base/remote" "$base/shallow"
+git clone --quiet --depth 6 --branch master "file://$base/remote" "$base/shallow"
 (
   cd "$base/shallow"
-  [[ "$(git rev-list --count HEAD)" == 4 ]]
+  [[ "$(git rev-list --count HEAD)" == 6 ]]
   [[ "$(git rev-parse --is-shallow-repository)" == true ]]
   gate
 )
-[[ "$(wc -l < "$MOCK_TAG_CREATES")" == 1 ]]
+[[ ! -e "$MOCK_TAG_CREATES" ]]
 git checkout --quiet --detach "$MOCK_SHA"
 export SOURCE_SHA="$MOCK_SHA" RELEASE_TAG="$MOCK_TAG" RELEASE_ID=123
-bash "$scripts/publish-release.sh"
+REQUEST_MODE=true bash "$scripts/publish-release.sh"
 [[ -e "$MOCK_PUBLISHED" ]]
+[[ "$(git ls-remote --tags origin "refs/tags/$MOCK_TAG" | cut -f1)" == "$MOCK_SHA" ]]
+[[ "$(wc -l < "$MOCK_TAG_CREATES")" == 1 ]]

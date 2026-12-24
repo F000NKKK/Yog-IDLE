@@ -20,9 +20,15 @@ if jq -e '.draft == true' <<< "$release" >/dev/null; then
   jq -e --arg sha "$SOURCE_SHA" '.target_commitish == $sha' <<< "$release" >/dev/null
 fi
 remote=$(git ls-remote --tags origin "refs/tags/$RELEASE_TAG" "refs/tags/$RELEASE_TAG^{}")
-# Only an existing exact tag can publish; the workflow never creates or moves tags.
-[[ -n "$remote" ]]
-[[ "$(awk '{print $1}' <<< "$remote" | tail -1)" == "$SOURCE_SHA" ]]
+# Only an explicitly verified request may publish an exact-target draft
+# without a tag. GitHub creates the tag on publication; a normal tag trigger
+# must already have the exact tag. Never move an existing ref.
+if [[ -n "$remote" ]]; then
+  [[ "$(awk '{print $1}' <<< "$remote" | tail -1)" == "$SOURCE_SHA" ]]
+else
+  [[ "${REQUEST_MODE:-false}" == true ]]
+  jq -e --arg sha "$SOURCE_SHA" '.draft == true and .target_commitish == $sha' <<< "$release" >/dev/null
+fi
 if jq -e '.draft == true' <<< "$release" >/dev/null; then
   gh release edit "$RELEASE_TAG" --draft=false
 fi
