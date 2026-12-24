@@ -92,13 +92,17 @@ pub(crate) fn publish_run(
     validate_within_roots(&state, &root)?;
     let args = match profile.mode.as_str() {
         "exports" => {
-            let mut args = vec!["publish".to_string(), "exports".to_string()];
+            let mut args = vec![
+                "package".to_string(),
+                "publish".to_string(),
+                "exports".to_string(),
+            ];
             if profile.dry_run {
                 args.push("--dry-run".to_string());
             }
             args
         }
-        "package" => vec!["build".to_string()],
+        "package" => vec!["compile".to_string(), "build".to_string()],
         other => return Err(format!("unknown publish mode '{other}'")),
     };
     let file = yog_workflow(&app, &root, args)?;

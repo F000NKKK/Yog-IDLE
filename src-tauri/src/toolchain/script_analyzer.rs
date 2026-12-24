@@ -2,10 +2,9 @@
 
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use super::bindings::{Bindings, executable};
-use super::tools::{REQUIRED_SCRIPT_ANALYZER, joined_path, tool_directories};
+use super::tools::{REQUIRED_SCRIPT_ANALYZER, joined_path};
 
 pub(crate) const PROGRAM: &str = "yog-script-analyzer";
 pub(super) const COMPONENT: &str = "yog.script.analyzer";
@@ -59,7 +58,23 @@ fn read_version(path: &Path) -> Result<String, String> {
 /// Re-read the active product profile and verify the actual executable.
 pub(super) fn probe() -> Result<Option<Selected>, String> {
     let bindings = Bindings::active()?;
-    if let Some((receipt, path)) = bindings.pinned_executable(COMPONENT, PROGRAM, LABEL)? {
+    if bindings.has_pins() && !bindings.pinned(COMPONENT) {
+        return Ok(None);
+    }
+    let executable_name = format!("{PROGRAM}{}", std::env::consts::EXE_SUFFIX);
+    let path = if let Some(receipt) = bindings.component(COMPONENT) {
+        // Match the supervisor's receipt layout exactly.
+        let path = if receipt.path.is_file() {
+            receipt.path.clone()
+        } else {
+            receipt.path.join("bin").join(&executable_name)
+        };
+        if !executable(&path) {
+            return Err(format!(
+                "Selected {LABEL} version is missing: {}",
+                receipt.version
+            ));
+        }
         let version = read_version(&path)?;
         if version != receipt.version {
             return Err(format!(
@@ -68,33 +83,22 @@ pub(super) fn probe() -> Result<Option<Selected>, String> {
             ));
         }
         return Ok(Some(Selected { path, version }));
-    }
-
-    let executable_name = format!("{PROGRAM}{}", std::env::consts::EXE_SUFFIX);
-    let recorded = bindings.component(COMPONENT).map(|component| {
-        if component.path.is_dir() {
-            component.path.join(&executable_name)
-        } else {
-            component.path.clone()
-        }
-    });
-    let Some(path) = recorded
-        .into_iter()
-        .chain(
-            tool_directories()
-                .into_iter()
-                .map(|directory| directory.join(&executable_name)),
-        )
-        .find(|path| executable(path))
-    else {
+    } else if bindings.pinned(COMPONENT) {
+        return Err(format!("Selected {LABEL} version is missing."));
+    } else if let Some(cli) = super::cli::binary() {
+        cli.with_file_name(&executable_name)
+    } else {
         return Ok(None);
     };
+    if !executable(&path) {
+        return Ok(None);
+    }
     let version = read_version(&path)?;
     Ok(Some(Selected { path, version }))
 }
 
-/// Re-read on each launch so a repaired pin is immediately usable.
-pub(super) fn command() -> Result<Command, String> {
+/// Verify the selected analyzer before opening a supervised session.
+pub(super) fn require_compatible() -> Result<(), String> {
     let selected = probe()?.ok_or_else(|| format!("{LABEL} is not installed."))?;
     if !selected.compatible() {
         return Err(format!(
@@ -102,9 +106,7 @@ pub(super) fn command() -> Result<Command, String> {
             selected.version
         ));
     }
-    let mut command = substrate_process::command(selected.path);
-    command.env("PATH", joined_path());
-    Ok(command)
+    Ok(())
 }
 
 /// Includes the real executable's timestamp, including repairs of a pinned

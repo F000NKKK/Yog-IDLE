@@ -14,6 +14,16 @@ class ReleaseRequirementsTest(unittest.TestCase):
         self.assertTrue(all(v.startswith(">=") for v in manifest["requires"].values()))
         self.assertEqual(json.loads(json.dumps(manifest)), manifest)
 
+    def test_managed_release_and_historical_cli_requirements_do_not_overlap(self):
+        manifest = requirements(ROOT)["requires"]
+        self.assertEqual(manifest["yog.cli"], ">=0.62.0")
+        self.assertEqual(manifest["yog.script.analyzer"], ">=0.1.2")
+        products = {p["id"]: p for p in tomllib.loads((ROOT / "installer/catalog.toml").read_text())["product"]}
+        stable = products["yog.idle"]["historical_requirements"]["2.10.0"]
+        nightly = products["yog.idle.nightly"]["historical_requirements"]["nightly-20261223-163404"]
+        for old in [stable, nightly]:
+            self.assertEqual(old["requires"]["yog.cli"], ">=0.61.0, <0.62.0")
+
     def test_toml_language_server_is_installed_with_every_workload(self):
         catalog = tomllib.loads((ROOT / "installer/catalog.toml").read_text())
         taplo = next(component for component in catalog["component"]

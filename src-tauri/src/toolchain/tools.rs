@@ -233,9 +233,9 @@ pub struct Status {
 
 const REQUIRED_RUST: &str = env!("CARGO_PKG_RUST_VERSION");
 /// Minimum published CLI required by the editor.
-const REQUIRED_CLI: &str = ">=0.61.0";
+pub(super) const REQUIRED_CLI: &str = ">=0.62.0";
 /// Independently installed Yog Script language server.
-pub(super) const REQUIRED_SCRIPT_ANALYZER: &str = ">=0.1.0";
+pub(super) const REQUIRED_SCRIPT_ANALYZER: &str = ">=0.1.2";
 
 #[derive(Deserialize)]
 struct Doctor {
@@ -246,7 +246,7 @@ struct Doctor {
 
 fn read_doctor(binary: &Path) -> Option<Doctor> {
     let out = process::command(binary)
-        .args(["doctor", "--json"])
+        .args(["tools", "doctor", "--json"])
         .env("PATH", joined_path())
         .output()
         .ok()?;
@@ -263,7 +263,7 @@ fn version_from_banner(stdout: &str) -> Option<String> {
     (version.split('.').count() == 3 && stable_version(version)).then(|| version.to_owned())
 }
 
-fn read_cli_version(binary: &Path) -> Option<String> {
+pub(super) fn read_cli_version(binary: &Path) -> Option<String> {
     let out = process::command(binary)
         .arg("--version")
         .env("PATH", joined_path())
@@ -523,11 +523,11 @@ mod tests {
         assert_eq!(compiler.as_deref(), Some("rustc 1.100.0"));
         assert!(ready);
 
-        let new = doctor("0.61.0", "1.100.0", Some("rustc 1.100.0"));
+        let new = doctor("0.62.0", "1.100.0", Some("rustc 1.100.0"));
         assert!(cli_compatible(Some(&new)));
         assert!(rust_status(Some(&new), None).2);
 
-        let missing = doctor("0.61.0", "1.100.0", None);
+        let missing = doctor("0.62.0", "1.100.0", None);
         assert!(cli_compatible(Some(&missing)));
         assert!(!rust_status(Some(&missing), None).2);
         assert!(rust_status(Some(&missing), Some("rustc 1.100.0".into())).2);
@@ -539,8 +539,9 @@ mod tests {
     fn incompatible_or_unstable_cli_is_not_ready() {
         assert!(!cli_compatible(Some(&doctor("0.58.1", "1.100.0", None))));
         assert!(!cli_compatible(Some(&doctor("0.60.0", "1.100.0", None))));
-        assert!(!cli_compatible(Some(&doctor("0.61.0", "nightly", None))));
-        let new = doctor("0.61.0", "1.100.0", Some("rustc 1.99.1"));
+        assert!(!cli_compatible(Some(&doctor("0.61.0", "1.100.0", None))));
+        assert!(!cli_compatible(Some(&doctor("0.62.0", "nightly", None))));
+        let new = doctor("0.62.0", "1.100.0", Some("rustc 1.99.1"));
         assert!(cli_compatible(Some(&new)));
         assert!(!rust_status(Some(&new), None).2);
     }
@@ -557,7 +558,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "needs installed yog-cli 0.61.0 or later"]
+    #[ignore = "needs installed yog-cli 0.62.0 or later"]
     fn installed_cli_reports_its_real_identity() {
         let binary = crate::toolchain::cli::binary().expect("installed yog");
         let doctor = read_doctor(&binary).expect("working yog doctor");

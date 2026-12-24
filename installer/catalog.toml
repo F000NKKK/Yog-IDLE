@@ -4,7 +4,7 @@ schema = 1
 [[product]]
 id = "yog.idle"
 name = "Yog IDLE"
-historical_requirements = { "2.9.0" = { requires = { "yog.cli" = ">=0.60.0, <0.61.0" } }, "2.8.0" = { requires = { "yog.cli" = ">=0.59.0, <0.61.0" } } }
+historical_requirements = { "2.10.0" = { requires = { "yog.cli" = ">=0.61.0, <0.62.0" } }, "2.9.0" = { requires = { "yog.cli" = ">=0.60.0, <0.61.0" } }, "2.8.0" = { requires = { "yog.cli" = ">=0.59.0, <0.61.0" } } }
 localized = { "ru" = { name = "Yog IDLE", description = "Редактор, средство запуска и отладчик модов Yog." }, "zh-CN" = { name = "Yog IDLE", description = "用于编辑、启动和调试 Yog 模组。" } }
 description = "The editor, launcher and debugger for Yog mods."
 workloads = ["yog.workload.mods", "yog.workload.loader"]
@@ -28,7 +28,7 @@ debian = { package = "yog-idle", asset_prefix = "Yog.IDLE_", tag_prefix = "v" }
 [[product]]
 id = "yog.idle.nightly"
 name = "Yog IDLE Nightly"
-historical_requirements = { "nightly-20261223-092102" = { requires = { "yog.cli" = ">=0.60.0, <0.61.0" } }, "nightly-20261223-125212" = { requires = { "yog.cli" = ">=0.60.0, <0.61.0" } } }
+historical_requirements = { "nightly-20261223-163404" = { requires = { "yog.cli" = ">=0.61.0, <0.62.0" } }, "nightly-20261223-092102" = { requires = { "yog.cli" = ">=0.60.0, <0.61.0" } }, "nightly-20261223-125212" = { requires = { "yog.cli" = ">=0.60.0, <0.61.0" } } }
 localized = { "ru" = { name = "Yog IDLE Nightly", description = "Экспериментальные сборки редактора, средства запуска и отладчика модов Yog." }, "zh-CN" = { name = "Yog IDLE Nightly", description = "用于编辑、启动和调试 Yog 模组的实验构建。" } }
 description = "Experimental builds of the editor, launcher and debugger for Yog mods."
 workloads = ["yog.workload.mods", "yog.workload.loader"]

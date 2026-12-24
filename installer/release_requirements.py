@@ -20,7 +20,7 @@ def requirements(root: Path) -> dict[str, dict[str, str]]:
         raise ValueError("IDLE requires an exact stable compiler version")
 
     tools = (root / "src-tauri/src/toolchain/tools.rs").read_text()
-    cli = re.findall(r'^const REQUIRED_CLI: &str = "(>=(' + VERSION + r'))";$', tools, re.M)
+    cli = re.findall(r'^(?:pub\(super\) )?const REQUIRED_CLI: &str = "(>=(' + VERSION + r'))";$', tools, re.M)
     analyzer = re.findall(r'^pub\(super\) const REQUIRED_SCRIPT_ANALYZER: &str = "(>=(' + VERSION + r'))";$', tools, re.M)
     if len(cli) != 1 or len(analyzer) != 1:
         raise ValueError("Could not derive the editor's minimum tool requirements")

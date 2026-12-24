@@ -58,6 +58,10 @@ impl Bindings {
         format!("{:016x}", hash.finish())
     }
 
+    pub(super) fn has_pins(&self) -> bool {
+        self.profile.has_pins()
+    }
+
     pub(super) fn pinned(&self, id: &str) -> bool {
         self.profile.pins(id).is_some()
     }
@@ -120,7 +124,7 @@ impl Bindings {
         Ok(Some((tool, path)))
     }
 
-    pub(super) fn verified_cli(&self) -> Result<Option<PathBuf>, String> {
+    pub(super) fn verified_cli_selection(&self) -> Result<Option<(&Installed, PathBuf)>, String> {
         let Some((cli, path)) = self.cli()? else {
             return Ok(None);
         };
@@ -143,7 +147,11 @@ impl Bindings {
                 cli.version
             ));
         }
-        Ok(Some(path))
+        Ok(Some((cli, path)))
+    }
+
+    pub(super) fn verified_cli(&self) -> Result<Option<PathBuf>, String> {
+        Ok(self.verified_cli_selection()?.map(|(_, path)| path))
     }
 }
 

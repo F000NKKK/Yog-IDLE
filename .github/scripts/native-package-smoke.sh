@@ -20,6 +20,9 @@ cleanup() {
   fi
   if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi
   if [[ -n "$wm" ]]; then kill "$wm" 2>/dev/null || true; wait "$wm" 2>/dev/null || true; fi
+  if [[ -d "$scratch/yog" ]]; then
+    YOG_HOME="$scratch/yog" YOG_PRODUCT_ID="$product" "$cli" services stop >/dev/null 2>&1 || true
+  fi
   rm -rf "$scratch"
 }
 trap cleanup EXIT
@@ -34,10 +37,10 @@ from pathlib import Path
 product, cli, analyzer = sys.argv[1:]
 assert product in ("yog.idle", "yog.idle.nightly")
 receipt = (
-    f"[selections.'{product}'.versions]\n'yog.cli' = ['0.61.0']\n'yog.script.analyzer' = ['0.1.0']\n"
-    f"[[external.'{product}']]\nid = 'yog.cli'\nversion = '0.61.0'\n"
+    f"[selections.'{product}'.versions]\n'yog.cli' = ['0.62.0']\n'yog.script.analyzer' = ['0.1.2']\n"
+    f"[[external.'{product}']]\nid = 'yog.cli'\nversion = '0.62.0'\n"
     f"path = {json.dumps(cli)}\n"
-    f"[[external.'{product}']]\nid = 'yog.script.analyzer'\nversion = '0.1.0'\n"
+    f"[[external.'{product}']]\nid = 'yog.script.analyzer'\nversion = '0.1.2'\n"
     f"path = {json.dumps(analyzer)}\n"
 )
 Path(os.environ["YOG_HOME"], "component-ownership.toml").write_text(receipt)

@@ -221,7 +221,7 @@ pub(super) fn build_and_check(
     session_id: u64,
     debug_mode: bool,
 ) -> Result<(PathBuf, Changes), String> {
-    let mut args = vec!["build"];
+    let mut args = vec!["compile", "build"];
     if debug_mode {
         args.push("debug");
     }
@@ -242,7 +242,7 @@ pub(super) fn build_and_check(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|e| format!("failed to launch `yog build`: {e}"))?;
+        .map_err(|e| format!("failed to launch `yog compile build`: {e}"))?;
     // `yog build` reports progress on stderr — not a warning in itself.
     let pipes: Vec<Box<dyn std::io::Read + Send>> = [
         child
@@ -275,7 +275,7 @@ pub(super) fn build_and_check(
     drop(feed);
     if !status.success() {
         return Err(format!(
-            "`yog build` failed ({status}) — the game keeps running the previous build"
+            "`yog compile build` failed ({status}) — the game keeps running the previous build"
         ));
     }
 

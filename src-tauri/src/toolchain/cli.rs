@@ -49,10 +49,22 @@ pub fn binary() -> Option<PathBuf> {
 }
 
 pub(crate) fn verified_binary() -> Result<PathBuf, String> {
-    super::bindings::Bindings::active()?
-        .verified_cli()?
-        .or_else(legacy_binary)
-        .ok_or_else(|| "Yog CLI is not installed.".into())
+    let bindings = super::bindings::Bindings::active()?;
+    let (version, binary) = if let Some((receipt, path)) = bindings.verified_cli_selection()? {
+        (receipt.version.clone(), path)
+    } else {
+        let path = legacy_binary().ok_or("Yog CLI is not installed.")?;
+        let version =
+            super::tools::read_cli_version(&path).ok_or("Yog CLI did not report its version.")?;
+        (version, path)
+    };
+    if !yog_home::version::meets(&version, super::tools::REQUIRED_CLI) {
+        return Err(format!(
+            "Yog CLI {version} does not meet {}. Modify the development components in Yog Installer.",
+            super::tools::REQUIRED_CLI
+        ));
+    }
+    Ok(binary)
 }
 
 /// A pinned path for the language-server catalog, or absence of a pin.

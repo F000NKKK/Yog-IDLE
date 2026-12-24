@@ -20,7 +20,6 @@ fn bind_runtime(catalog: Languages, host: &std::path::Path) -> Languages {
     let route = |program: &mut String, args: &mut Vec<String>| {
         if program == yog_ids::program::CLI
             || program == crate::toolchain::dispatch::ANALYZER
-            || program == crate::toolchain::script_analyzer::PROGRAM
             || program == crate::toolchain::taplo::PROGRAM
         {
             let tool = std::mem::replace(program, host.to_string_lossy().into_owned());
@@ -51,13 +50,22 @@ mod tests {
         let catalog = bind_runtime(definitions().unwrap(), &path);
         let script = catalog.find("yog-script").unwrap().server.as_ref().unwrap();
         assert_eq!(script.command, path.to_string_lossy());
-        assert_eq!(script.args, ["--yog-profile-tool", "yog-script-analyzer"]);
+        assert_eq!(
+            script.args,
+            ["--yog-profile-tool", "yog", "services", "lsp"]
+        );
         let rust = catalog.find("rust").unwrap().server.as_ref().unwrap();
         let prepare = rust.preparation.as_ref().unwrap();
         assert_eq!(prepare.command, path.to_string_lossy());
         assert_eq!(
             prepare.args,
-            ["--yog-profile-tool", "yog", "prepare", "--json"]
+            [
+                "--yog-profile-tool",
+                "yog",
+                "generate",
+                "workspace",
+                "--json"
+            ]
         );
         assert_eq!(rust.args, ["--yog-profile-tool", "rust-analyzer"]);
         let toml = catalog.find("toml").unwrap().server.as_ref().unwrap();
@@ -81,8 +89,8 @@ mod tests {
         let language = catalog.for_path(Path::new("source.YS")).unwrap();
         assert_eq!(language.id, "yog-script");
         let server = language.server.as_ref().unwrap();
-        assert_eq!(server.command, "yog-script-analyzer");
-        assert!(server.args.is_empty());
+        assert_eq!(server.command, "yog");
+        assert_eq!(server.args, ["services", "lsp"]);
     }
 
     #[test]
@@ -110,7 +118,7 @@ mod tests {
         let preparation = rust.preparation.as_ref().unwrap();
         assert_eq!(preparation.marker, "yog.toml");
         assert_eq!(preparation.command, "yog");
-        assert_eq!(preparation.args, ["prepare", "--json"]);
+        assert_eq!(preparation.args, ["generate", "workspace", "--json"]);
         assert_eq!(preparation.result_field, "manifestPath");
         assert_eq!(preparation.initialization_array, "linkedProjects");
         assert_eq!(preparation.timeout_ms, 30_000);

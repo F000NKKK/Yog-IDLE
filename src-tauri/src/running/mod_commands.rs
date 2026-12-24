@@ -125,55 +125,29 @@ pub(crate) fn mod_build(
 ) -> Result<(), String> {
     let root = PathBuf::from(project_root);
     validate_within_roots(&state, &root)?;
-    let file = yog_workflow(&app, &root, vec!["build".to_string()])?;
+    let file = yog_workflow(
+        &app,
+        &root,
+        vec!["compile".to_string(), "build".to_string()],
+    )?;
     run_and_stream(app, file, "run".to_string(), HashMap::new(), root);
     Ok(())
 }
 
-/// Build > Clean for a `yog-mod` project. `yog-cli` has no clean command of
-/// its own, so this removes what its builds produce: cargo's `target/`, the
-/// generated `obj/` crate, and the packaged `bin/`. Reports
-/// through the same `workflow-output`/`workflow-start`/`workflow-exit`
-/// events as a Build.
+/// Build > Clean is serialized with generation and compilation by the worker.
 #[tauri::command]
-pub(crate) async fn mod_clean(
+pub(crate) fn mod_clean(
     app: AppHandle,
-    state: State<'_, Workspace>,
+    state: State<Workspace>,
     project_root: String,
 ) -> Result<(), String> {
     let root = PathBuf::from(project_root);
     validate_within_roots(&state, &root)?;
-    let _ = app.emit(crate::app::events::WORKFLOW_START, WorkflowStart::of(&root));
-    let out_app = app.clone();
-    let success = tauri::async_runtime::spawn_blocking(move || {
-        let mut success = true;
-        for dir in [
-            crate::project::manifest::OBJ_DIR,
-            crate::project::manifest::BIN_DIR,
-        ] {
-            let path = root.join(dir);
-            if !path.exists() {
-                continue;
-            }
-            let line = match std::fs::remove_dir_all(&path) {
-                Ok(()) => format!("removed {}", path.display()),
-                Err(err) => {
-                    success = false;
-                    format!("[error] failed to remove {}: {err}", path.display())
-                }
-            };
-            let _ = out_app.emit(crate::app::events::OUTPUT_BUILD, line);
-        }
-        success
-    })
-    .await
-    .unwrap_or(false);
-    let _ = app.emit(
-        crate::app::events::WORKFLOW_EXIT,
-        WorkflowExit {
-            success,
-            cancelled: false,
-        },
-    );
+    let file = yog_workflow(
+        &app,
+        &root,
+        vec!["compile".to_string(), "clean".to_string()],
+    )?;
+    run_and_stream(app, file, "run".to_string(), HashMap::new(), root);
     Ok(())
 }

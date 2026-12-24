@@ -7,19 +7,23 @@ fn main() {
         .and_then(std::path::Path::file_name)
         .and_then(|s| s.to_str())
         .expect("fixture product directory");
-    let taplo = path.file_stem().and_then(|name| name.to_str()) == Some("taplo");
+    let program = path.file_stem().and_then(|name| name.to_str()).unwrap();
     let version = match marker {
-        "one" => "0.1.0",
-        "two" => "0.1.1",
-        "old" => "0.0.9",
+        "one" => "0.1.2",
+        "two" => "0.1.3",
+        "old" => "0.1.1",
         _ => panic!("unexpected fixture directory"),
     };
     let args: Vec<_> = std::env::args().skip(1).collect();
     if args == ["--version"] {
-        if taplo {
-            println!("taplo 0.10.0");
-        } else {
-            println!("yog-script-analyzer {version}");
+        match program {
+            "taplo" => println!("taplo 0.10.0"),
+            "yog" => println!("yog {}", match marker {
+                "one" => "0.62.0", "two" => "0.62.1", "old" => "0.61.0",
+                _ => panic!("unexpected fixture directory"),
+            }),
+            "yog-script-analyzer" => println!("yog-script-analyzer {version}"),
+            _ => panic!("unexpected fixture program"),
         }
         return;
     }
@@ -31,10 +35,10 @@ fn main() {
         eprintln!("{marker} failure");
         std::process::exit(7);
     }
-    if taplo {
-        assert_eq!(args, ["lsp", "stdio"]);
-    } else {
-        assert!(args.is_empty(), "standalone analyzer takes no subcommand");
+    match program {
+        "taplo" => assert_eq!(args, ["lsp", "stdio"]),
+        "yog" => assert_eq!(args, ["services", "lsp"]),
+        _ => panic!("IDLE must not launch the analyzer directly"),
     }
     println!("{marker} {}", line.trim_end());
 }

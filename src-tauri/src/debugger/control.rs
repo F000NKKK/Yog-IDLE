@@ -69,7 +69,7 @@ pub fn run_with_mode(
     let native_path = local_native_path(&root, &mod_id);
     let (control_addr, control_token) = control_endpoint()?;
 
-    let mut args = vec!["run".to_string(), config_name.clone()];
+    let mut args = vec!["game".to_string(), "run".to_string(), config_name.clone()];
     // A Debug run is the one that hot-reloads (`--dev`); a Release run is
     // built as players get it, nothing of hot reload in it.
     if debug {
@@ -87,7 +87,7 @@ pub fn run_with_mode(
             .env(yog_ids::env::CONTROL_SOCKET, &control_addr)
             .env(yog_ids::env::CONTROL_TOKEN, &control_token),
     )
-    .map_err(|e| format!("failed to launch `yog run {config_name}`: {e}"))?;
+    .map_err(|e| format!("failed to launch `yog game run {config_name}`: {e}"))?;
     let output = crate::stream_yog_run(&app, log);
 
     let id = NEXT_SESSION_ID.fetch_add(1, Ordering::Relaxed);
