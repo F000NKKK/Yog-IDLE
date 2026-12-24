@@ -36,6 +36,20 @@ case "$*" in
     if [[ "$tag" == nightly-* ]]; then [[ " $* " == *" --prerelease "* ]]; else [[ " $* " != *" --prerelease "* ]]; fi
     [[ ! -e "$MOCK_STATE" ]] || { echo 'Duplicate create attempted' >&2; exit 99; }
     printf '0\n' > "$MOCK_STATE";;
+  'api '*'/releases/tags/v1.2.3')
+    # Stable remains independent of the Nightly draft fixture. A complete
+    # published package matrix (not just a request or draft) is necessary.
+    [[ -e "$MOCK_STABLE_PUBLIC" ]] || exit 1
+    names=$(jq -nc '[ "amd64.AppImage","x64-setup.exe","universal.app.tar.gz","amd64.deb" ] | map("Test.App_1.2.3_" + .) | . + ["installer-catalog.toml", "yog-release.json"]')
+    jq -nc --argjson names "$names" --arg issue "${MOCK_STABLE_ISSUE:-}" '
+      {id:123,tag_name:"v1.2.3",draft:false,prerelease:false,assets:($names | map({name:.,state:"uploaded",size:42}))}
+      | if $issue == "draft" then .draft = true
+        elif $issue == "prerelease" then .prerelease = true
+        elif $issue == "wrong-tag" then .tag_name = "v9.9.9"
+        elif $issue == "missing" then .assets |= .[:-1]
+        elif $issue == "empty" then .assets[-1].size = 0
+        elif $issue == "starter" then .assets[-1].state = "starter"
+        else . end';;
   'api '*'/releases/123')
     draft=true
     [[ ! -e "$MOCK_PUBLISHED" ]] || draft=false
@@ -145,7 +159,7 @@ bash "$scripts/publish-release.sh"
 [[ "$(git ls-remote --tags origin "refs/tags/$MOCK_TAG" | cut -f1)" == "$MOCK_SHA" ]]
 
 # Branch release requests are exactly one file, with an explicit publish
-# flag, a direct control parent and a direct, already verified source.
+# flag, exact channel tag, and a linear chain from the verified source.
 rm "$MOCK_STATE" "$MOCK_WAITS" "$MOCK_PUBLISHED"
 export MOCK_TAG=v1.2.3 MOCK_PRERELEASE=false MOCK_PREFIX=Test.App_1.2.3_
 export GITHUB_REF_TYPE=branch GITHUB_REF_NAME=master GITHUB_EVENT_NAME=push
@@ -158,23 +172,23 @@ git add .github/workflows/release.yml
 git commit --quiet -m release-control
 control_sha=$(git rev-parse HEAD)
 request() {
-  jq -nc --arg source "$1" --arg control "$2" --arg version "$3" --argjson publish "$4" \
-    '{source_sha:$source,expected_sha:$control,version:$version,publish:$publish}' > binary-release-request.json
+  jq -nc --arg source "$1" --arg control "$2" --arg tag "$3" --argjson publish "$4" \
+    '{source_sha:$source,expected_sha:$control,tag:$tag,publish:$publish}' > binary-release-request.json
   git add binary-release-request.json
   git commit --quiet -m request
   export GITHUB_SHA=$(git rev-parse HEAD)
 }
 # Missing approval and stale/forged SHA must not create either a tag or draft.
-request "$MOCK_SHA" "$control_sha" 1.2.3 false
+request "$MOCK_SHA" "$control_sha" v1.2.3 false
 if gate; then echo 'unapproved request accepted' >&2; exit 1; fi
 git checkout --quiet --detach "$control_sha"
-request "$MOCK_SHA" "$MOCK_SHA" 1.2.3 true
+request "$MOCK_SHA" "$MOCK_SHA" v1.2.3 true
 if gate; then echo 'wrong control parent accepted' >&2; exit 1; fi
 git checkout --quiet --detach "$control_sha"
-request "$MOCK_SHA" "$control_sha" 9.9.9 true
+request "$MOCK_SHA" "$control_sha" v9.9.9 true
 if gate; then echo 'mismatched version accepted' >&2; exit 1; fi
 git checkout --quiet --detach "$control_sha"
-request "$MOCK_SHA" "$control_sha" 1.2.3 true
+request "$MOCK_SHA" "$control_sha" v1.2.3 true
 if GITHUB_EVENT_NAME=workflow_dispatch gate; then echo 'manual branch dispatch accepted' >&2; exit 1; fi
 if GITHUB_SHA="$control_sha" gate; then echo 'wrong event commit accepted' >&2; exit 1; fi
 if MOCK_CI=failure gate; then echo 'unverified branch source accepted' >&2; exit 1; fi
@@ -186,16 +200,16 @@ printf 'not release control\n' > app.txt
 git add app.txt
 git commit --quiet -m invalid-control
 bad_control=$(git rev-parse HEAD)
-request "$MOCK_SHA" "$bad_control" 1.2.3 true
+request "$MOCK_SHA" "$bad_control" v1.2.3 true
 if gate; then echo 'source changes in control accepted' >&2; exit 1; fi
 git checkout --quiet --detach "$control_sha"
 printf 'hidden source edit\n' > app.txt
 git add app.txt
-request "$MOCK_SHA" "$control_sha" 1.2.3 true
+request "$MOCK_SHA" "$control_sha" v1.2.3 true
 if gate; then echo 'extra request file accepted' >&2; exit 1; fi
 [[ ! -e "$MOCK_TAG_CREATES" && ! -e "$MOCK_STATE" ]]
 git checkout --quiet --detach "$control_sha"
-request "$MOCK_SHA" "$control_sha" 1.2.3 true
+request "$MOCK_SHA" "$control_sha" v1.2.3 true
 git push --quiet origin "$other_sha:refs/tags/v1.2.3"
 if gate; then echo 'existing wrong tag accepted' >&2; exit 1; fi
 [[ "$(git ls-remote --tags origin refs/tags/v1.2.3 | cut -f1)" == "$other_sha" ]]
@@ -208,8 +222,88 @@ grep -Fx "source_sha=$MOCK_SHA" "$GITHUB_OUTPUT"
 grep -Fx 'prerelease=false' "$GITHUB_OUTPUT"
 gate
 [[ "$(wc -l < "$MOCK_TAG_CREATES")" == 1 ]]
+stable_request_sha=$(git rev-parse HEAD)
 # Publish runs on the original verified source, never the control or request.
 git checkout --quiet --detach "$MOCK_SHA"
 export SOURCE_SHA="$MOCK_SHA" RELEASE_TAG=v1.2.3 RELEASE_ID=123
+bash "$scripts/publish-release.sh"
+[[ -e "$MOCK_PUBLISHED" ]]
+
+# Only the exact second request can ask for Nightly, and Stable must already
+# be publicly available from the same source with all required assets.
+export MOCK_STABLE_PUBLIC="$base/stable-public"
+mv "$MOCK_PUBLISHED" "$MOCK_STABLE_PUBLIC"
+rm "$MOCK_STATE" "$MOCK_WAITS" "$MOCK_TAG_CREATES"
+export MOCK_TAG=nightly-20261224-153000 MOCK_PRERELEASE=true MOCK_PREFIX=Test.App.Nightly_1.2.3-nightly.20261224.153000_
+git checkout --quiet --detach "$control_sha"
+request "$MOCK_SHA" "$control_sha" "$MOCK_TAG" true
+if gate; then echo 'Nightly without Stable parent accepted' >&2; exit 1; fi
+git checkout --quiet --detach "$stable_request_sha"
+request "$MOCK_SHA" "$stable_request_sha" nightly-20260230-123456 true
+if gate; then echo 'invalid Nightly timestamp accepted' >&2; exit 1; fi
+git checkout --quiet --detach "$stable_request_sha"
+request "$MOCK_SHA" "$control_sha" "$MOCK_TAG" true
+if gate; then echo 'stale expected parent accepted' >&2; exit 1; fi
+git checkout --quiet --detach "$stable_request_sha"
+printf 'hidden source edit\n' > app.txt
+git add app.txt
+request "$MOCK_SHA" "$stable_request_sha" "$MOCK_TAG" true
+if gate; then echo 'additional Nightly request edit accepted' >&2; exit 1; fi
+git checkout --quiet --detach "$stable_request_sha"
+request "$other_sha" "$stable_request_sha" "$MOCK_TAG" true
+if gate; then echo 'wrong Nightly source accepted' >&2; exit 1; fi
+git checkout --quiet --detach "$stable_request_sha"
+request "$MOCK_SHA" "$stable_request_sha" "$MOCK_TAG" true
+nightly_request_sha=$(git rev-parse HEAD)
+# Stable is not complete if absent, draft, prerelease, missing assets or
+# wrong source. None of these may create a Nightly tag or draft.
+mv "$MOCK_STABLE_PUBLIC" "$MOCK_STABLE_PUBLIC.hidden"
+if gate; then echo 'missing public Stable accepted' >&2; exit 1; fi
+mv "$MOCK_STABLE_PUBLIC.hidden" "$MOCK_STABLE_PUBLIC"
+for issue in draft prerelease wrong-tag missing empty starter; do
+  if MOCK_STABLE_ISSUE="$issue" gate; then echo "bad Stable release accepted: $issue" >&2; exit 1; fi
+done
+git push --quiet origin :refs/tags/v1.2.3
+git push --quiet origin "$other_sha:refs/tags/v1.2.3"
+if gate; then echo 'wrong Stable source tag accepted' >&2; exit 1; fi
+git push --quiet origin :refs/tags/v1.2.3
+git push --quiet origin "$MOCK_SHA:refs/tags/v1.2.3"
+if MOCK_CI=failure gate; then echo 'failed source CI accepted for Nightly' >&2; exit 1; fi
+git push --quiet origin "$other_sha:refs/tags/$MOCK_TAG"
+if gate; then echo 'wrong existing Nightly source accepted' >&2; exit 1; fi
+[[ "$(git ls-remote --tags origin "refs/tags/$MOCK_TAG" | cut -f1)" == "$other_sha" ]]
+git push --quiet origin ":refs/tags/$MOCK_TAG"
+[[ ! -e "$MOCK_TAG_CREATES" && ! -e "$MOCK_STATE" ]]
+[[ -z "$(git ls-remote --tags origin "refs/tags/$MOCK_TAG")" ]]
+# A second Stable request or third Nightly request cannot be added to this
+# chain. A new approved source/control sequence is required instead.
+git checkout --quiet --detach "$stable_request_sha"
+request "$MOCK_SHA" "$stable_request_sha" v1.2.3 true
+if gate; then echo 'duplicate Stable request accepted' >&2; exit 1; fi
+git checkout --quiet --detach "$nightly_request_sha"
+request "$MOCK_SHA" "$nightly_request_sha" nightly-20261224-153001 true
+if gate; then echo 'third request accepted' >&2; exit 1; fi
+git checkout --quiet --detach "$nightly_request_sha"
+export GITHUB_SHA="$nightly_request_sha"
+gate
+[[ "$(git ls-remote --tags origin "refs/tags/$MOCK_TAG" | cut -f1)" == "$MOCK_SHA" ]]
+[[ "$(wc -l < "$MOCK_TAG_CREATES")" == 1 ]]
+grep -Fx "source_sha=$MOCK_SHA" "$GITHUB_OUTPUT"
+grep -Fx "tag=$MOCK_TAG" "$GITHUB_OUTPUT"
+grep -Fx "prerelease=true" "$GITHUB_OUTPUT"
+gate
+[[ "$(wc -l < "$MOCK_TAG_CREATES")" == 1 ]]
+# Exercise the exact four-object shallow checkout used by GitHub Actions.
+git push --quiet origin "$nightly_request_sha:refs/heads/master"
+git clone --quiet --depth 4 --branch master "file://$base/remote" "$base/shallow"
+(
+  cd "$base/shallow"
+  [[ "$(git rev-list --count HEAD)" == 4 ]]
+  [[ "$(git rev-parse --is-shallow-repository)" == true ]]
+  gate
+)
+[[ "$(wc -l < "$MOCK_TAG_CREATES")" == 1 ]]
+git checkout --quiet --detach "$MOCK_SHA"
+export SOURCE_SHA="$MOCK_SHA" RELEASE_TAG="$MOCK_TAG" RELEASE_ID=123
 bash "$scripts/publish-release.sh"
 [[ -e "$MOCK_PUBLISHED" ]]

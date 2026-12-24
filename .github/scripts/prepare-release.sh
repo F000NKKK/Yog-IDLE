@@ -9,19 +9,37 @@ if [[ "$GITHUB_REF_TYPE" == tag ]]; then
 else
   [[ "$GITHUB_REF_TYPE" == branch && "$GITHUB_REF_NAME" == master && "${GITHUB_EVENT_NAME:-}" == push ]]
   [[ "${GITHUB_SHA:-}" == "$source_sha" ]]
-  # The request is structurally separate from the verified source and the
-  # narrowly scoped release-control commit. Never build a request commit.
+  # Only the linear source -> control -> Stable request -> Nightly request
+  # sequence is allowed. No application or metadata changes may enter it.
   request=binary-release-request.json
-  jq -e 'type == "object" and keys == ["expected_sha","publish","source_sha","version"]
-    and .publish == true
-    and (.source_sha | type == "string" and test("^[0-9a-f]{40}$"))
-    and (.expected_sha | type == "string" and test("^[0-9a-f]{40}$"))
-    and (.version | type == "string" and test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))' "$request" >/dev/null
-  control_sha=$(jq -er .expected_sha "$request")
+  validate_request() {
+    jq -e 'type == "object" and keys == ["expected_sha","publish","source_sha","tag"]
+      and .publish == true
+      and (.source_sha | type == "string" and test("^[0-9a-f]{40}$"))
+      and (.expected_sha | type == "string" and test("^[0-9a-f]{40}$"))
+      and (.tag | type == "string" and test("^(v[0-9]+\\.[0-9]+\\.[0-9]+|nightly-[0-9]{8}-[0-9]{6})$"))'
+  }
+  validate_request < "$request" >/dev/null
+  expected_sha=$(jq -er .expected_sha "$request")
   verified_sha=$(jq -er .source_sha "$request")
-  [[ "$(git rev-list --parents -n1 "$source_sha")" == "$source_sha $control_sha" ]]
+  tag=$(jq -er .tag "$request")
+  release_identity "$tag"
+  [[ "$(git rev-list --parents -n1 "$source_sha")" == "$source_sha $expected_sha" ]]
+  [[ "$(git diff --name-only --no-renames "$expected_sha" "$source_sha")" == "$request" ]]
+  control_sha="$expected_sha"
+  if [[ "$release_prerelease" == true ]]; then
+    # The immediate parent must be the one approved Stable request, itself
+    # directly descended from the control commit and the same verified source.
+    prior=$(git show "$expected_sha:$request")
+    validate_request <<< "$prior" >/dev/null
+    [[ "$(jq -er .source_sha <<< "$prior")" == "$verified_sha" ]]
+    stable_tag="v$(jq -er .version src-tauri/tauri.conf.json)"
+    [[ "$(jq -er .tag <<< "$prior")" == "$stable_tag" ]]
+    control_sha=$(jq -er .expected_sha <<< "$prior")
+    [[ "$(git rev-list --parents -n1 "$expected_sha")" == "$expected_sha $control_sha" ]]
+    [[ "$(git diff --name-only --no-renames "$control_sha" "$expected_sha")" == "$request" ]]
+  fi
   [[ "$(git rev-list --parents -n1 "$control_sha")" == "$control_sha $verified_sha" ]]
-  [[ "$(git diff --name-only --no-renames "$control_sha" "$source_sha")" == "$request" ]]
   mapfile -d '' -t control_files < <(git diff --name-only --no-renames -z "$verified_sha" "$control_sha")
   (( ${#control_files[@]} > 0 ))
   for file in "${control_files[@]}"; do
@@ -31,12 +49,27 @@ else
     esac
   done
   source_sha="$verified_sha"
-  tag="v$(jq -er .version "$request")"
   request_mode=true
+  if [[ "$release_prerelease" == true ]]; then
+    # A prior request alone is not evidence that Stable finished. Verify the
+    # actual public release and its complete package matrix, bound to the same
+    # immutable source tag, before allowing a Nightly tag or draft.
+    release_identity "$stable_tag"
+    stable_remote=$(git ls-remote --tags origin "refs/tags/$stable_tag" "refs/tags/$stable_tag^{}")
+    [[ -n "$stable_remote" && "$(awk '{print $1}' <<< "$stable_remote" | tail -1)" == "$source_sha" ]]
+    stable_release=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$stable_tag")
+    jq -e --arg tag "$stable_tag" --arg prefix "$release_prefix" '
+      . as $release
+      | .tag_name == $tag and .draft == false and .prerelease == false
+      and (.id | type == "number" and . > 0 and . == floor)
+      and all(["amd64.AppImage", "x64-setup.exe", "universal.app.tar.gz", "amd64.deb"] | map($prefix + .) | . + ["installer-catalog.toml", "yog-release.json"] | .[];
+        . as $name | any($release.assets[];
+          .name == $name and .state == "uploaded"
+          and (.size | type == "number" and . > 0)))' <<< "$stable_release" >/dev/null
+  fi
 fi
 # The app config and release notes are unchanged from the verified source.
 release_identity "$tag"
-[[ "$request_mode" == false || "$release_prerelease" == false ]]
 # Release only the exact source commit whose CI succeeded on master.
 gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/$ci_workflow/runs" -f head_sha="$source_sha" -f branch=master -f status=success \
   | jq -e --arg sha "$source_sha" '.workflow_runs | any(.head_sha == $sha and .conclusion == "success" and .event == "push")' >/dev/null
