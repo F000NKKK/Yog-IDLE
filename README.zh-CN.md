@@ -137,12 +137,12 @@ Rust crate 通过 crates.io 获取；Substrate UI、Substrate Data TypeScript �
 
 ```bash
 git clone https://github.com/F000NKKK/Substrate-Platform.git
-git -C Substrate-Platform checkout --detach 596cdbacb91cc13112bdb35c4c2d9d54b08b1c58
+git -C Substrate-Platform checkout --detach 611acc667a6f09bb166d1f881d9b7427242d659d
 git clone https://github.com/F000NKKK/Substrate-Data.git
 git -C Substrate-Data checkout --detach 908920c087c15b0ac1ed5efc9d89cdfb296bffb8
 mkdir -p yog
 git clone https://github.com/F000NKKK/Yog-Mod-Loader.git yog/Yog-Mod-Loader
-git -C yog/Yog-Mod-Loader checkout --detach 5c549655f67d73d1867a8cb772027ffb14618531
+git -C yog/Yog-Mod-Loader checkout --detach 04216298364de0eae75db6bb63706890d3ed5068
 git clone https://github.com/F000NKKK/Yog-IDLE.git yog/Yog-IDLE
 git clone --filter=blob:none --no-checkout https://github.com/F000NKKK/HexMod-Yog.git yog/HexMod-Yog
 git -C yog/HexMod-Yog sparse-checkout set --no-cone /resources/particle/conjure_particle.yparticle /resources/sound/abacus.ysound
