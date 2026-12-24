@@ -71,8 +71,12 @@ fn declares_sdk() -> Result<bool, String> {
     crate::project::sdk_selection::ManifestSdk::read(&root).map(|selection| selection.declared())
 }
 
-fn read(cli: &Path) -> Result<ProjectSdk, String> {
-    let result = substrate_process::command(cli)
+fn read(cli: &Path, root: Option<&Path>) -> Result<ProjectSdk, String> {
+    let mut command = substrate_process::command(cli);
+    if let Some(root) = root {
+        command.current_dir(root);
+    }
+    let result = command
         .args(["tools", "sdk", "--json"])
         .env("PATH", super::tools::joined_path())
         .output()
@@ -90,14 +94,29 @@ pub(super) fn current() -> Result<Option<ProjectSdk>, String> {
     if !declares_sdk()? {
         return Ok(None);
     }
-    read(&super::cli::verified_binary()?).map(Some)
+    read(&super::cli::verified_binary()?, None).map(Some)
 }
 
 pub(super) fn from_launcher(cli: &Path) -> Result<Option<ProjectSdk>, String> {
     if !declares_sdk()? {
         return Ok(None);
     }
-    read(cli).map(Some)
+    read(cli, None).map(Some)
+}
+
+/// A document may belong to a different project than the current workspace.
+pub(super) fn for_document(path: &Path) -> Result<Option<ProjectSdk>, String> {
+    let Some(root) = path
+        .ancestors()
+        .skip(1)
+        .find(|root| crate::project::manifest::path(root).is_file())
+    else {
+        return Ok(None);
+    };
+    if !crate::project::sdk_selection::ManifestSdk::read(root)?.declared() {
+        return Ok(None);
+    }
+    read(&super::cli::verified_binary()?, Some(root)).map(Some)
 }
 
 #[cfg(test)]
@@ -108,7 +127,7 @@ mod tests {
     #[test]
     fn exact_sdk_members_not_global_profile_define_compatibility() {
         let mut report = json!({"version":"1.0.0","protocol":1,"components":{
-            "yog.cli":"0.63.0","yog.script.analyzer":"0.1.2","yog.script.generator":"0.1.0",
+            "yog.cli":"0.63.0","yog.script.analyzer":"0.1.3","yog.script.generator":"0.1.0",
             "yog.script.compiler":"0.1.0","rust.toolchain":"1.100.0"
         }});
         let sdk: ProjectSdk = serde_json::from_value(report.clone()).unwrap();
@@ -121,7 +140,7 @@ mod tests {
                 .validate()
                 .is_err()
         );
-        report["components"]["yog.script.analyzer"] = json!("0.1.2");
+        report["components"]["yog.script.analyzer"] = json!("0.1.3");
         report["protocol"] = json!(2);
         assert!(
             serde_json::from_value::<ProjectSdk>(report)

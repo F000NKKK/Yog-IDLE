@@ -53,7 +53,7 @@ name = "Mod development"
 localized = { "ru" = { name = "Разработка модов", description = "Создание, сборка, запуск и отладка модов Yog на Rust: Yog CLI, набор инструментов Rust для всех платформ, которые несет .yog, и игра для проверки." }, "zh-CN" = { name = "模组开发", description = "使用 Rust 编写、构建、运行和调试 Yog 模组。包含 Yog CLI、.yog 支持的各平台所需的 Rust 工具链，以及用于测试的游戏。" } }
 description = "Write, build, run and debug Yog mods in Rust: the Yog CLI, the Rust toolchain for every platform a .yog carries, and the game to test in."
 icon = "puzzle"
-required = ["yog.cli", "rust.toolchain", "rust.analyzer", "rust.src", "taplo"]
+required = ["yog.cli", "rust.toolchain", "rust.analyzer", "rust.src", "rust.fmt", "taplo"]
 recommended = ["rust.targets", "zig", "cargo-zigbuild", "yog.sdk.loader", "yog.jdk.21"]
 optional = ["yog.script.analyzer", "yog.script.generator", "yog.script.compiler", "yog.sdk.toolchain", "yog.jdk.17", "yog.jdk.25", "yog.symbols.runtime"]
 
@@ -63,7 +63,7 @@ name = "Loader development"
 localized = { "ru" = { name = "Разработка загрузчика", description = "Работа над самим Yog Mod Loader: его исходный код и JDK для каждой версии Minecraft, на которой он работает." }, "zh-CN" = { name = "加载器开发", description = "用于开发 Yog Mod Loader 本身：包含源代码，以及每个受支持的 Minecraft 版本所需的 JDK。" } }
 description = "Work on Yog Mod Loader itself: its source and the JDK of every Minecraft version it runs on."
 icon = "layers"
-required = ["yog.sdk.loader", "rust.toolchain", "rust.analyzer", "rust.src", "taplo", "yog.jdk.17", "yog.jdk.21", "yog.jdk.25"]
+required = ["yog.sdk.loader", "rust.toolchain", "rust.analyzer", "rust.src", "rust.fmt", "taplo", "yog.jdk.17", "yog.jdk.21", "yog.jdk.25"]
 recommended = ["rust.targets", "zig", "cargo-zigbuild", "yog.cli"]
 optional = ["yog.script.analyzer", "yog.script.generator", "yog.script.compiler", "yog.sdk.toolchain", "yog.symbols.runtime"]
 

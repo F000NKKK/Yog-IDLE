@@ -96,12 +96,24 @@ pub(crate) fn selected_rust_channel() -> Option<String> {
 
 /// Rust analysis for a product-bound Yog CLI must use its ABI compiler, not
 /// the highest independently installed Rust version.
-pub(crate) fn lsp_rust_channel(cli: Option<&Path>) -> Option<String> {
-    let bindings = Bindings::active().ok()?;
-    let selected = bindings.rust_channel()?;
-    match cli.and_then(read_doctor) {
-        Some(doctor) => bindings.abi_channel(&doctor.rust_toolchain).ok().flatten(),
-        None => Some(selected),
+pub(crate) fn lsp_rust_channel(cli: Option<&Path>) -> Result<Option<String>, String> {
+    let bindings = Bindings::active()?;
+    if !bindings.pinned(id::RUST_TOOLCHAIN) {
+        return Ok(None);
+    }
+    let selected = bindings
+        .rust_channel()
+        .ok_or("Selected Rust toolchain is missing")?;
+    match cli {
+        Some(binary) => {
+            let doctor = read_doctor(binary)
+                .ok_or("Selected Yog CLI could not report its Rust toolchain")?;
+            bindings.abi_channel(&doctor.rust_toolchain)
+        }
+        None if bindings.pinned("yog.cli") => {
+            Err("Selected Yog CLI is missing. Repair it in Yog Installer.".into())
+        }
+        None => Ok(Some(selected)),
     }
 }
 
@@ -112,6 +124,7 @@ pub(super) fn tool_directories() -> Vec<PathBuf> {
     let tools = [
         "yog.cli",
         "cargo-zigbuild",
+        "rust.toolchain",
         super::script_analyzer::COMPONENT,
         super::taplo::COMPONENT,
     ];
@@ -235,7 +248,7 @@ pub(super) const REQUIRED_RUST: &str = env!("CARGO_PKG_RUST_VERSION");
 /// Compatible published CLI release line required by this editor.
 pub(super) const REQUIRED_CLI: &str = ">=0.63.0, <0.64.0";
 /// Independently installed Yog Script language server.
-pub(super) const REQUIRED_SCRIPT_ANALYZER: &str = ">=0.1.2, <0.2.0";
+pub(super) const REQUIRED_SCRIPT_ANALYZER: &str = ">=0.1.3, <0.2.0";
 
 #[derive(Deserialize)]
 struct Doctor {
@@ -316,8 +329,35 @@ fn rust_status(
     (selected, compiler, ready)
 }
 
+pub(super) fn rustup_for_channel(channel: &str) -> Result<std::process::Command, String> {
+    let bindings = Bindings::active()?;
+    bindings.abi_channel(channel)?;
+    let executable = if let Some(receipt) = bindings.component_version(id::RUST_TOOLCHAIN, channel)
+    {
+        let path = receipt
+            .path
+            .join(format!("rustup{}", std::env::consts::EXE_SUFFIX));
+        if !super::bindings::executable(&path) {
+            return Err(format!(
+                "Selected Rust {channel} rustup is missing; repair the installation."
+            ));
+        }
+        path
+    } else if bindings.pinned(id::RUST_TOOLCHAIN) {
+        return Err(format!(
+            "Selected Rust {channel} is missing; repair the installation."
+        ));
+    } else {
+        PathBuf::from("rustup")
+    };
+    let mut command = process::command(executable);
+    command.env("PATH", joined_path());
+    Ok(command)
+}
+
 fn installed_rust(channel: &str) -> Option<String> {
-    let out = process::command("rustup")
+    let out = rustup_for_channel(channel)
+        .ok()?
         .args(["run", channel, "rustc", "--version"])
         .env("PATH", joined_path())
         .output()
@@ -334,13 +374,11 @@ fn installed_rust(channel: &str) -> Option<String> {
 
 /// Probe the exact environment inherited by the bundled Rust language server.
 /// A compiler alone does not imply the analyzer or its standard library sources exist.
-fn rust_lsp_output(program: &str, args: &[&str]) -> Option<String> {
-    let output = process::command(program)
+fn rust_lsp_output(channel: &str, program: &str, args: &[&str]) -> Option<String> {
+    let output = rustup_for_channel(channel)
+        .ok()?
+        .args(["run", channel, program])
         .args(args)
-        .env(
-            "RUSTUP_TOOLCHAIN",
-            selected_rust_channel().as_deref().unwrap_or(REQUIRED_RUST),
-        )
         .output()
         .ok()?;
     if !output.status.success() {
@@ -354,16 +392,14 @@ fn rust_lsp_output(program: &str, args: &[&str]) -> Option<String> {
         .map(str::to_owned)
 }
 
-fn rust_lsp_status() -> (Option<String>, bool) {
-    // Do not invoke a rustup proxy on a missing toolchain: installation is the
-    // Installer's responsibility, not a side effect of a status query.
-    let channel = selected_rust_channel();
-    if installed_rust(channel.as_deref().unwrap_or(REQUIRED_RUST)).is_none() {
+fn rust_lsp_status(channel: &str) -> (Option<String>, bool) {
+    // Do not invoke a missing Rustup toolchain; a status query must never install.
+    if installed_rust(channel).is_none() {
         return (None, false);
     }
-    let analyzer = rust_lsp_output("rust-analyzer", &["--version"])
+    let analyzer = rust_lsp_output(channel, "rust-analyzer", &["--version"])
         .filter(|line| line.starts_with("rust-analyzer "));
-    let source = rust_lsp_output("rustc", &["--print", "sysroot"]).is_some_and(|root| {
+    let source = rust_lsp_output(channel, "rustc", &["--print", "sysroot"]).is_some_and(|root| {
         Path::new(&root)
             .join("lib/rustlib/src/rust/library/core/src/lib.rs")
             .is_file()
@@ -416,7 +452,7 @@ pub fn status() -> Status {
         installed_rust(channel)
     };
     let (cli_rust_toolchain, rustc, rust_ready) = rust_status(doctor.as_ref(), installed);
-    let (rust_analyzer, rust_source_ready) = rust_lsp_status();
+    let (rust_analyzer, rust_source_ready) = rust_lsp_status(channel);
     let analyzer = super::script_analyzer::probe();
     let profile_revision = Bindings::active().ok().map(|bindings| {
         format!(
@@ -549,7 +585,7 @@ mod tests {
     #[test]
     #[ignore = "requires rust-analyzer and rust-src in the pinned toolchain"]
     fn installed_rust_lsp_components_are_detected() {
-        let (analyzer, source) = rust_lsp_status();
+        let (analyzer, source) = rust_lsp_status(REQUIRED_RUST);
         assert!(
             analyzer.is_some(),
             "rust-analyzer is not available in the pinned toolchain"

@@ -33,9 +33,9 @@ fn analyzer_command() -> Result<Command, String> {
             channel
         } else {
             let cli = bindings.verified_cli().ok().flatten();
-            super::tools::lsp_rust_channel(cli.as_deref()).unwrap_or(channel)
+            super::tools::lsp_rust_channel(cli.as_deref())?.unwrap_or(channel)
         };
-        let mut rustup = substrate_process::command("rustup");
+        let mut rustup = super::tools::rustup_for_channel(&channel)?;
         rustup.args(["run", &channel, ANALYZER]);
         rustup
     } else {
@@ -71,7 +71,7 @@ pub(crate) fn run(args: impl IntoIterator<Item = OsString>) -> Option<Result<i32
             }
         }
         Some(ANALYZER) => analyzer_command(),
-        Some(super::taplo::PROGRAM) => super::taplo::command(),
+        Some(super::taplo::PROGRAM) => super::taplo::lsp_command(),
         _ => Err("Unknown IDLE profile tool.".into()),
     };
     Some(command.and_then(|mut command| {

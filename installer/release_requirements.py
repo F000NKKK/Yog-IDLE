@@ -54,7 +54,7 @@ def requirements(root: Path) -> dict[str, dict[str, str]]:
     # Keep Rust extras in the same compiler family, and use the owning
     # component's published minimum for Taplo instead of repeating it.
     supported = dict(supported)
-    for component in ("rust.analyzer", "rust.src", "rust.targets"):
+    for component in ("rust.analyzer", "rust.src", "rust.fmt", "rust.targets"):
         if component in supported:
             supported[component] = ">=" + rust
     taplo = next((component for component in catalog.get("component", []) if component["id"] == "taplo"), None)

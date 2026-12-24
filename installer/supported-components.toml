@@ -4,6 +4,7 @@
 [supports]
 "rust.analyzer" = "*"
 "rust.src" = "*"
+"rust.fmt" = "*"
 "rust.targets" = "*"
 "zig" = "*"
 "cargo-zigbuild" = "*"

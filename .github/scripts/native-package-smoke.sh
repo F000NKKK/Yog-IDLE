@@ -37,10 +37,10 @@ from pathlib import Path
 product, cli, analyzer = sys.argv[1:]
 assert product in ("yog.idle", "yog.idle.nightly")
 receipt = (
-    f"[selections.'{product}'.versions]\n'yog.cli' = ['0.63.0']\n'yog.script.analyzer' = ['0.1.2']\n"
+    f"[selections.'{product}'.versions]\n'yog.cli' = ['0.63.0']\n'yog.script.analyzer' = ['0.1.3']\n"
     f"[[external.'{product}']]\nid = 'yog.cli'\nversion = '0.63.0'\n"
     f"path = {json.dumps(cli)}\n"
-    f"[[external.'{product}']]\nid = 'yog.script.analyzer'\nversion = '0.1.2'\n"
+    f"[[external.'{product}']]\nid = 'yog.script.analyzer'\nversion = '0.1.3'\n"
     f"path = {json.dumps(analyzer)}\n"
 )
 Path(os.environ["YOG_HOME"], "component-ownership.toml").write_text(receipt)

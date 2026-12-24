@@ -17,11 +17,23 @@ pub(crate) fn formatter_for(path: &Path) -> Option<(&'static str, Vec<String>)> 
     }
 }
 
-fn formatter_command(program: &str) -> Result<std::process::Command, String> {
+fn formatter_command(program: &str, path: &Path) -> Result<std::process::Command, String> {
     if program == super::taplo::PROGRAM {
         super::taplo::command()
     } else {
-        Ok(substrate_process::command(program))
+        let sdk = super::sdk::for_document(path)?;
+        let cli = super::cli::binary();
+        let channel = match sdk.as_ref() {
+            Some(sdk) => Some(sdk.rust_channel()?.to_owned()),
+            None => super::tools::lsp_rust_channel(cli.as_deref())?,
+        };
+        if let Some(channel) = channel {
+            let mut rustup = super::tools::rustup_for_channel(&channel)?;
+            rustup.args(["run", &channel, program]);
+            Ok(rustup)
+        } else {
+            Ok(substrate_process::command(program))
+        }
     }
 }
 
@@ -54,7 +66,7 @@ pub(crate) async fn format_supported(path: String) -> bool {
         return false;
     };
     tauri::async_runtime::spawn_blocking(move || {
-        let Ok(mut command) = formatter_command(program) else {
+        let Ok(mut command) = formatter_command(program, Path::new(&path)) else {
             return false;
         };
         command
@@ -97,7 +109,7 @@ pub(crate) async fn format_document(path: String, contents: String) -> Result<St
     tauri::async_runtime::spawn_blocking(move || {
         use std::io::Write;
         use std::process::Stdio;
-        let mut command = formatter_command(program)?;
+        let mut command = formatter_command(program, &target)?;
         command
             .args(args)
             .stdin(Stdio::piped())

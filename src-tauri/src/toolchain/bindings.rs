@@ -31,6 +31,13 @@ impl Bindings {
         self.components.newest(id)
     }
 
+    pub(super) fn component_version(&self, id: &str, version: &str) -> Option<&Installed> {
+        self.components
+            .installed
+            .iter()
+            .find(|c| c.id == id && c.version == version)
+    }
+
     /// A stable comparison key while this app is running. Include the
     /// actual selected receipts and their file modification times to detect
     /// an in-place repair even if the selection itself did not change.

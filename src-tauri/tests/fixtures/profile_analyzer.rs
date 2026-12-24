@@ -9,8 +9,8 @@ fn main() {
         .expect("fixture product directory");
     let program = path.file_stem().and_then(|name| name.to_str()).unwrap();
     let version = match marker {
-        "one" => "0.1.2",
-        "two" => "0.1.3",
+        "one" => "0.1.3",
+        "two" => "0.1.4",
         "old" => "0.1.1",
         _ => panic!("unexpected fixture directory"),
     };
@@ -25,6 +25,10 @@ fn main() {
             "yog-script-analyzer" => println!("yog-script-analyzer {version}"),
             _ => panic!("unexpected fixture program"),
         }
+        return;
+    }
+    if program == "taplo" && args == ["lsp", "--help"] {
+        println!("Language server help");
         return;
     }
     let mut line = String::new();
