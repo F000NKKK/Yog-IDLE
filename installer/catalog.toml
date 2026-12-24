@@ -33,7 +33,7 @@ localized = { "ru" = { name = "Yog IDLE Nightly", description = "Экспери�
 description = "Experimental builds of the editor, launcher and debugger for Yog mods."
 workloads = ["yog.workload.mods", "yog.workload.loader"]
 program = "yog-idle-nightly"
-icon = "https://raw.githubusercontent.com/F000NKKK/Yog-IDLE/master/src-tauri/icons/128x128@2x.png"
+icon = "https://raw.githubusercontent.com/F000NKKK/Yog-IDLE/master/src-tauri/icons/nightly/128x128@2x.png"
 [product.source]
 kind = "github"
 repo = "F000NKKK/Yog-IDLE"

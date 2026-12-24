@@ -27,3 +27,23 @@ body,
 }
 
 
+
+/* The native title bar uses the same channel artwork as the installed app. */
+.sp-menubar-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-space-xs);
+}
+
+.sp-menubar-title::before {
+  content: "";
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background: url("../src-tauri/icons/icon.svg") center / contain no-repeat;
+  pointer-events: none;
+}
+
+:root[data-yog-channel="nightly"] .sp-menubar-title::before {
+  background-image: url("../src-tauri/icons/nightly/icon.svg");
+}

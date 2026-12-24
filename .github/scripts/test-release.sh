@@ -70,7 +70,7 @@ git config user.name test
 git config user.email test@example.invalid
 git remote add origin "$base/remote"
 mkdir -p src-tauri docs/releases
-printf '{"version":"1.2.3","productName":"Test App","identifier":"dev.test.app","mainBinaryName":"test-app","app":{"windows":[{"title":"Test App"}]}}\n' > src-tauri/tauri.conf.json
+printf '{"version":"1.2.3","productName":"Test App","identifier":"dev.test.app","mainBinaryName":"test-app","app":{"windows":[{"title":"Test App"}]},"bundle":{"icon":["icons/icon.ico"]}}\n' > src-tauri/tauri.conf.json
 printf '# Release notes\n' > docs/releases/1.2.3.md
 printf '# Nightly notes\n' > docs/releases/nightly.md
 git add .

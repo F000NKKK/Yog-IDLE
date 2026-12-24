@@ -89,6 +89,7 @@ import { OutputSourceSync } from "./app/outputSource";
 import { OpenWithPickerHost } from "./openFiles/OpenWithPicker";
 import { IdeHost } from "./app/IdeHost";
 import "./App.css";
+import { applyProductBranding } from "./app/productBranding";
 import { runModCommand } from "./running/runModCommand";
 import { yog } from "./host.generated";
 
@@ -406,6 +407,7 @@ function Menu({ onOpenSettings, onOpenPublish, editor }: MenuProps) {
   const { project, languageServersEnabled, toggleLanguageServers } = useProject();
   const [appName, setAppName] = useState("Yog IDLE");
   useEffect(() => { void getName().then(setAppName).catch(() => undefined); }, []);
+  useEffect(() => applyProductBranding(document, appName), [appName]);
   return (
     <MenuBar title={appName} windowControls={<WindowControls />}>
       <FileMenu editor={editor} />

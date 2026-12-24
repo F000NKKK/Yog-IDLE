@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Yog IDLE Nightly — Врата, фаза</title>
+  <defs>
+    <linearGradient id="chip" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="118" y2="118">
+      <stop offset="0" stop-color="#1d162e"/><stop offset="1" stop-color="#2b2041"/>
+    </linearGradient>
+    <radialGradient id="sphere" cx=".35" cy=".28" r=".75">
+      <stop offset="0" stop-color="#efe3ff"/><stop offset=".35" stop-color="#be78ff"/><stop offset="1" stop-color="#7640c6"/>
+    </radialGradient>
+    <radialGradient id="sphere-phase" gradientUnits="userSpaceOnUse" cx="57.4" cy="54.32" r="33">
+      <stop offset="0" stop-color="#efe3ff"/><stop offset=".35" stop-color="#be78ff"/><stop offset="1" stop-color="#7640c6"/>
+    </radialGradient>
+  </defs>
+  <rect x="10" y="10" width="108" height="108" rx="29" fill="url(#chip)" stroke="#483463" stroke-width="2"/>
+  <path d="M37 4V12 M37 116V124 M4 37H12 M116 37H124 M64 4V12 M64 116V124 M4 64H12 M116 64H124 M91 4V12 M91 116V124 M4 91H12 M116 91H124" fill="none" stroke="#966ee6" stroke-width="6" stroke-linecap="round"/>
+  <g><g fill="none" stroke="#966ee6" stroke-width="6">
+ <ellipse cx="64" cy="64" rx="46" ry="24" transform="rotate(-30 64 64)"/>
+ <ellipse cx="64" cy="64" rx="46" ry="24" transform="rotate(30 64 64)"/>
+ <ellipse cx="64" cy="64" rx="46" ry="24" transform="rotate(90 64 64)"/>
+ </g><g fill="#be78ff" stroke="#ebd7ff" stroke-width="3">
+ <circle cx="64" cy="18" r="7"/><circle cx="24.1628314259" cy="87" r="7"/><circle cx="103.8371685741" cy="87" r="7"/>
+ </g><circle cx="64" cy="64" r="24.5" fill="url(#chip)"/><path d="M66.1814218669 42.1084171738 A22 22 0 1 0 84.1938994698 72.7296290987 A19 19 0 0 1 66.1814218669 42.1084171738 Z" fill="url(#sphere-phase)" stroke="#ebd7ff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+ <path d="M47.579 59.600 A17 17 0 0 1 56.816 48.593" fill="none" stroke="#efe3ff" stroke-width="3" stroke-linecap="round"/></g>
+</svg>

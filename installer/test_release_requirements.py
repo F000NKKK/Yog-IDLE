@@ -27,6 +27,15 @@ class ReleaseRequirementsTest(unittest.TestCase):
         for workload in catalog["workload"]:
             self.assertIn("taplo", workload["required"])
 
+    def test_product_artwork_matches_the_delivery_channel(self):
+        catalog = tomllib.loads((ROOT / "installer/catalog.toml").read_text())
+        products = {p["id"]: p for p in catalog["product"]}
+        stable = products["yog.idle"]["icon"]
+        nightly = products["yog.idle.nightly"]["icon"]
+        self.assertTrue(stable.endswith("/icons/128x128@2x.png"))
+        self.assertTrue(nightly.endswith("/icons/nightly/128x128@2x.png"))
+        self.assertNotEqual(stable, nightly)
+
     def test_missing_or_changed_runtime_declaration_cannot_publish(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp)

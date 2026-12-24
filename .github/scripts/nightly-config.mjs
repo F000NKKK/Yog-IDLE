@@ -13,12 +13,21 @@ export function nightlyConfig(stable, tag) {
   }
   if (!/^\d+\.\d+\.\d+$/.test(stable.version)) throw new Error("Expected a Stable version");
   const name = `${stable.productName} Nightly`;
+  // Every bundle format must use the Nightly artwork, including the native
+  // window icon embedded by Tauri and the platform's installed application.
+  const icon = stable.bundle.icon.map((asset) => {
+    if (!asset.startsWith("icons/") || asset.startsWith("icons/nightly/")) {
+      throw new Error("Expected a Stable icon path under icons/");
+    }
+    return `icons/nightly/${asset.slice("icons/".length)}`;
+  });
   return {
     ...stable,
     productName: name,
     identifier: `${stable.identifier}.nightly`,
     mainBinaryName: `${stable.mainBinaryName}-nightly`,
     version: `${stable.version}-nightly.${year}${month}${day}.${Number(`${hour}${minute}${second}`)}`,
+    bundle: { ...stable.bundle, icon },
     app: {
       ...stable.app,
       windows: stable.app.windows.map((window) => ({ ...window, title: name })),
