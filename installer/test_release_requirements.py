@@ -16,13 +16,22 @@ class ReleaseRequirementsTest(unittest.TestCase):
 
     def test_managed_release_and_historical_cli_requirements_do_not_overlap(self):
         manifest = requirements(ROOT)["requires"]
-        self.assertEqual(manifest["yog.cli"], ">=0.62.0")
-        self.assertEqual(manifest["yog.script.analyzer"], ">=0.1.2")
+        self.assertEqual(manifest["yog.cli"], ">=0.62.0, <0.63.0")
+        self.assertEqual(manifest["yog.script.analyzer"], ">=0.1.2, <0.2.0")
         products = {p["id"]: p for p in tomllib.loads((ROOT / "installer/catalog.toml").read_text())["product"]}
         stable = products["yog.idle"]["historical_requirements"]["2.10.0"]
         nightly = products["yog.idle.nightly"]["historical_requirements"]["nightly-20261223-163404"]
         for old in [stable, nightly]:
             self.assertEqual(old["requires"]["yog.cli"], ">=0.61.0, <0.62.0")
+
+    def test_every_workload_component_has_an_explicit_release_contract(self):
+        manifest = requirements(ROOT)
+        catalog = tomllib.loads((ROOT / "installer/catalog.toml").read_text())
+        declared = {component for workload in catalog["workload"] for field in ("required", "recommended", "optional") for component in workload.get(field, [])}
+        self.assertEqual(set(manifest["requires"]) | set(manifest["supports"]), declared)
+        self.assertFalse(set(manifest["requires"]) & set(manifest["supports"]))
+        self.assertEqual(manifest["supports"]["taplo"], ">=0.10.0")
+        self.assertEqual(manifest["supports"]["rust.src"], ">=1.100.0")
 
     def test_toml_language_server_is_installed_with_every_workload(self):
         catalog = tomllib.loads((ROOT / "installer/catalog.toml").read_text())
@@ -53,9 +62,15 @@ class ReleaseRequirementsTest(unittest.TestCase):
             (path / "installer").mkdir()
             (path / "src-tauri/Cargo.toml").write_text('[package]\nrust-version = "1.99.0"\n')
             (path / "installer/catalog.toml").write_text('[[workload]]\nrequired = ["yog.cli", "rust.toolchain"]\noptional = ["yog.script.analyzer"]\n')
+            (path / "installer/supported-components.toml").write_text("[supports]\n")
             tools = path / "src-tauri/src/toolchain/tools.rs"
             tools.write_text('const REQUIRED_CLI: &str = ">=0.61.0";\npub(super) const REQUIRED_SCRIPT_ANALYZER: &str = ">=0.1.0";\nconst REQUIRED_RUST: &str = env!("CARGO_PKG_RUST_VERSION");\n')
             self.assertEqual(requirements(path)["requires"], {"yog.cli": ">=0.61.0", "yog.script.analyzer": ">=0.1.0", "rust.toolchain": ">=1.99.0"})
+            support = path / "installer/supported-components.toml"
+            support.write_text('[supports]\n"undeclared.tool" = "*"\n')
+            with self.assertRaises(ValueError):
+                requirements(path)
+            support.write_text('[supports]\n')
             catalog = path / "installer/catalog.toml"
             catalog.write_text('[[workload]]\nrequired = ["yog.cli", "rust.toolchain", "yog.script.analyzer"]\n')
             with self.assertRaises(ValueError):

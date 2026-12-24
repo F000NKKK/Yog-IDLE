@@ -11,6 +11,9 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
+REQUIREMENT = r">=" + VERSION + r"(?:, <" + VERSION + r")?"
+SDK_VERSION = VERSION + r"(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?"
+SUPPORT_REQUIREMENT = r"(?:=" + SDK_VERSION + r"|>=" + SDK_VERSION + r"(?:, <" + SDK_VERSION + r")?)"
 
 
 def requirements(root: Path) -> dict[str, dict[str, str]]:
@@ -20,8 +23,8 @@ def requirements(root: Path) -> dict[str, dict[str, str]]:
         raise ValueError("IDLE requires an exact stable compiler version")
 
     tools = (root / "src-tauri/src/toolchain/tools.rs").read_text()
-    cli = re.findall(r'^(?:pub\(super\) )?const REQUIRED_CLI: &str = "(>=(' + VERSION + r'))";$', tools, re.M)
-    analyzer = re.findall(r'^pub\(super\) const REQUIRED_SCRIPT_ANALYZER: &str = "(>=(' + VERSION + r'))";$', tools, re.M)
+    cli = re.findall(r'^(?:pub\(super\) )?const REQUIRED_CLI: &str = "(' + REQUIREMENT + r')";$', tools, re.M)
+    analyzer = re.findall(r'^pub\(super\) const REQUIRED_SCRIPT_ANALYZER: &str = "(' + REQUIREMENT + r')";$', tools, re.M)
     if len(cli) != 1 or len(analyzer) != 1:
         raise ValueError("Could not derive the editor's minimum tool requirements")
     if 'const REQUIRED_RUST: &str = env!("CARGO_PKG_RUST_VERSION");' not in tools:
@@ -30,14 +33,30 @@ def requirements(root: Path) -> dict[str, dict[str, str]]:
     # IDs belong to the owning product, and must be declared in its own workloads.
     catalog = tomllib.loads((root / "installer/catalog.toml").read_text())
     declared = {component for workload in catalog["workload"] for field in ("required", "recommended", "optional") for component in workload.get(field, [])}
-    selected = {"yog.cli": cli[0][0], "yog.script.analyzer": analyzer[0][0], "rust.toolchain": ">=" + rust}
+    selected = {"yog.cli": cli[0], "yog.script.analyzer": analyzer[0], "rust.toolchain": ">=" + rust}
     if not selected.keys() <= declared:
         raise ValueError("Release requirements refer to undeclared workload components")
     for workload in catalog["workload"]:
         if ("yog.script.analyzer" not in workload.get("optional", [])
                 or any("yog.script.analyzer" in workload.get(field, []) for field in ("required", "recommended"))):
             raise ValueError("The new analyzer must be optional in shared historical workloads")
-    return {"requires": selected}
+    supported = tomllib.loads((root / "installer/supported-components.toml").read_text())["supports"]
+    if set(supported) != declared - selected.keys():
+        raise ValueError("Release support list must describe each remaining workload component exactly once")
+    for component, requirement in supported.items():
+        if not isinstance(requirement, str) or not (requirement == "*" or re.fullmatch(SUPPORT_REQUIREMENT, requirement)):
+            raise ValueError(f"{component}: invalid supported version requirement")
+    # Keep Rust extras in the same compiler family, and use the owning
+    # component's published minimum for Taplo instead of repeating it.
+    supported = dict(supported)
+    for component in ("rust.analyzer", "rust.src", "rust.targets"):
+        if component in supported:
+            supported[component] = ">=" + rust
+    taplo = next((component for component in catalog.get("component", []) if component["id"] == "taplo"), None)
+    if taplo and supported.get("taplo") != ">=" + taplo["minimum_version"]:
+        raise ValueError("Taplo support differs from the component catalog")
+    return {"requires": selected, "supports": supported}
+
 
 
 def main() -> None:

@@ -222,7 +222,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Installer
-          ref: 4c7dd227516a68dd4437238aed6a7f5dfd792865 # Installer archive and managed analyzer profile verification
+          ref: 800ab235c6f474e7099bf841edad5c2a006d3530 # Installer release-specific support and version-scoped bundles
           path: yog/Yog-Installer
       - name: Install both actual packages through Installer and verify migrated profiles
         working-directory: yog/Yog-Installer

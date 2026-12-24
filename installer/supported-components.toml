@@ -1,0 +1,15 @@
+# Optional capabilities supported by this exact IDLE source release.
+# Core CLI, Analyzer and Rust compatibility comes from the executable's
+# runtime version checks. This file lists the remaining declared components.
+[supports]
+"rust.analyzer" = "*"
+"rust.src" = "*"
+"rust.targets" = "*"
+"zig" = "*"
+"cargo-zigbuild" = "*"
+"yog.sdk.loader" = "*"
+"yog.jdk.17" = "*"
+"yog.jdk.21" = "*"
+"yog.jdk.25" = "*"
+"yog.symbols.runtime" = "*"
+"taplo" = ">=0.10.0"

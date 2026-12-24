@@ -232,10 +232,10 @@ pub struct Status {
 }
 
 const REQUIRED_RUST: &str = env!("CARGO_PKG_RUST_VERSION");
-/// Minimum published CLI required by the editor.
-pub(super) const REQUIRED_CLI: &str = ">=0.62.0";
+/// Compatible published CLI release line required by this editor.
+pub(super) const REQUIRED_CLI: &str = ">=0.62.0, <0.63.0";
 /// Independently installed Yog Script language server.
-pub(super) const REQUIRED_SCRIPT_ANALYZER: &str = ">=0.1.2";
+pub(super) const REQUIRED_SCRIPT_ANALYZER: &str = ">=0.1.2, <0.2.0";
 
 #[derive(Deserialize)]
 struct Doctor {
