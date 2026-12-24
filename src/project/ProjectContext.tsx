@@ -2,11 +2,13 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { yog } from "../host.generated";
 import { invokeCommand, reportError, stopLspSessions, tauriLspHost, type LanguageInfo } from "substrate-platform-ui";
 import { useToolsStatus } from "../tools/toolsStore";
+import { useProjectSdkRevision, type ManifestSdk } from "./useProjectSdkRevision";
 
 export interface ProjectInfo {
   name: string;
   root: string;
   kind: string | null;
+  sdkSelection?: ManifestSdk | null;
 }
 
 /** How something was opened — Open Project and Open Folder keep separate recent lists. */
@@ -113,25 +115,30 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     };
   }, [root, languageServersEnabled]);
 
-  // Reopen the editors' in-memory documents on fresh bound servers when
-  // Installer changes a product's selected tools. No restart on ordinary focus.
+  // Reopen in-memory documents on fresh servers when either the installed
+  // profile or the saved SDK declaration changes. Initial baselines and
+  // transient failed reads are not changes.
   const toolsStatus = useToolsStatus();
   const profileRevision = toolsStatus ? toolsStatus.profileRevision ?? "unavailable" : null;
-  const previousProfile = useRef<{ root: string; revision: string } | null>(null);
+  const sdkRevision = useProjectSdkRevision(root, project?.sdkSelection);
+  const previousBindings = useRef<{ root: string; profile: string | null; sdk: string | null } | null>(null);
   const [restartRequest, setRestartRequest] = useState<{ root: string; revision: string } | null>(null);
   useEffect(() => {
-    if (!root || profileRevision === null) {
-      previousProfile.current = null;
-      return;
-    }
-    const previous = previousProfile.current;
-    previousProfile.current = { root, revision: profileRevision };
-    if (!languageServersEnabled || !previous || previous.root !== root || previous.revision === profileRevision) return;
-    setRestartRequest({ root, revision: profileRevision });
-  }, [root, languageServersEnabled, profileRevision]);
+    if (!root) { previousBindings.current = null; return; }
+    const previous = previousBindings.current?.root === root ? previousBindings.current : null;
+    const profile = profileRevision ?? previous?.profile ?? null;
+    const sdk = sdkRevision ?? previous?.sdk ?? null;
+    previousBindings.current = { root, profile, sdk };
+    const changed = previous && (
+      (previous.profile !== null && profile !== previous.profile) ||
+      (previous.sdk !== null && sdk !== previous.sdk)
+    );
+    if (languageServersEnabled && changed) setRestartRequest({ root, revision: JSON.stringify([profile, sdk]) });
+  }, [root, languageServersEnabled, profileRevision, sdkRevision]);
 
   // A separate effect runs only after a render without the old language
   // catalog; every editor has detached its old LSP extension before restart.
+  const restartChain = useRef<Promise<void>>(Promise.resolve());
   useEffect(() => {
     if (!restartRequest) return;
     if (!root || !languageServersEnabled || restartRequest.root !== root) {
@@ -139,7 +146,14 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
       return;
     }
     let active = true;
-    void stopLspSessions(root).then(() => workspaceLspHost.languages()).then((languages) => {
+    // A second SDK save can arrive while the first server is shutting down.
+    // Wait for that stop before starting a replacement; never let a stale
+    // restart attach a catalog or re-open documents.
+    restartChain.current = restartChain.current.then(async () => {
+      if (!active) return;
+      await stopLspSessions(root);
+      if (!active) return;
+      const languages = await workspaceLspHost.languages();
       if (active) {
         setCatalog({ root, languages });
         setRestartRequest(null);

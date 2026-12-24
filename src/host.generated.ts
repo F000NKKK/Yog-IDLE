@@ -8,6 +8,7 @@ export const yog = {
     modManifestRead: { plugin: "yog-project", command: "mod_manifest_read" },
     modManifestSet: { plugin: "yog-project", command: "mod_manifest_set" },
     projectOpen: { plugin: "yog-project", command: "project_open" },
+    projectSdkSelection: { plugin: "yog-project", command: "project_sdk_selection" },
     projectClose: { plugin: "yog-project", command: "project_close" },
     projectPropertiesRead: { plugin: "yog-project", command: "project_properties_read" },
     projectPropertiesSetField: { plugin: "yog-project", command: "project_properties_set_field" },

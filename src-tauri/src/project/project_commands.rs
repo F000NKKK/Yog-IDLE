@@ -116,6 +116,7 @@ pub(crate) struct ProjectOut {
     pub(crate) name: String,
     pub(crate) root: String,
     pub(crate) kind: Option<String>,
+    pub(crate) sdk_selection: Option<crate::project::sdk_selection::ManifestSdk>,
 }
 
 /// Opens `path` (a folder) as the current project — Yog-IDLE has no
@@ -140,7 +141,19 @@ pub(crate) fn project_open(state: State<Workspace>, path: String) -> Result<Proj
         name,
         root: canonical.to_string_lossy().into_owned(),
         kind,
+        sdk_selection: crate::project::sdk_selection::ManifestSdk::read(&canonical).ok(),
     })
+}
+
+/// Read only the saved SDK declaration, not the installed SDK or the build.
+#[tauri::command]
+pub(crate) fn project_sdk_selection(
+    state: State<Workspace>,
+    project_root: String,
+) -> Result<crate::project::sdk_selection::ManifestSdk, String> {
+    let root = PathBuf::from(project_root);
+    validate_within_roots(&state, &root)?;
+    crate::project::sdk_selection::ManifestSdk::read(&root)
 }
 
 /// File > Close Folder — nothing is shown anymore, so new terminals go back

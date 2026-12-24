@@ -67,17 +67,8 @@ impl ProjectSdk {
 /// Only discover whether a project opts in. The CLI parses and validates the
 /// SDK version and all its actual installed receipts, never the editor.
 fn declares_sdk() -> Result<bool, String> {
-    let path = std::env::current_dir()
-        .map_err(|error| error.to_string())?
-        .join(yog_ids::file::MANIFEST);
-    let source = match std::fs::read_to_string(path) {
-        Ok(source) => source,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
-        Err(error) => return Err(error.to_string()),
-    };
-    let manifest: toml::Value =
-        toml::from_str(&source).map_err(|error| format!("Invalid yog.toml: {error}"))?;
-    Ok(manifest.get("sdk").is_some())
+    let root = std::env::current_dir().map_err(|error| error.to_string())?;
+    crate::project::sdk_selection::ManifestSdk::read(&root).map(|selection| selection.declared())
 }
 
 fn read(cli: &Path) -> Result<ProjectSdk, String> {

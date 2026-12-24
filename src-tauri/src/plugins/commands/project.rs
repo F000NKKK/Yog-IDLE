@@ -11,6 +11,7 @@ pub const DOMAIN: Domain = Domain {
         "mod_manifest_read",
         "mod_manifest_set",
         "project_open",
+        "project_sdk_selection",
         "project_close",
         "project_properties_read",
         "project_properties_set_field",

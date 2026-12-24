@@ -7,3 +7,4 @@ pub(crate) mod project_commands;
 pub(crate) mod project_properties;
 pub(crate) mod properties;
 pub(crate) mod publish;
+pub(crate) mod sdk_selection;

@@ -13,6 +13,7 @@ pub fn plugin() -> TauriPlugin<Wry> {
             crate::project::path_commands::mod_manifest_read,
             crate::project::path_commands::mod_manifest_set,
             crate::project::project_commands::project_open,
+            crate::project::project_commands::project_sdk_selection,
             crate::project::project_commands::project_close,
             crate::project::project_commands::project_properties_read,
             crate::project::project_commands::project_properties_set_field,

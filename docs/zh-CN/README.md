@@ -21,7 +21,7 @@
 
 每个 IDLE 发行版在 `yog-release.json` 中发布必需组件及受支持的可选组件版本。Yog Installer 为该发行版选择兼容版本，而不是提供所有全局可用工具。
 
-当 `yog.toml` 显式指定 `[sdk] version` 时，语言服务器通过 `yog tools sdk --json` 读取项目 SDK，并使用其确切的分析器和 Rust 版本。缺失或不兼容的 SDK 不会被其他版本替代。
+当 `yog.toml` 显式指定 `[sdk] version` 时，语言服务器通过 `yog tools sdk --json` 读取项目 SDK，并使用其确切的分析器和 Rust 版本。缺失或不兼容的 SDK 不会被其他版本替代。 在已打开的项目中保存不同的 SDK 版本会重启语言服务器，并重新连接已打开的文档。修改清单中的其他设置不会触发重启。
 
 - **Rust (.rs)：**安装 `rust-analyzer`（例如运行 `rustup component add --toolchain 1.100.0 rust-analyzer rust-src`），打开项目；IDLE 会在首次打开 Rust 文件时自动启动服务器。服务器返回的 rustdoc 注释显示在悬停提示和补全详情中。 对于根目录含有 `yog.toml` 的项目，内置目录会运行 `yog generate workspace --json`（CLI 0.63.x），并将生成的 Cargo 清单传给 rust-analyzer；普通 Cargo 项目不受影响。
 - **YAML (.yaml, .yml)：**将 [`yaml-language-server`](https://github.com/redhat-developer/yaml-language-server) 加入 PATH（例如运行 `npm install -g yaml-language-server`），，然后打开 YAML 文件。可在文件首行写入 `# yaml-language-server: $schema=./schema.json` 来指定本地架构。补全和悬停文档由服务器提供；仅打开可信项目，或者在工具菜单中禁用不可信工作区的语言服务器。
