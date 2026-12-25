@@ -370,3 +370,53 @@ REQUEST_MODE=true bash "$scripts/publish-release.sh"
 [[ -e "$MOCK_PUBLISHED" ]]
 [[ "$(git ls-remote --tags origin "refs/tags/$MOCK_TAG" | cut -f1)" == "$MOCK_SHA" ]]
 [[ "$(wc -l < "$MOCK_TAG_CREATES")" == 1 ]]
+
+# A separately reviewed Nightly-only request may follow a control commit
+# directly, without modifying, requiring or moving the Stable distribution.
+rm "$MOCK_STATE" "$MOCK_WAITS" "$MOCK_PUBLISHED" "$MOCK_TAG_CREATES"
+mv "$MOCK_STABLE_PUBLIC" "$MOCK_STABLE_PUBLIC.hidden"
+export MOCK_TAG=nightly-20261225-084000 MOCK_PREFIX=Test.App.Nightly_1.2.3-nightly.20261225.84000_
+git checkout --quiet --detach "$MOCK_SHA"
+mkdir -p .github/workflows
+printf 'standalone nightly release control\n' > .github/workflows/release.yml
+git add .github/workflows/release.yml
+git commit --quiet -m nightly-only-control
+nightly_control=$(git rev-parse HEAD)
+nightly_only_request() {
+  jq -nc --arg source "$1" --arg control "$2" --arg tag "$3" --argjson only "$4" \
+    '{source_sha:$source,expected_sha:$control,tag:$tag,publish:true,nightly_only:$only}' > binary-release-request.json
+  git add binary-release-request.json
+  git commit --quiet -m nightly-only-request
+  export GITHUB_SHA=$(git rev-parse HEAD)
+}
+nightly_only_request "$MOCK_SHA" "$nightly_control" v1.2.3 true
+if gate; then echo 'nightly-only Stable tag accepted' >&2; exit 1; fi
+git checkout --quiet --detach "$nightly_control"
+nightly_only_request "$MOCK_SHA" "$nightly_control" "$MOCK_TAG" false
+if gate; then echo 'nightly-only false accepted' >&2; exit 1; fi
+git checkout --quiet --detach "$nightly_control"
+nightly_only_request "$other_sha" "$nightly_control" "$MOCK_TAG" true
+if gate; then echo 'nightly-only wrong source accepted' >&2; exit 1; fi
+git checkout --quiet --detach "$nightly_control"
+printf 'hidden source edit\n' > app.txt
+git add app.txt
+nightly_only_request "$MOCK_SHA" "$nightly_control" "$MOCK_TAG" true
+if gate; then echo 'nightly-only additional edit accepted' >&2; exit 1; fi
+git checkout --quiet --detach "$nightly_control"
+nightly_only_request "$MOCK_SHA" "$nightly_control" "$MOCK_TAG" true
+nightly_only_sha=$(git rev-parse HEAD)
+if MOCK_CI=failure gate; then echo 'nightly-only failed source CI accepted' >&2; exit 1; fi
+git push --quiet origin "$other_sha:refs/tags/$MOCK_TAG"
+if gate; then echo 'nightly-only wrong existing tag accepted' >&2; exit 1; fi
+git push --quiet origin ":refs/tags/$MOCK_TAG"
+[[ ! -e "$MOCK_STATE" && ! -e "$MOCK_TAG_CREATES" ]]
+gate
+grep -Fx "source_sha=$MOCK_SHA" "$GITHUB_OUTPUT"
+grep -Fx "tag=$MOCK_TAG" "$GITHUB_OUTPUT"
+grep -Fx 'prerelease=true' "$GITHUB_OUTPUT"
+git checkout --quiet --detach "$MOCK_SHA"
+export SOURCE_SHA="$MOCK_SHA" RELEASE_TAG="$MOCK_TAG" RELEASE_ID=123
+REQUEST_MODE=true bash "$scripts/publish-release.sh"
+[[ "$(git ls-remote --tags origin "refs/tags/$MOCK_TAG" | cut -f1)" == "$MOCK_SHA" ]]
+[[ "$(git ls-remote --tags origin refs/tags/v1.2.3 | cut -f1)" == "$MOCK_SHA" ]]
+[[ "$(wc -l < "$MOCK_TAG_CREATES")" == 1 ]]

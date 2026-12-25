@@ -9,11 +9,15 @@ if [[ "$GITHUB_REF_TYPE" == tag ]]; then
 else
   [[ "$GITHUB_REF_TYPE" == branch && "$GITHUB_REF_NAME" == master && "${GITHUB_EVENT_NAME:-}" == push ]]
   [[ "${GITHUB_SHA:-}" == "$source_sha" ]]
-  # Only the linear source -> control -> Stable request -> Nightly request
-  # sequence is allowed. No application or metadata changes may enter it.
+  # A paired release uses source -> control -> Stable -> Nightly. A Nightly-only
+  # request instead explicitly selects source -> control -> Nightly. Neither
+  # path permits application or metadata changes after the verified source.
   request=binary-release-request.json
   validate_request() {
-    jq -e 'type == "object" and keys == ["expected_sha","publish","source_sha","tag"]
+    jq -e 'type == "object"
+      and (keys == ["expected_sha","publish","source_sha","tag"]
+        or (keys == ["expected_sha","nightly_only","publish","source_sha","tag"]
+          and .nightly_only == true and (.tag | type == "string" and startswith("nightly-"))))
       and .publish == true
       and (.source_sha | type == "string" and test("^[0-9a-f]{40}$"))
       and (.expected_sha | type == "string" and test("^[0-9a-f]{40}$"))
@@ -23,11 +27,12 @@ else
   expected_sha=$(jq -er .expected_sha "$request")
   verified_sha=$(jq -er .source_sha "$request")
   tag=$(jq -er .tag "$request")
+  nightly_only=$(jq -r '.nightly_only // false' "$request")
   release_identity "$tag"
   [[ "$(git rev-list --parents -n1 "$source_sha")" == "$source_sha $expected_sha" ]]
   [[ "$(git diff --name-only --no-renames "$expected_sha" "$source_sha")" == "$request" ]]
   control_sha="$expected_sha"
-  if [[ "$release_prerelease" == true ]]; then
+  if [[ "$release_prerelease" == true && "$nightly_only" == false ]]; then
     # The immediate parent must be the one approved Stable request, itself
     # directly descended from the control commit and the same verified source.
     prior=$(git show "$expected_sha:$request")
@@ -55,6 +60,11 @@ else
       esac
     done
   }
+  # A standalone Nightly must directly follow its reviewed control commit;
+  # the failed-Stable recovery path cannot be used to manufacture a chain.
+  if [[ "$nightly_only" == true ]]; then
+    [[ "$(git rev-list --parents -n1 "$control_sha")" == "$control_sha $verified_sha" ]]
+  fi
   corrections=0
   until [[ "$(git rev-list --parents -n1 "$control_sha")" == "$control_sha $verified_sha" ]]; do
     corrections=$((corrections + 1))
@@ -77,7 +87,7 @@ else
   control_changes_only "$verified_sha" "$control_sha"
   source_sha="$verified_sha"
   request_mode=true
-  if [[ "$release_prerelease" == true ]]; then
+  if [[ "$release_prerelease" == true && "$nightly_only" == false ]]; then
     # A prior request alone is not evidence that Stable finished. Verify the
     # actual public release and its complete package matrix, bound to the same
     # immutable source tag, before allowing a Nightly tag or draft.
