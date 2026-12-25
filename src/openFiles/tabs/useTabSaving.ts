@@ -1,7 +1,7 @@
 // Editing and saving tabs: their text, an editor's side state, Save, Save As, Save All.
 
 import { useCallback, useRef } from "react";
-import { canFormat, fileNameOf, formatLanguageDocument, getEditorView, reportError, t, useTheme } from "substrate-platform-ui";
+import { canFormat, errorText, fileNameOf, formatLanguageDocument, getEditorView, reportError, t, useTheme } from "substrate-platform-ui";
 import { files } from "../../project/files";
 import { invalidateDesignResources } from "../../lang/designResources";
 import type { SideState } from "../openFilesValue";
@@ -38,7 +38,7 @@ export function useTabSaving(openTabs: OpenTabs) {
       try {
         await side();
       } catch (err) {
-        reportError(t("Failed to save {path}: {error}", { path: tab.path, error: String(err) }));
+        reportError(t("Failed to save {path}: {error}", { path: tab.path, error: errorText(err) }));
         return false;
       }
       if (tab.content === tab.diskContent && !tab.missing) return true;
@@ -56,14 +56,14 @@ export function useTabSaving(openTabs: OpenTabs) {
         // A formatter may decline malformed source. Saving the unchanged
         // text remains possible; never overwrite a newer editor revision.
         if(view.state.doc!==doc)return false;
-        reportError(t("Format Document failed for {name}: {error}",{name:tab.name,error:String(err)}));
+        reportError(t("Format Document failed for {name}: {error}",{name:tab.name,error:errorText(err)}));
       }
       if(getEditorView(tab.path)!==view||!tabsRef.current.some(t=>t.id===id&&t.path===tab.path))return false;
     }
     try {
       await files.write(tab.path, written);
     } catch (err) {
-      reportError(t("Failed to save {path}: {error}", { path: tab.path, error: String(err) }));
+      reportError(t("Failed to save {path}: {error}", { path: tab.path, error: errorText(err) }));
       return false;
     }
     // Still dirty if the user kept typing while the write was in flight.
@@ -92,7 +92,7 @@ export function useTabSaving(openTabs: OpenTabs) {
     try {
       await files.write(path, written);
     } catch (err) {
-      reportError(t("Failed to save {path}: {error}", { path, error: String(err) }));
+      reportError(t("Failed to save {path}: {error}", { path, error: errorText(err) }));
       return false;
     }
     setTabs((prev) =>

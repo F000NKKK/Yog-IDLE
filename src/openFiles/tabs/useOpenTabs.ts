@@ -1,7 +1,7 @@
 // The open tabs, and opening a file into one (or revealing its tab).
 
 import { type ComponentType, useCallback, useEffect, useRef, useState } from "react";
-import { EDITOR_KIND, editorProviderById, fileNameOf, type FileOpenRequest, isBinaryFile, onOpenFileRequest, reportError, t, useGlobalStateStore, useLocale } from "substrate-platform-ui";
+import { EDITOR_KIND, editorProviderById, errorText, fileNameOf, type FileOpenRequest, isBinaryFile, onOpenFileRequest, reportError, t, useGlobalStateStore, useLocale } from "substrate-platform-ui";
 import { files } from "../../project/files";
 import type { FileTab, OpenOptions } from "../openFilesValue";
 import { newTabId, nextRevealSeq } from "./tabViews";
@@ -44,7 +44,7 @@ export function useOpenTabs() {
       try {
         content = textLoaded ? await files.read(path) : "";
       } catch (err) {
-        if (!options.silent) reportError(t("Failed to open {path}: {error}", { path, error: String(err) }));
+        if (!options.silent) reportError(t("Failed to open {path}: {error}", { path, error: errorText(err) }));
         return null;
       }
       const id = newTabId();

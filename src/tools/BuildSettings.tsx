@@ -12,10 +12,11 @@ import {
   useToolsStatus,
   type BuildSettings,
 } from "./toolsStore";
+import { LocalMachineSettings, localConfigKeywords } from "./LocalMachineSettings";
 import "./Build.css";
 
 /** The Build page's labels — for Options' search. */
-export const buildSettingsKeywords = ["Build for this platform only", "Local yog-api crate", "YOG_API_PATH", "YOG_TARGETS", "Yog Installer", "Rust toolchain", "Required Rust version", "Installed Rust compiler", "Yog CLI version", "Rust language server (rust-analyzer)", "Yog Script language server (yog-script-analyzer)", "Rust standard library sources (rust-src)"];
+export const buildSettingsKeywords = [...localConfigKeywords, "Build for this platform only", "Local yog-api crate", "YOG_API_PATH", "YOG_TARGETS", "Yog Installer", "Rust toolchain", "Required Rust version", "Installed Rust compiler", "Yog CLI version", "Rust language server (rust-analyzer)", "Yog Script language server (yog-script-analyzer)", "Rust standard library sources (rust-src)"];
 
 /** The options, read and written through `state.json`, handed to the backend on every change; undoable. */
 function useBuildSettings(): [BuildSettings, (patch: Partial<BuildSettings>) => void] {
@@ -66,6 +67,7 @@ export function BuildSettingsPage() {
         </FormField>
         <CheckField checked={settings.hostOnly} onChange={(hostOnly) => change({ hostOnly })} label={t("Build for this platform only ({platform})", { platform: status?.hostTag ?? "?" })} />
       </FormSection>
+      <LocalMachineSettings />
       <FormSection title={t("Rust toolchain")}>
         <FormField label={t("Required Rust version")}>
           {status?.requiredRustToolchain ?? "—"}

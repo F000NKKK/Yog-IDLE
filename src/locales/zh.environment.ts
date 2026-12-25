@@ -41,6 +41,16 @@ registerTranslations(ZH, {
   "The loader's Gradle dev instances (Fabric, NeoForge, Forge) run targets launch — Gradle downloads Minecraft on the first run.":
     "运行目标启动的加载器 Gradle 开发实例（Fabric、NeoForge、Forge）。Gradle 会在首次运行时下载 Minecraft。",
   // Options > Environment
+  "Reload": "重新加载",
+  "Machine-local configuration": "本机配置",
+  "These paths override Installer components on this machine. Clear a field to use the installed component.": "这些路径覆盖本机 Installer 组件。清空字段以使用已安装的组件。",
+  "Use installed component": "使用已安装的组件",
+  "Loader SDK or source checkout folder.": "加载器 SDK 或源代码目录。",
+  "JDK {version} home": "JDK {version} 主目录",
+  "JDK directory containing bin/java and bin/javac, not a Java executable or launch wrapper.": "包含 bin/java 和 bin/javac 的 JDK 目录，不是 Java 可执行文件或启动脚本。",
+  "Launch environment": "启动环境",
+  "KEY=VALUE pairs for launching the game, e.g. NVIDIA offload variables. Does not change the JDK used to compile.": "启动游戏时的 KEY=VALUE 键值对，例如 NVIDIA offload 变量。不更改用于编译的 JDK。",
+  "Enter KEY=VALUE": "输入 KEY=VALUE",
   Java: "Java",
   "Local yog-api crate": "本地 yog-api crate",
   "Builds every mod against this yog-api (YOG_API_PATH) instead of crates.io — needed for hot reload of a locally built loader.":

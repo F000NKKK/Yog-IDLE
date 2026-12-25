@@ -84,7 +84,19 @@ pub fn run() -> tauri::Result<()> {
         .manage(WorkflowState::default())
         .manage(toolchain::tools::ToolsState::new(build_settings))
         .manage(symbols::SymbolIndexState::default())
-        .manage(debugger::DebugState::default());
+        .manage(debugger::DebugState::default())
+        .setup(|app| {
+            // Initialize the app's own machine patch and allow only this file.
+            // Restored local.toml tabs must also remain editable after restart.
+            // A broken/unwritable configuration must not prevent IDE startup;
+            // the settings page and Open local.toml show the specific error.
+            if let Err(error) =
+                toolchain::local_config_commands::initialize(&app.state::<Workspace>())
+            {
+                eprintln!("local.toml: {error}");
+            }
+            Ok(())
+        });
 
     // Yog IDLE's own commands, a plugin per domain.
     let builder = plugins::all()

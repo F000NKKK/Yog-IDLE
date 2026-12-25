@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { RunTarget } from "substrate-platform-ui";
 import { EVENT, listenAll, listenTo } from "../app/events";
-import { invokeCommand, useFilesChanged, useWatchedFolders } from "substrate-platform-ui";
+import { errorText, invokeCommand, useFilesChanged, useWatchedFolders } from "substrate-platform-ui";
 import { yog } from "../host.generated";
 
 /** What `mod_run_targets` gives: `yog run --list --json`, plus where to change it. */
@@ -36,7 +36,7 @@ export function useModRunTargets(projectRoot: string) {
       })
       .catch((err) => {
         setList(NONE);
-        setError(String(err));
+        setError(errorText(err));
       });
   }, [projectRoot]);
 

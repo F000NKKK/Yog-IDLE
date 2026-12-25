@@ -55,6 +55,9 @@ export const yog = {
   app: {
     toolsSettingsSet: { plugin: "yog-app", command: "tools_settings_set" },
     toolsStatus: { plugin: "yog-app", command: "tools_status" },
+    localConfigOpen: { plugin: "yog-app", command: "local_config_open" },
+    localConfigRead: { plugin: "yog-app", command: "local_config_read" },
+    localConfigSet: { plugin: "yog-app", command: "local_config_set" },
     openInstaller: { plugin: "yog-app", command: "open_installer" },
     appRestart: { plugin: "yog-app", command: "app_restart" },
   },

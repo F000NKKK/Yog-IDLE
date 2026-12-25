@@ -6,6 +6,8 @@ pub(crate) mod cli;
 pub(crate) mod diagnostics_feed;
 pub(crate) mod dispatch;
 pub(crate) mod format;
+mod local_config;
+pub(crate) mod local_config_commands;
 pub(crate) mod script_analyzer;
 mod sdk;
 pub(crate) mod taplo;

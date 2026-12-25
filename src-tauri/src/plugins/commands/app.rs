@@ -8,6 +8,9 @@ pub const DOMAIN: Domain = Domain {
     commands: &[
         "tools_settings_set",
         "tools_status",
+        "local_config_open",
+        "local_config_read",
+        "local_config_set",
         "open_installer",
         "app_restart",
     ],

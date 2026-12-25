@@ -1,6 +1,7 @@
-import { Button, formatShortcut, FormPage, FormSection, Icon, openFile, useT } from "substrate-platform-ui";
+import { Button, formatShortcut, FormPage, FormSection, Icon, useT } from "substrate-platform-ui";
 import type { RunTarget } from "substrate-platform-ui";
 import { useModRunTargets } from "../running/useModRunTargets";
+import { openLocalConfiguration } from "../tools/localConfig";
 import type { PageProps } from "./ProjectPropertiesWindow";
 
 /**
@@ -12,7 +13,7 @@ import type { PageProps } from "./ProjectPropertiesWindow";
  */
 export function DebugPage({ root }: PageProps) {
   const t = useT();
-  const { targets, localFile, error } = useModRunTargets(root);
+  const { targets, error } = useModRunTargets(root);
   const groups = [...new Map(targets.map((tg) => [tg.group ?? tg.name, tg.groupLabel ?? tg.displayName ?? tg.name])).entries()];
 
   return (
@@ -20,7 +21,7 @@ export function DebugPage({ root }: PageProps) {
       title={t("Debug")}
       description={t("Run targets — what Start ({keys}) launches. Every mod has the same ones: each loader and Minecraft version of the loader SDK, and this machine's own.", { keys: formatShortcut("f5") })}
       actions={
-        <Button disabled={!localFile} onClick={() => openFile({ path: localFile, name: "local.toml" })}>
+        <Button onClick={() => void openLocalConfiguration()}>
           <Icon name="file" size={12} /> {t("Open local.toml")}
         </Button>
       }

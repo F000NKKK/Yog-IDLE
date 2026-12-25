@@ -41,6 +41,16 @@ registerTranslations(RU, {
   "The loader's Gradle dev instances (Fabric, NeoForge, Forge) run targets launch — Gradle downloads Minecraft on the first run.":
     "Отладочные экземпляры Gradle загрузчика (Fabric, NeoForge, Forge), которые запускают цели, — Gradle скачивает Minecraft при первом запуске.",
   // Options > Environment
+  "Reload": "Перечитать",
+  "Machine-local configuration": "Настройки этого компьютера",
+  "These paths override Installer components on this machine. Clear a field to use the installed component.": "Эти пути переопределяют компоненты Installer на этом компьютере. Очистите поле, чтобы использовать установленный компонент.",
+  "Use installed component": "Использовать установленный компонент",
+  "Loader SDK or source checkout folder.": "Папка SDK загрузчика или его исходного кода.",
+  "JDK {version} home": "Папка JDK {version}",
+  "JDK directory containing bin/java and bin/javac, not a Java executable or launch wrapper.": "Каталог JDK с bin/java и bin/javac, а не файл Java или скрипт запуска.",
+  "Launch environment": "Окружение запуска",
+  "KEY=VALUE pairs for launching the game, e.g. NVIDIA offload variables. Does not change the JDK used to compile.": "Пары KEY=VALUE для запуска игры, например переменные NVIDIA offload. Не влияют на JDK, используемый для компиляции.",
+  "Enter KEY=VALUE": "Введите KEY=VALUE",
   Java: "Java",
   "Local yog-api crate": "Локальный крейт yog-api",
   "Builds every mod against this yog-api (YOG_API_PATH) instead of crates.io — needed for hot reload of a locally built loader.":
