@@ -105,6 +105,10 @@ mkdir -p src-tauri docs/releases
 printf '{"version":"1.2.3","productName":"Test App","identifier":"dev.test.app","mainBinaryName":"test-app","app":{"windows":[{"title":"Test App"}]},"bundle":{"icon":["icons/icon.ico"]}}\n' > src-tauri/tauri.conf.json
 printf '# Release notes\n' > docs/releases/1.2.3.md
 printf '# Nightly notes\n' > docs/releases/nightly.md
+printf '{"name":"test-app","version":"1.2.3"}\n' > package.json
+printf '{"name":"test-app","version":"1.2.3","packages":{"":{"name":"test-app","version":"1.2.3"}}}\n' > package-lock.json
+printf '[package]\nname = "test-app"\nversion = "1.2.3"\n' > src-tauri/Cargo.toml
+printf '[[package]]\nname = "test-app"\nversion = "1.2.3"\n' > src-tauri/Cargo.lock
 git add .
 git commit --quiet -m source
 export MOCK_SHA=$(git rev-parse HEAD)
@@ -117,6 +121,24 @@ if gate; then echo 'missing tag accepted' >&2; exit 1; fi
 [[ ! -e "$MOCK_STATE" ]]
 # A missing or failing CI run cannot create a draft, even if the tag is present.
 git push --quiet origin "$MOCK_SHA:refs/tags/v1.2.3"
+# Each package identity must match Tauri, independently of CI's result.
+for manifest in package.json package-lock.json src-tauri/Cargo.toml src-tauri/Cargo.lock; do
+  cp "$manifest" "$base/manifest"
+  sed 's/1\.2\.3/9.9.9/g' "$base/manifest" > "$manifest"
+  if gate; then echo "mismatched $manifest accepted" >&2; exit 1; fi
+  mv "$base/manifest" "$manifest"
+  [[ ! -e "$MOCK_STATE" ]]
+done
+cp package-lock.json "$base/manifest"
+jq '.packages[""].version = "9.9.9"' "$base/manifest" > package-lock.json
+if gate; then echo 'mismatched npm lock root accepted' >&2; exit 1; fi
+mv "$base/manifest" package-lock.json
+[[ ! -e "$MOCK_STATE" ]]
+cp src-tauri/Cargo.lock "$base/manifest"
+cat "$base/manifest" >> src-tauri/Cargo.lock
+if gate; then echo 'duplicate Cargo application package accepted' >&2; exit 1; fi
+mv "$base/manifest" src-tauri/Cargo.lock
+[[ ! -e "$MOCK_STATE" ]]
 if MOCK_CI=failure gate; then echo 'CI failure accepted' >&2; exit 1; fi
 if MOCK_SHA=0000000000000000000000000000000000000000 gate; then echo 'wrong CI commit accepted' >&2; exit 1; fi
 [[ ! -e "$MOCK_STATE" ]]

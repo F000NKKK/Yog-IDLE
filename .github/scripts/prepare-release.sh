@@ -107,6 +107,41 @@ else
 fi
 # The app config and release notes are unchanged from the verified source.
 release_identity "$tag"
+# An independently bumped package manifest or lock would produce misleading
+# installer metadata and package names. All app manifests and root lock
+# records must identify the same Stable base version, even for Nightly.
+python3 - <<'PYTHON'
+import json
+import tomllib
+from pathlib import Path
+
+def read_json(path: str) -> dict:
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+def read_toml(path: str) -> dict:
+    with Path(path).open("rb") as source:
+        return tomllib.load(source)
+
+expected = read_json("src-tauri/tauri.conf.json")["version"]
+npm = read_json("package.json")
+npm_lock = read_json("package-lock.json")
+cargo = read_toml("src-tauri/Cargo.toml")["package"]
+cargo_lock = read_toml("src-tauri/Cargo.lock")["package"]
+app_records = [package for package in cargo_lock if package["name"] == cargo["name"]]
+if len(app_records) != 1:
+    raise SystemExit("Cargo.lock must contain exactly one application package")
+versions = {
+    "package.json": npm["version"],
+    "package-lock.json": npm_lock["version"],
+    "package-lock.json root": npm_lock["packages"][""]["version"],
+    "src-tauri/Cargo.toml": cargo["version"],
+    "src-tauri/Cargo.lock": app_records[0]["version"],
+}
+for path, version in versions.items():
+    if version != expected:
+        raise SystemExit(f"{path} version {version!r} does not match Tauri {expected!r}")
+print(f"Verified the synchronized application version {expected}")
+PYTHON
 # Release only the exact source commit whose CI succeeded on master.
 echo "Checking verified source CI"
 gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/$ci_workflow/runs" -f head_sha="$source_sha" -f branch=master -f status=success \
