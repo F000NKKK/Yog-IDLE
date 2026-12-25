@@ -389,6 +389,18 @@ nightly_only_request() {
   git commit --quiet -m nightly-only-request
   export GITHUB_SHA=$(git rev-parse HEAD)
 }
+# A standalone control commit is not a second application source revision.
+# Even with successful CI for the selected source, it must not smuggle in
+# application changes. Keep this check separate from the paired Stable path.
+git checkout --quiet --detach "$MOCK_SHA"
+printf 'unverified application change\n' > app.txt
+git add app.txt
+git commit --quiet -m invalid-nightly-control
+invalid_nightly_control=$(git rev-parse HEAD)
+nightly_only_request "$MOCK_SHA" "$invalid_nightly_control" "$MOCK_TAG" true
+if gate; then echo 'nightly-only source change in control accepted' >&2; exit 1; fi
+[[ ! -e "$MOCK_STATE" && ! -e "$MOCK_TAG_CREATES" ]]
+git checkout --quiet --detach "$nightly_control"
 nightly_only_request "$MOCK_SHA" "$nightly_control" v1.2.3 true
 if gate; then echo 'nightly-only Stable tag accepted' >&2; exit 1; fi
 git checkout --quiet --detach "$nightly_control"
