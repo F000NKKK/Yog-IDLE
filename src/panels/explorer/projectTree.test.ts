@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fileTreeFromEntries, filterFileTree, nestFiles, type DirEntry, type FileTreeNode } from "substrate-platform-ui";
-import { explorerMatch, nestParent, pathTo, placeholderId, withChangeMarks, withFaded, withPlaceholder, withProjectItems } from "./projectTree";
+import { explorerMatch, nestParent, pathTo, placeholderId, withChangeMarks, withFaded, withGeneratedCode, withPlaceholder, withProjectItems } from "./projectTree";
 import { boundCommands, EXPLORER_COMMANDS } from "./commands";
 
 const file = (path: string): DirEntry => ({ name: path.split("/").pop()!, path, kind: "file" });
@@ -96,5 +96,18 @@ describe("explorer commands", () => {
     expect(new Set(keys).size).toBe(keys.length);
     expect(boundCommands(true).map(([id]) => id)).toEqual(["syncActive", "filterOpenFiles", "filterPendingChanges", "search"]);
     expect(Object.values(EXPLORER_COMMANDS).every((c) => c.label.trim() !== "")).toBe(true);
+  });
+});
+
+describe("script inspection children", () => {
+  it("nests existing generated output under a nested authored code-behind", () => {
+    const source = "/m/src/ui/Display.ys";
+    const code = "/m/obj/script-generated/jvm/src/ui/Display.g.java";
+    const tree: FileTreeNode[] = [{ id:"/m/src/ui/Display.yui", name:"Display.yui", kind:"file", nested:[{id:source,name:"Display.ys",kind:"file"}] }];
+    const result = withGeneratedCode(tree, "/m", new Set([code]));
+    expect(result[0].nested?.[0].nested).toEqual([{id:code,name:"Display.g.java",kind:"file",generated:true}]);
+    expect(withGeneratedCode(tree, "/m", new Set())[0].nested?.[0].nested).toBeUndefined();
+    expect(withGeneratedCode(result, "/m", new Set())[0].nested?.[0].nested).toBeUndefined();
+    expect(withGeneratedCode(result, "/m", new Set([code]))).toEqual(result);
   });
 });

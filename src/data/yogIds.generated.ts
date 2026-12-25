@@ -1093,6 +1093,8 @@ export const project = {
   OBJ: "obj",
   TARGET: "obj/target",
   GENERATED: "obj/generated",
+  SCRIPT_GENERATED: "obj/script-generated",
+  SCRIPT_NATIVE: "obj/yog-script-native",
   BIN: "bin",
 } as const;
 
@@ -1548,6 +1550,7 @@ export const yuiAttr = {
   X_KEY: "x:Key",
   X_NAME: "x:Name",
   X_VIEW_MODEL: "x:ViewModel",
+  X_CLASS: "x:Class",
   X_CREATE: "x:Create",
   X_DATA_TYPE: "x:DataType",
   TARGET: "target",
@@ -1818,6 +1821,7 @@ export const yuiVm = {
   CONTENT_TEMPLATE: "ContentTemplate",
   EMPTY: "Empty",
   COMMAND: "command",
+  COMMAND_PARAMETER: "command_parameter",
   ITEMS: "items",
   CONTENT: "content",
   KEY: "key",

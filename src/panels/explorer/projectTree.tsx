@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Icon, fileNameOf, joinPath, textMatchRanges, type FileTreeMatch, type FileTreeNode } from "substrate-platform-ui";
-import { generatedCodePath, isWithin, parentOf } from "../../project/paths";
+import { generatedCodePaths, isWithin, parentOf } from "../../project/paths";
 
 // What Project Explorer shows of a Yog project, as pure transforms over the
 // tree: Visual Studio's file nesting, generated code under its source, the
@@ -48,12 +48,10 @@ export function mapNodes(nodes: FileTreeNode[], fn: (node: FileTreeNode) => File
 export function withGeneratedCode(nodes: FileTreeNode[], root: string, exists: ReadonlySet<string>): FileTreeNode[] {
   return nodes.map((node) => {
     if (node.kind === "folder") return node.children ? { ...node, children: withGeneratedCode(node.children, root, exists) } : node;
-    const generated = generatedCodePath(root, node.id);
-    // Only code the build made: a component's goes to components.g.rs, a
-    // screen not built yet has none.
-    if (!generated || !exists.has(generated)) return node;
-    const child: FileTreeNode = { id: generated, name: fileNameOf(generated), kind: "file", generated: true };
-    return { ...node, nested: [...(node.nested ?? []), child] };
+    const nested = node.nested ? withGeneratedCode(node.nested.filter(child => !child.generated), root, exists) : [];
+    const generated = generatedCodePaths(root, node.id).filter(path => exists.has(path) && !nested.some(child => child.id === path));
+    const children: FileTreeNode[] = generated.map(path => ({ id: path, name: fileNameOf(path), kind: "file", generated: true }));
+    return nested.length || children.length ? { ...node, nested: [...nested, ...children] } : node.nested ? { ...node, nested: undefined } : node;
   });
 }
 

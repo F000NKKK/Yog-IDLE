@@ -71,9 +71,47 @@ export function generatedCodePath(root: string, path: string): string | null {
   return join(`${rel}.g.rs`);
 }
 
-/** Whether `path` is generated code (`obj/generated/**`), opened read-only with a notice. */
+/** Candidates for a source's generated inspection files. The compiler
+ * publishes only its selected target; the explorer checks which exist. */
+export function generatedCodePaths(root: string, path: string): string[] {
+  const ordinary = generatedCodePath(root, path);
+  if (ordinary) return [ordinary];
+  const base = root.replace(/[/\\]+$/, "");
+  const sep = base.includes("\\") && !base.includes("/") ? "\\" : "/";
+  const src = `${base}${sep}src`;
+  if (!isWithin(path, src) || extensionOf(path) !== formats.script.ext) return [];
+  const relative = path.slice(base.length + 1).replace(/\.ys$/i, "");
+  const make = (backend: string, ext: string) =>
+    [base, project.SCRIPT_GENERATED, backend, `${relative}.g.${ext}`].join(sep).replace(/[/\\]/g, sep);
+  return [make("rust", "rs"), make("jvm", "java")];
+}
+
+/** Exact per-source copies for inspection, not debugger/Cargo/javac inputs. */
+export function isScriptGeneratedCopy(path: string): boolean {
+  return scriptCopy(path) !== null;
+}
+
+function scriptCopy(path: string): { root: string; source: string } | null {
+  const normalized = path.replace(/\\/g, "/");
+  const marker = `/${project.SCRIPT_GENERATED}/`;
+  const split = normalized.lastIndexOf(marker);
+  if (split < 0) return null;
+  const relative = normalized.slice(split + marker.length);
+  const match = /^(rust|jvm)\/(.+)\.g\.(rs|java)$/i.exec(relative);
+  if (!match || (match[1].toLowerCase() === "rust") !== (match[3].toLowerCase() === "rs")) return null;
+  const source = `${match[2]}.ys`;
+  if (!(source.startsWith("src/") || source.startsWith(`${GENERATED_DIR}/`)) ||
+      source.split("/").some(part => !part || part === "." || part === "..")) return null;
+  return { root: normalized.slice(0, split), source };
+}
+
+function isNativeUnit(path: string): boolean {
+  return path.replace(/\\/g, "/").toLowerCase().endsWith(`/${project.SCRIPT_NATIVE}/native.g.rs`);
+}
+
+/** Generated code opens read-only, with a source link when available. */
 export function isGeneratedCode(path: string): boolean {
-  return GENERATED_CODE.test(path);
+  return GENERATED_CODE.test(path) || isScriptGeneratedCopy(path) || isNativeUnit(path);
 }
 
 const GENERATED_CODE = new RegExp(
@@ -98,6 +136,12 @@ export interface GeneratedSource {
  * `resources/<Set>.yres`). `null` when neither says.
  */
 export function generatedSource(path: string, content: string): GeneratedSource | null {
+  const copy = scriptCopy(path);
+  if (copy) {
+    const sep = path.includes("\\") && !path.includes("/") ? "\\" : "/";
+    return { source: copy.source, file: `${copy.root}/${copy.source}`.replace(/[/\\]/g, sep) };
+  }
+  if (isNativeUnit(path)) return { source: "src/**/*.ys", file: null };
   const match = GENERATED_CODE.exec(path);
   if (!match) return null;
   const [, root, rel] = match;

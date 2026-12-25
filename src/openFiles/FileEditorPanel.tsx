@@ -19,7 +19,7 @@ import { useDebugSessionContext } from "../debugger/DebugSessionContext";
 import { addWatchItem, dataTipProvider } from "../debugger/DataTip";
 import { useWatches } from "../debugger/WatchesContext";
 import { selectDocument } from "../app/ideSelection";
-import { isGeneratedCode, samePath } from "../project/paths";
+import { isGeneratedCode, isScriptGeneratedCopy, samePath } from "../project/paths";
 import { useWorkspaceIntelligence } from "./workspaceIntelligence";
 import { GeneratedFileBar } from "./GeneratedFileBar";
 import { type FileTab, useOpenFiles } from "./openFilesValue";
@@ -41,7 +41,7 @@ export function FileEditorPanel({ tabId }: { tabId: string }) {
   useViewKeys(tab, views, chooseView);
   useRevealLine(tab, views);
   if (!tab || !views) return null;
-  const debuggable = extensionOf(tab.name) === DEBUGGABLE_EXTENSION;
+  const debuggable = extensionOf(tab.name) === DEBUGGABLE_EXTENSION && !isScriptGeneratedCopy(tab.path);
   const renderView = (provider: EditorProvider, props: EditorProps) => {
     if (provider.kind !== EDITOR_KIND.text) return <provider.component {...props} />;
     if (debuggable) return <DebuggableCode provider={provider} props={{ ...props, extensions }} path={tab.path} />;

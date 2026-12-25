@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { type ChangeKind, type FileTreeNode, reportError, type RepoStatus, t, useFilesChanged } from "substrate-platform-ui";
 import type { ProjectInfo } from "../../project/ProjectContext";
 import { files, readModId } from "../../project/files";
-import { generatedCodePath } from "../../project/paths";
+import { generatedCodePaths } from "../../project/paths";
 
 export async function attempt(what: string, op: () => Promise<void>) {
   try {
@@ -65,13 +65,13 @@ export function useGeneratedCode(project: ProjectInfo, nodes: FileTreeNode[]): R
       for (const n of list) {
         if (n.kind === "folder") walk(n.children ?? []);
         else {
-          const g = generatedCodePath(project.root, n.id);
-          if (g) out.push(g);
+          out.push(...generatedCodePaths(project.root, n.id));
+          if (n.nested) walk(n.nested);
         }
       }
     };
     walk(nodes);
-    return out;
+    return [...new Set(out)];
   }, [project.kind, project.root, nodes]);
   const key = candidates.join("\n");
   useEffect(() => {
