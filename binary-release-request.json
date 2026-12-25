@@ -1,7 +1,7 @@
 {
-  "source_sha": "8701a50562e499a1d58f8413afb46df9120a9ae1",
-  "expected_sha": "222cce4d9f2f62aba790eaa16bf68f2d24309898",
-  "tag": "nightly-20261225-084150",
+  "source_sha": "c96ac4ddd738fa43f66e70437d9ae9f5011ac776",
+  "expected_sha": "dc1066113d7ab367f440cd27ea48100b4fa54404",
+  "tag": "nightly-20261225-101630",
   "nightly_only": true,
   "publish": true
 }
