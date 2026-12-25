@@ -20,7 +20,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 substrate-host-contract = "0.1.4"
 tauri-build = { version = "~2.8", features = [] }
 # The front end's copy of the shared names (`src/data/yogIds.generated.ts`).
-yog-ids = "0.11.0"
+yog-ids = "0.11.1"
 # The generated files' header, as TypeScript.
 yog-codegen = "0.6.0"
 yog-codegen-typescript = "0.6.0"
@@ -61,7 +61,7 @@ substrate-lsp-toml = "0.3.0"
 tauri-plugin-substrate = { version = "=0.5.0", features = ["fs", "git", "lsp", "search", "state", "terminal"] }
 tauri-plugin-window-state = "2"
 # Generated TypeScript of Yog's ids, and the one `yog` program name.
-yog-ids = "0.11.0"
+yog-ids = "0.11.1"
 # Yog's home on the machine (~/.yog): where its local patch is.
 yog-home = "0.12.0"
 # The running game's control channel (hot reload, the mods it runs): every platform.

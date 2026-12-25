@@ -5067,9 +5067,9 @@ dependencies = [
 
 [[package]]
 name = "yog-ids"
-version = "0.11.0"
+version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bd3972b7c293ec98921dce4b40508ae83bde958a8bdb2aeaad5fd468e150712e"
+checksum = "adf770c3fd82f9bbfd5d60e3a8e0fad479e8f64fecd2aa7fa7e9cda138fc6270"
 dependencies = [
  "const_format",
  "yog-codegen",
