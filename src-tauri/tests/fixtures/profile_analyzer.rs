@@ -11,6 +11,8 @@ fn main() {
     let version = match marker {
         "one" => "0.1.4",
         "two" => "0.1.5",
+        "next" => "0.2.0",
+        "future" => "0.3.0",
         "old" => "0.1.3",
         _ => panic!("unexpected fixture directory"),
     };
@@ -19,7 +21,7 @@ fn main() {
         match program {
             "taplo" => println!("taplo 0.10.0"),
             "yog" => println!("yog {}", match marker {
-                "one" => "0.63.1", "two" => "0.63.2", "old" => "0.63.0",
+                "one" => "0.63.1", "two" => "0.63.2", "next" => "0.64.0", "future" => "0.65.0", "old" => "0.63.0",
                 _ => panic!("unexpected fixture directory"),
             }),
             "yog-script-analyzer" => println!("yog-script-analyzer {version}"),

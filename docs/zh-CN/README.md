@@ -23,10 +23,10 @@
 
 当 `yog.toml` 显式指定 `[sdk] version` 时，语言服务器通过 `yog tools sdk --json` 读取项目 SDK，并使用其确切的分析器和 Rust 版本。缺失或不兼容的 SDK 不会被其他版本替代。 在已打开的项目中保存不同的 SDK 版本会重启语言服务器，并重新连接已打开的文档。修改清单中的其他设置不会触发重启。
 
-- **Rust (.rs)：**安装 `rust-analyzer`（例如运行 `rustup component add --toolchain 1.100.0 rust-analyzer rust-src`），打开项目；IDLE 会在首次打开 Rust 文件时自动启动服务器。服务器返回的 rustdoc 注释显示在悬停提示和补全详情中。 对于根目录含有 `yog.toml` 的项目，内置目录会运行 `yog generate workspace --json`（CLI 0.63.x），并将生成的 Cargo 清单传给 rust-analyzer；普通 Cargo 项目不受影响。
+- **Rust (.rs)：**安装 `rust-analyzer`（例如运行 `rustup component add --toolchain 1.100.0 rust-analyzer rust-src`），打开项目；IDLE 会在首次打开 Rust 文件时自动启动服务器。服务器返回的 rustdoc 注释显示在悬停提示和补全详情中。 对于根目录含有 `yog.toml` 的项目，内置目录会运行 `yog generate workspace --json`（CLI 0.63.x–0.64.x），并将生成的 Cargo 清单传给 rust-analyzer；普通 Cargo 项目不受影响。
 - **YAML (.yaml, .yml)：**将 [`yaml-language-server`](https://github.com/redhat-developer/yaml-language-server) 加入 PATH（例如运行 `npm install -g yaml-language-server`），，然后打开 YAML 文件。可在文件首行写入 `# yaml-language-server: $schema=./schema.json` 来指定本地架构。补全和悬停文档由服务器提供；仅打开可信项目，或者在工具菜单中禁用不可信工作区的语言服务器。
 - **TOML（.toml，包括 Cargo.toml）：**Yog Installer 的开发工作负载包含 Taplo 语言服务器组件（Taplo CLI 0.10.0 或更高版本）。独立安装编辑器时，请安装支持语言服务器的 Taplo，并将其可执行文件加入 PATH。Taplo 根据架构提供补全和文档。可在文件顶部通过 `#:schema ./cargo.schema.json` 指定本地架构。
-- **Yog Script (.ys)：**独立的 `yog-script-analyzer`（0.1.4–0.1.x）通过 Yog Installer 安装，提供补全、语义高亮、定义跳转及来自 `///` 注释的文档。IDLE 通过所选 CLI 的 `yog services lsp` 私有本地通道连接独立监管的分析器。
+- **Yog Script (.ys)：**独立的 `yog-script-analyzer`（0.1.4–0.2.x）通过 Yog Installer 安装，提供补全、语义高亮、定义跳转及来自 `///` 注释的文档。IDLE 通过所选 CLI 的 `yog services lsp` 私有本地通道连接独立监管的分析器。
 - **JSON：**补全使用当前文件内容和编辑器可用的架构。已知的 JSON Schema 版本可离线使用；不会下载未知的 `$schema` 地址。架构可以提供字段说明和示例。
 - **XML：**不使用语言服务器时，仍会提供结束标签和标准属性。将 [LemMinX 原生程序](https://github.com/redhat-developer/vscode-xml#lemminx-binary) 以 `lemminx` 为程序名加入 PATH，，即可分析 `.xml` 和 `.xsd`。XML 文件可使用 `xsi:noNamespaceSchemaLocation="./schema.xsd"` 引用本地架构。IDLE 禁用了 LemMinX 的外部架构下载。两种 `.yui` 源码视图仍使用 Yog UI 自有词汇表和本地化说明。
 

@@ -165,6 +165,40 @@ fn the_next_lsp_launch_reads_the_changed_product_profile() {
 }
 
 #[test]
+fn the_next_minor_toolchain_uses_the_same_supervised_lsp_entrypoint() {
+    let fixture = Fixture::new();
+    let old = fixture.program("one");
+    let old_cli = fixture.named_program("one", "yog");
+    let next = fixture.program("next");
+    let next_cli = fixture.named_program("next", "yog");
+    let future = fixture.program("future");
+    let future_cli = fixture.named_program("future", "yog");
+    let fallback = old.parent().unwrap();
+    fixture.select_tools("0.63.1", &old_cli, "0.1.4", &old);
+    assert_eq!(
+        fixture.invoke(fallback, Some(b"frame\n")).stdout,
+        b"one frame\n"
+    );
+    fixture.select_tools("0.64.0", &next_cli, "0.2.0", &next);
+    let response = fixture.invoke(fallback, Some(b"frame\n"));
+    assert!(response.status.success());
+    assert_eq!(response.stdout, b"next frame\n");
+    fixture.select_tools("0.64.0", &next_cli, "0.3.0", &future);
+    let response = fixture.invoke(fallback, None);
+    assert!(!response.status.success());
+    assert!(String::from_utf8_lossy(&response.stderr).contains("does not meet >=0.1.4"));
+    fixture.select_tools("0.65.0", &future_cli, "0.2.0", &next);
+    let response = fixture.invoke(fallback, None);
+    assert!(!response.status.success());
+    assert!(String::from_utf8_lossy(&response.stderr).contains("does not meet >=0.63.1"));
+    fixture.select_tools("0.63.1", &old_cli, "0.1.4", &old);
+    assert_eq!(
+        fixture.invoke(fallback, Some(b"frame\n")).stdout,
+        b"one frame\n"
+    );
+}
+
+#[test]
 fn an_unpinned_lsp_uses_the_cli_sibling_and_never_a_direct_analyzer_route() {
     let fixture = Fixture::new();
     let first = fixture.program("one");

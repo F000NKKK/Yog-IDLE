@@ -7,8 +7,8 @@ use std::{collections::BTreeMap, path::Path};
 
 use super::tools::{REQUIRED_CLI, REQUIRED_RUST, REQUIRED_SCRIPT_ANALYZER};
 
-pub(super) const REQUIRED_GENERATOR: &str = ">=0.1.1, <0.2.0";
-pub(super) const REQUIRED_COMPILER: &str = ">=0.1.1, <0.2.0";
+pub(super) const REQUIRED_GENERATOR: &str = ">=0.1.1, <0.3.0";
+pub(super) const REQUIRED_COMPILER: &str = ">=0.1.1, <0.3.0";
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -148,14 +148,39 @@ mod tests {
                     .is_err()
             );
         }
-        report["components"]["yog.script.analyzer"] = json!("0.2.0");
-        assert!(
-            serde_json::from_value::<ProjectSdk>(report.clone())
-                .unwrap()
-                .validate()
-                .is_err()
-        );
-        report["components"]["yog.script.analyzer"] = json!("0.1.4");
+        // A protocol-1 SDK may advance to the next minor line during the
+        // IDLE 2.x migration. The exact components remain mandatory.
+        for (cli, worker) in [("0.64.0", "0.2.0"), ("0.64.99", "0.2.99")] {
+            report["components"]["yog.cli"] = json!(cli);
+            for id in [
+                "yog.script.analyzer",
+                "yog.script.generator",
+                "yog.script.compiler",
+            ] {
+                report["components"][id] = json!(worker);
+            }
+            assert!(
+                serde_json::from_value::<ProjectSdk>(report.clone())
+                    .unwrap()
+                    .validate()
+                    .is_ok()
+            );
+        }
+        for (id, version) in [
+            ("yog.cli", "0.65.0"),
+            ("yog.script.analyzer", "0.3.0"),
+            ("yog.script.generator", "0.3.0"),
+            ("yog.script.compiler", "0.3.0"),
+        ] {
+            let mut future = report.clone();
+            future["components"][id] = json!(version);
+            assert!(
+                serde_json::from_value::<ProjectSdk>(future)
+                    .unwrap()
+                    .validate()
+                    .is_err()
+            );
+        }
         report["protocol"] = json!(2);
         assert!(
             serde_json::from_value::<ProjectSdk>(report)

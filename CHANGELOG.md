@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.12.0]
+
+- **Machine-local settings:** IDLE initializes a missing `~/.yog/local.toml` without overwriting an existing file. Open and save it from the Debug properties page, or change the Loader SDK path, JDK homes and launch environment in **Tools → Options → Build**. Changes preserve unrelated configuration and comments; errors are readable rather than `[object Object]`.
+- **Project SDK selection:** an explicit `[sdk] version` in `yog.toml` selects the exact installed analyzer and Rust toolchain. Saving a changed SDK version reconnects workspace language servers and restores open documents. An incompatible or missing component is reported rather than silently substituted.
+- **Generated code:** the project explorer nests existing per-source `.g.rs` and `.g.java` compiler inputs under their Yog Script source. They are read-only and do not start an independent language-server session.
+- **Tool compatibility:** the release requires Yog CLI >= 0.63.1, < 0.65.0; Yog Script Analyzer >= 0.1.4, < 0.3.0; Generator and Compiler >= 0.1.1, < 0.3.0; and Rust >= 1.100.0. The installed SDK selects the exact compatible component versions, including CLI 0.63.3. The next CLI 0.64.x and worker 0.2.x lines are admitted with the same worker protocol 1, without requiring an upgrade. Taplo 0.10.0+ and rustfmt remain in development workloads. Loader beta.12 remains a supported SDK; select the Loader SDK and a full JDK for Java compilation.
+- **Native packages:** Stable retains its distinct identity alongside Nightly. Windows packages are built on native Windows runners, Linux on Linux, and the universal macOS bundle is cross-built and validated before publication. See the repository's [source build instructions](../../README.md#build-from-source) for local builds.
+
+[Release notes](docs/releases/2.12.0.md).
+
+## [2.11.0]
+
+[Release notes](docs/releases/2.11.0.md).
+
 ## [2.10.0]
 
 - Yog Script language intelligence runs through the independent `yog-script-analyzer` executable, with selected-version checking and repair detection per product profile. The CLI continues to prepare and build projects.
