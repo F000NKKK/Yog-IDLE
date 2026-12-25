@@ -39,6 +39,31 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Confirm required public tool versions
+        run: |
+          set -euo pipefail
+          python3 installer/release_requirements.py "$RUNNER_TEMP/yog-release-requirements.json"
+          python3 - "$RUNNER_TEMP/yog-release-requirements.json" <<'PY'
+          import json, re, sys, urllib.request
+          from pathlib import Path
+          requirements = json.loads(Path(sys.argv[1]).read_text())["requires"]
+          for component, crate in {
+              "yog.cli": "yog-cli",
+              "yog.script.analyzer": "yog-script-analyzer",
+              "yog.script.generator": "yog-script-generator",
+              "yog.script.compiler": "yog-script-compiler",
+          }.items():
+              version = re.fullmatch(r">=(\d+\.\d+\.\d+), <\d+\.\d+\.\d+", requirements[component])[1]
+              request = urllib.request.Request(f"https://index.crates.io/{crate[:2]}/{crate[2:4]}/{crate}", headers={"User-Agent": "Yog-IDLE-release/1.0"})
+              with urllib.request.urlopen(request, timeout=30) as reply:
+                  rows = [json.loads(line) for line in reply if line.strip()]
+              if not any(row["vers"] == version and not row["yanked"] for row in rows):
+                  raise SystemExit(f"Required {crate} {version} is not publicly available")
+              print(f"Verified {crate} {version}")
+          PY
       - name: Validate source and prepare release draft
         id: prepare
         env:
