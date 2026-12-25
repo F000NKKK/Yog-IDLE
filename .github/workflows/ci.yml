@@ -65,6 +65,11 @@ jobs:
         with:
           node-version: 22
 
+      # Release guard and catalog checks require Python's standard-library TOML parser.
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
       - name: Check paired Tauri release lines
         working-directory: yog/Yog-IDLE
         run: node .github/scripts/check-tauri-versions.mjs
@@ -163,11 +168,6 @@ jobs:
           "$RUST_ANALYZER" --version
           rustup run "$RUSTUP_TOOLCHAIN" rustfmt --version
           npx vitest run src/lsp/projectCleanup.live.test.ts
-
-      # The catalog regression uses Python's standard-library TOML parser.
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
 
       - name: Validate release compatibility descriptor
         working-directory: yog/Yog-IDLE
