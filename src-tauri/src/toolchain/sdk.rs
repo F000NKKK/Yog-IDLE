@@ -7,8 +7,8 @@ use std::{collections::BTreeMap, path::Path};
 
 use super::tools::{REQUIRED_CLI, REQUIRED_RUST, REQUIRED_SCRIPT_ANALYZER};
 
-pub(super) const REQUIRED_GENERATOR: &str = ">=0.1.0, <0.2.0";
-pub(super) const REQUIRED_COMPILER: &str = ">=0.1.0, <0.2.0";
+pub(super) const REQUIRED_GENERATOR: &str = ">=0.1.1, <0.2.0";
+pub(super) const REQUIRED_COMPILER: &str = ">=0.1.1, <0.2.0";
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -127,12 +127,27 @@ mod tests {
     #[test]
     fn exact_sdk_members_not_global_profile_define_compatibility() {
         let mut report = json!({"version":"1.0.0","protocol":1,"components":{
-            "yog.cli":"0.63.0","yog.script.analyzer":"0.1.3","yog.script.generator":"0.1.0",
-            "yog.script.compiler":"0.1.0","rust.toolchain":"1.100.0"
+            "yog.cli":"0.63.1","yog.script.analyzer":"0.1.4","yog.script.generator":"0.1.1",
+            "yog.script.compiler":"0.1.1","rust.toolchain":"1.100.0"
         }});
         let sdk: ProjectSdk = serde_json::from_value(report.clone()).unwrap();
         assert!(sdk.validate().is_ok());
         assert_eq!(sdk.rust_channel().unwrap(), "1.100.0");
+        for (id, version) in [
+            ("yog.cli", "0.63.0"),
+            ("yog.script.analyzer", "0.1.3"),
+            ("yog.script.generator", "0.1.0"),
+            ("yog.script.compiler", "0.1.0"),
+        ] {
+            let mut older = report.clone();
+            older["components"][id] = json!(version);
+            assert!(
+                serde_json::from_value::<ProjectSdk>(older)
+                    .unwrap()
+                    .validate()
+                    .is_err()
+            );
+        }
         report["components"]["yog.script.analyzer"] = json!("0.2.0");
         assert!(
             serde_json::from_value::<ProjectSdk>(report.clone())
@@ -140,7 +155,7 @@ mod tests {
                 .validate()
                 .is_err()
         );
-        report["components"]["yog.script.analyzer"] = json!("0.1.3");
+        report["components"]["yog.script.analyzer"] = json!("0.1.4");
         report["protocol"] = json!(2);
         assert!(
             serde_json::from_value::<ProjectSdk>(report)

@@ -118,11 +118,11 @@ fn the_next_lsp_launch_reads_the_changed_product_profile() {
     let first_cli = fixture.named_program("one", "yog");
     let second_cli = fixture.named_program("two", "yog");
     let fallback = first.parent().unwrap();
-    fixture.select_tools("0.63.0", &first_cli, "0.1.3", &first);
+    fixture.select_tools("0.63.1", &first_cli, "0.1.4", &first);
     let output = fixture.invoke(fallback, Some(b"frame\n"));
     assert!(output.status.success());
     assert_eq!(output.stdout, b"one frame\n");
-    fixture.select_tools("0.63.1", &second_cli, "0.1.4", &second);
+    fixture.select_tools("0.63.2", &second_cli, "0.1.5", &second);
     let output = fixture.invoke(fallback, Some(b"frame\n"));
     assert!(output.status.success());
     assert_eq!(output.stdout, b"two frame\n");
@@ -134,11 +134,11 @@ fn the_next_lsp_launch_reads_the_changed_product_profile() {
         "two failure"
     );
 
-    fixture.select_tools("0.63.1", &second_cli, "0.1.5", &second);
+    fixture.select_tools("0.63.2", &second_cli, "0.1.6", &second);
     let output = fixture.invoke(fallback, None);
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("did not report its version"));
-    fixture.select_tools("0.63.1", &second_cli, "0.1.4", &fixture.0.join("missing"));
+    fixture.select_tools("0.63.2", &second_cli, "0.1.5", &fixture.0.join("missing"));
     let output = fixture.invoke(fallback, None);
     assert!(!output.status.success());
     assert!(output.stdout.is_empty());
@@ -147,17 +147,17 @@ fn the_next_lsp_launch_reads_the_changed_product_profile() {
             .contains("Selected Yog Script analyzer version is missing")
     );
     let outdated = fixture.program("old");
-    fixture.select_tools("0.63.1", &second_cli, "0.1.1", &outdated);
+    fixture.select_tools("0.63.2", &second_cli, "0.1.3", &outdated);
     let output = fixture.invoke(fallback, None);
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("does not meet >=0.1.3"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("does not meet >=0.1.4"));
 
     let old_cli = fixture.named_program("old", "yog");
-    fixture.select_tools("0.61.0", &old_cli, "0.1.4", &second);
+    fixture.select_tools("0.63.0", &old_cli, "0.1.5", &second);
     let output = fixture.invoke(fallback, None);
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("does not meet >=0.63.0"));
-    fixture.select_tools("0.63.1", &second_cli, "0.1.4", &second);
+    assert!(String::from_utf8_lossy(&output.stderr).contains("does not meet >=0.63.1"));
+    fixture.select_tools("0.63.2", &second_cli, "0.1.5", &second);
     assert_eq!(
         fixture.invoke(fallback, Some(b"frame\n")).stdout,
         b"two frame\n"
@@ -284,7 +284,7 @@ fn selected_analyzer_exchanges_real_lsp_frames() {
     let uri = tauri::Url::from_file_path(&file).unwrap().to_string();
     let cli = analyzer.with_file_name(format!("yog{}", std::env::consts::EXE_SUFFIX));
     assert!(cli.is_file());
-    fixture.select_tools("0.63.0", &cli, "0.1.3", &analyzer);
+    fixture.select_tools("0.63.1", &cli, "0.1.4", &analyzer);
     // The global profile contains a newer stand-in analyzer; the project's
     // SDK must use the exact real analyzer and shared independent workers.
     use yog_home::{
@@ -306,17 +306,17 @@ fn selected_analyzer_exchanges_real_lsp_frames() {
     std::fs::create_dir_all(&sdk_dir).unwrap();
     let mut inventory = Components::default();
     for (id, version, path) in [
-        ("yog.cli", "0.63.0", cli.clone()),
-        ("yog.script.analyzer", "0.1.3", analyzer.clone()),
-        ("yog.script.analyzer", "0.1.4", alternate),
+        ("yog.cli", "0.63.1", cli.clone()),
+        ("yog.script.analyzer", "0.1.4", analyzer.clone()),
+        ("yog.script.analyzer", "0.1.5", alternate),
         (
             "yog.script.generator",
-            "0.1.0",
+            "0.1.1",
             sibling("yog-script-generator"),
         ),
         (
             "yog.script.compiler",
-            "0.1.0",
+            "0.1.1",
             sibling("yog-script-compiler"),
         ),
         ("rust.toolchain", "1.100.0", rust_bin),
@@ -334,8 +334,8 @@ fn selected_analyzer_exchanges_real_lsp_frames() {
     }
     inventory.write(&home.components_file()).unwrap();
     let receipt = std::fs::read_to_string(home.root().join(yog_home::profile::FILE)).unwrap();
-    std::fs::write(home.root().join(yog_home::profile::FILE), receipt.replace("'yog.script.analyzer' = ['0.1.3']", "'yog.script.analyzer' = ['0.1.3', '0.1.4']\n'yog.script.generator' = ['0.1.0']\n'yog.script.compiler' = ['0.1.0']\n'rust.toolchain' = ['1.100.0']\n'yog.sdk.toolchain' = ['1.0.0']")).unwrap();
-    std::fs::write(sdk_dir.join("sdk.toml"), "schema = 1\nversion = '1.0.0'\nprotocol = 1\n[components]\n'yog.cli' = '0.63.0'\n'yog.script.analyzer' = '0.1.3'\n'yog.script.generator' = '0.1.0'\n'yog.script.compiler' = '0.1.0'\n'rust.toolchain' = '1.100.0'\n").unwrap();
+    std::fs::write(home.root().join(yog_home::profile::FILE), receipt.replace("'yog.script.analyzer' = ['0.1.4']", "'yog.script.analyzer' = ['0.1.4', '0.1.5']\n'yog.script.generator' = ['0.1.1']\n'yog.script.compiler' = ['0.1.1']\n'rust.toolchain' = ['1.100.0']\n'yog.sdk.toolchain' = ['1.0.0']")).unwrap();
+    std::fs::write(sdk_dir.join("sdk.toml"), "schema = 1\nversion = '1.0.0'\nprotocol = 1\n[components]\n'yog.cli' = '0.63.1'\n'yog.script.analyzer' = '0.1.4'\n'yog.script.generator' = '0.1.1'\n'yog.script.compiler' = '0.1.1'\n'rust.toolchain' = '1.100.0'\n").unwrap();
     std::fs::write(
         project.join("yog.toml"),
         "[mod]\nid = 'probe'\n[sdk]\nversion = '1.0.0'\n",
@@ -395,7 +395,7 @@ fn selected_analyzer_exchanges_real_lsp_frames() {
     drop(stdin);
     assert!(child.wait().unwrap().success());
     let response = |id| &replies[&id];
-    assert_eq!(response(1)["serverInfo"]["version"], "0.1.3");
+    assert_eq!(response(1)["serverInfo"]["version"], "0.1.4");
     assert_eq!(response(1)["capabilities"]["typeHierarchyProvider"], true);
     assert!(!response(2)["data"].as_array().unwrap().is_empty());
     assert!(!response(3).as_array().unwrap().is_empty());

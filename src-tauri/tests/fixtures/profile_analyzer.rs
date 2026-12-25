@@ -9,9 +9,9 @@ fn main() {
         .expect("fixture product directory");
     let program = path.file_stem().and_then(|name| name.to_str()).unwrap();
     let version = match marker {
-        "one" => "0.1.3",
-        "two" => "0.1.4",
-        "old" => "0.1.1",
+        "one" => "0.1.4",
+        "two" => "0.1.5",
+        "old" => "0.1.3",
         _ => panic!("unexpected fixture directory"),
     };
     let args: Vec<_> = std::env::args().skip(1).collect();
@@ -19,7 +19,7 @@ fn main() {
         match program {
             "taplo" => println!("taplo 0.10.0"),
             "yog" => println!("yog {}", match marker {
-                "one" => "0.63.0", "two" => "0.63.1", "old" => "0.61.0",
+                "one" => "0.63.1", "two" => "0.63.2", "old" => "0.63.0",
                 _ => panic!("unexpected fixture directory"),
             }),
             "yog-script-analyzer" => println!("yog-script-analyzer {version}"),

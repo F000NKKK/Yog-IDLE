@@ -16,8 +16,10 @@ class ReleaseRequirementsTest(unittest.TestCase):
 
     def test_managed_release_and_historical_cli_requirements_do_not_overlap(self):
         manifest = requirements(ROOT)["requires"]
-        self.assertEqual(manifest["yog.cli"], ">=0.63.0, <0.64.0")
-        self.assertEqual(manifest["yog.script.analyzer"], ">=0.1.3, <0.2.0")
+        self.assertEqual(manifest["yog.cli"], ">=0.63.1, <0.64.0")
+        self.assertEqual(manifest["yog.script.analyzer"], ">=0.1.4, <0.2.0")
+        self.assertEqual(manifest["yog.script.generator"], ">=0.1.1, <0.2.0")
+        self.assertEqual(manifest["yog.script.compiler"], ">=0.1.1, <0.2.0")
         products = {p["id"]: p for p in tomllib.loads((ROOT / "installer/catalog.toml").read_text())["product"]}
         stable = products["yog.idle"]["historical_requirements"]["2.10.0"]
         nightly = products["yog.idle.nightly"]["historical_requirements"]["nightly-20261223-163404"]
