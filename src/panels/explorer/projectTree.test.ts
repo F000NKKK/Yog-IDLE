@@ -99,7 +99,7 @@ describe("explorer commands", () => {
   });
 });
 
-describe("script inspection children", () => {
+describe("script generated artifact children", () => {
   it("nests existing generated output under a nested authored code-behind", () => {
     const source = "/m/src/ui/Display.ys";
     const code = "/m/obj/script-generated/jvm/src/ui/Display.g.java";

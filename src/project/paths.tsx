@@ -71,7 +71,7 @@ export function generatedCodePath(root: string, path: string): string | null {
   return join(`${rel}.g.rs`);
 }
 
-/** Candidates for a source's generated inspection files. The compiler
+/** Candidates for a source's published generated compiler inputs. The compiler
  * publishes only its selected target; the explorer checks which exist. */
 export function generatedCodePaths(root: string, path: string): string[] {
   const ordinary = generatedCodePath(root, path);
@@ -86,12 +86,12 @@ export function generatedCodePaths(root: string, path: string): string[] {
   return [make("rust", "rs"), make("jvm", "java")];
 }
 
-/** Exact per-source copies for inspection, not debugger/Cargo/javac inputs. */
-export function isScriptGeneratedCopy(path: string): boolean {
-  return scriptCopy(path) !== null;
+/** Exact per-source artifacts; current SDKs compile these directly. */
+export function isScriptGeneratedArtifact(path: string): boolean {
+  return scriptArtifact(path) !== null;
 }
 
-function scriptCopy(path: string): { root: string; source: string } | null {
+function scriptArtifact(path: string): { root: string; source: string } | null {
   const normalized = path.replace(/\\/g, "/");
   const marker = `/${project.SCRIPT_GENERATED}/`;
   const split = normalized.lastIndexOf(marker);
@@ -111,7 +111,7 @@ function isNativeUnit(path: string): boolean {
 
 /** Generated code opens read-only, with a source link when available. */
 export function isGeneratedCode(path: string): boolean {
-  return GENERATED_CODE.test(path) || isScriptGeneratedCopy(path) || isNativeUnit(path);
+  return GENERATED_CODE.test(path) || isScriptGeneratedArtifact(path) || isNativeUnit(path);
 }
 
 const GENERATED_CODE = new RegExp(
@@ -136,10 +136,10 @@ export interface GeneratedSource {
  * `resources/<Set>.yres`). `null` when neither says.
  */
 export function generatedSource(path: string, content: string): GeneratedSource | null {
-  const copy = scriptCopy(path);
-  if (copy) {
+  const artifact = scriptArtifact(path);
+  if (artifact) {
     const sep = path.includes("\\") && !path.includes("/") ? "\\" : "/";
-    return { source: copy.source, file: `${copy.root}/${copy.source}`.replace(/[/\\]/g, sep) };
+    return { source: artifact.source, file: `${artifact.root}/${artifact.source}`.replace(/[/\\]/g, sep) };
   }
   if (isNativeUnit(path)) return { source: "src/**/*.ys", file: null };
   const match = GENERATED_CODE.exec(path);

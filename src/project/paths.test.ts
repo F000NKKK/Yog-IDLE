@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generatedSource, generatedCodePaths, isGeneratedCode, isScriptGeneratedCopy, modRootOf } from "./paths";
+import { generatedSource, generatedCodePaths, isGeneratedCode, isScriptGeneratedArtifact, modRootOf } from "./paths";
 
 const GEN = "/mods/hex/obj/generated";
 
@@ -41,8 +41,8 @@ describe("generatedSource", () => {
   });
 });
 
-describe("generated Yog Script source", () => {
-  it("uses target-specific inspection paths and exact source links", () => {
+describe("generated Yog Script artifact", () => {
+  it("uses target-specific compiler input paths and exact source links", () => {
     const path = "/mods/hex/src/Models/Graph Camera.ys";
     const files = generatedCodePaths("/mods/hex", path);
     expect(files).toEqual([
@@ -51,12 +51,12 @@ describe("generated Yog Script source", () => {
     ]);
     for (const file of files) {
       expect(isGeneratedCode(file)).toBe(true);
-      expect(isScriptGeneratedCopy(file)).toBe(true);
+      expect(isScriptGeneratedArtifact(file)).toBe(true);
       expect(generatedSource(file, "")).toEqual({source: "src/Models/Graph Camera.ys", file: path});
     }
     const native = "/mods/hex/obj/yog-script-native/native.g.rs";
     expect(isGeneratedCode(native)).toBe(true);
-    expect(isScriptGeneratedCopy(native)).toBe(false);
+    expect(isScriptGeneratedArtifact(native)).toBe(false);
     expect(generatedSource(native, "")).toEqual({source:"src/**/*.ys",file:null});
   });
 
@@ -67,7 +67,7 @@ describe("generated Yog Script source", () => {
     expect(generatedSource(files[0], "")?.file).toBe(path);
     expect(generatedCodePaths("/mods/hex", "/mods/other/src/X.ys")).toEqual([]);
     expect(isGeneratedCode("/mods/hex/src/X.g.rs")).toBe(false);
-    expect(isScriptGeneratedCopy("/mods/hex/obj/script-generated/rust/src/../X.g.rs")).toBe(false);
-    expect(isScriptGeneratedCopy("/mods/hex/obj/script-generated/jvm/src/X.g.rs")).toBe(false);
+    expect(isScriptGeneratedArtifact("/mods/hex/obj/script-generated/rust/src/../X.g.rs")).toBe(false);
+    expect(isScriptGeneratedArtifact("/mods/hex/obj/script-generated/jvm/src/X.g.rs")).toBe(false);
   });
 });
