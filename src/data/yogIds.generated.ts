@@ -1098,6 +1098,19 @@ export const project = {
   BIN: "bin",
 } as const;
 
+export const scriptTarget = {
+  JVM: "jvm",
+  RUST: "rust",
+  SHARED: "shared",
+} as const;
+
+export const scriptManifest = {
+  SECTION: "script",
+  TARGET: "target",
+  FILES: "files",
+  DEFAULT_TARGET: "jvm",
+} as const;
+
 export const gameVersion = {
   V1_19_2: "1.19.2",
   V1_20_1: "1.20.1",

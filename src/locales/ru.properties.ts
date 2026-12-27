@@ -3,6 +3,10 @@ import { registerTranslations, RU } from "substrate-platform-ui";
 /** The Properties window in Russian. */
 registerTranslations(RU, {
   // Properties
+  "Compilation Target": "Цель компиляции",
+  "Shared": "Общий (Rust и Java)",
+  "Default ({target})": "По умолчанию ({target})",
+  "Default inherits the project target; Shared compiles a plain model in both Rust and Java.": "По умолчанию наследует цель проекта; Shared компилирует обычную модель и в Rust, и в Java.",
   "Select a file or folder in Project Explorer, or click into an editor.": "Выберите файл или папку в обозревателе проекта либо щелкните в редакторе.",
   "Multiple items are selected.": "Выбрано несколько элементов.",
   "Project Properties": "Свойства проекта",

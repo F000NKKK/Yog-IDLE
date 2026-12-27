@@ -3,6 +3,10 @@ import { registerTranslations, ZH } from "substrate-platform-ui";
 /** The Properties window in Simplified Chinese. */
 registerTranslations(ZH, {
   // Properties
+  "Compilation Target": "编译目标",
+  "Shared": "共享（Rust 和 Java）",
+  "Default ({target})": "默认（{target}）",
+  "Default inherits the project target; Shared compiles a plain model in both Rust and Java.": "默认继承项目目标；共享将普通模型同时编译为 Rust 和 Java。",
   "Select a file or folder in Project Explorer, or click into an editor.": "请在项目资源管理器中选择文件或文件夹，或点击编辑器。",
   "Multiple items are selected.": "已选择多个项目。",
   "Project Properties": "项目属性",

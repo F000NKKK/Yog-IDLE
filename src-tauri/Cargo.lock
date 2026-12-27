@@ -4955,12 +4955,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "576c619beef7194da4e37aaf073bf02ef3874a27d02f2f57b6b0442315c3583f"
 
 [[package]]
-name = "yog-codegen-java"
+name = "yog-codegen"
 version = "0.6.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "23b177a37bc93aaa1ca80eefdb881481183180bfc5fb4882769591678fd366b7"
+source = "git+https://github.com/F000NKKK/Yog-Mod-Loader.git?rev=174f39af1d78a7c6b87f70798e19f8044a879b07#174f39af1d78a7c6b87f70798e19f8044a879b07"
+
+[[package]]
+name = "yog-codegen-java"
+version = "0.6.1"
+source = "git+https://github.com/F000NKKK/Yog-Mod-Loader.git?rev=174f39af1d78a7c6b87f70798e19f8044a879b07#174f39af1d78a7c6b87f70798e19f8044a879b07"
 dependencies = [
- "yog-codegen",
+ "yog-codegen 0.6.0 (git+https://github.com/F000NKKK/Yog-Mod-Loader.git?rev=174f39af1d78a7c6b87f70798e19f8044a879b07)",
 ]
 
 [[package]]
@@ -4969,7 +4973,15 @@ version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fec36b5aa403eec5923a1cfa2e65635f285e266c564abf23e0053cd9505e4420"
 dependencies = [
- "yog-codegen",
+ "yog-codegen 0.6.0 (registry+https://github.com/rust-lang/crates.io-index)",
+]
+
+[[package]]
+name = "yog-codegen-typescript"
+version = "0.6.0"
+source = "git+https://github.com/F000NKKK/Yog-Mod-Loader.git?rev=174f39af1d78a7c6b87f70798e19f8044a879b07#174f39af1d78a7c6b87f70798e19f8044a879b07"
+dependencies = [
+ "yog-codegen 0.6.0 (git+https://github.com/F000NKKK/Yog-Mod-Loader.git?rev=174f39af1d78a7c6b87f70798e19f8044a879b07)",
 ]
 
 [[package]]
@@ -4979,8 +4991,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "672caa1e2baafb7cb5be1b4e6a8b3fdc959a3e10e5f8e5b07915d389ef1558b9"
 dependencies = [
  "substrate-data",
- "yog-codegen",
- "yog-codegen-typescript",
+ "yog-codegen 0.6.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "yog-codegen-typescript 0.6.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "yog-ids",
  "yog-logging",
 ]
@@ -5067,8 +5079,8 @@ dependencies = [
  "tauri-plugin-window-state",
  "toml",
  "toml_edit",
- "yog-codegen",
- "yog-codegen-typescript",
+ "yog-codegen 0.6.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "yog-codegen-typescript 0.6.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "yog-data",
  "yog-debugger",
  "yog-home",
@@ -5080,13 +5092,12 @@ dependencies = [
 [[package]]
 name = "yog-ids"
 version = "0.11.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "adf770c3fd82f9bbfd5d60e3a8e0fad479e8f64fecd2aa7fa7e9cda138fc6270"
+source = "git+https://github.com/F000NKKK/Yog-Mod-Loader.git?rev=174f39af1d78a7c6b87f70798e19f8044a879b07#174f39af1d78a7c6b87f70798e19f8044a879b07"
 dependencies = [
  "const_format",
- "yog-codegen",
+ "yog-codegen 0.6.0 (git+https://github.com/F000NKKK/Yog-Mod-Loader.git?rev=174f39af1d78a7c6b87f70798e19f8044a879b07)",
  "yog-codegen-java",
- "yog-codegen-typescript",
+ "yog-codegen-typescript 0.6.0 (git+https://github.com/F000NKKK/Yog-Mod-Loader.git?rev=174f39af1d78a7c6b87f70798e19f8044a879b07)",
 ]
 
 [[package]]

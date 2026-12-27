@@ -12,6 +12,8 @@ pub fn plugin() -> TauriPlugin<Wry> {
             crate::project::path_commands::path_set_readonly,
             crate::project::path_commands::mod_manifest_read,
             crate::project::path_commands::mod_manifest_set,
+            crate::project::path_commands::script_target_read,
+            crate::project::path_commands::script_target_set,
             crate::project::project_commands::project_open,
             crate::project::project_commands::project_sdk_selection,
             crate::project::project_commands::project_close,

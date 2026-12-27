@@ -10,6 +10,8 @@ pub const DOMAIN: Domain = Domain {
         "path_set_readonly",
         "mod_manifest_read",
         "mod_manifest_set",
+        "script_target_read",
+        "script_target_set",
         "project_open",
         "project_sdk_selection",
         "project_close",

@@ -85,3 +85,8 @@ criterion = { version = "0.8", default-features = false, features = ["cargo_benc
 name = "backend"
 harness = false
 required-features = ["bench"]
+
+# Keep the editor and CLI on the same generated symbol catalog until the
+# next yog-ids Cargo release. This exact revision contains the target ids.
+[patch.crates-io]
+yog-ids = { git = "https://github.com/F000NKKK/Yog-Mod-Loader.git", rev = "174f39af1d78a7c6b87f70798e19f8044a879b07" }

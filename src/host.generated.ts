@@ -7,6 +7,8 @@ export const yog = {
     pathSetReadonly: { plugin: "yog-project", command: "path_set_readonly" },
     modManifestRead: { plugin: "yog-project", command: "mod_manifest_read" },
     modManifestSet: { plugin: "yog-project", command: "mod_manifest_set" },
+    scriptTargetRead: { plugin: "yog-project", command: "script_target_read" },
+    scriptTargetSet: { plugin: "yog-project", command: "script_target_set" },
     projectOpen: { plugin: "yog-project", command: "project_open" },
     projectSdkSelection: { plugin: "yog-project", command: "project_sdk_selection" },
     projectClose: { plugin: "yog-project", command: "project_close" },

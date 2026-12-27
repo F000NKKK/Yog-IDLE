@@ -50,3 +50,34 @@ pub(crate) fn mod_manifest_set(
     validate_within_roots(&state, &crate::project::manifest::path(&root))?;
     crate::project::properties::set_manifest_field(&root, &key, value)
 }
+
+/// Reads a project's default or an authored file's exact script target.
+#[tauri::command]
+pub(crate) fn script_target_read(
+    state: State<Workspace>,
+    project_root: String,
+    path: Option<String>,
+) -> Result<super::script_targets::TargetSelection, String> {
+    let root = Path::new(&project_root);
+    validate_within_roots(&state, &super::manifest::path(root))?;
+    if let Some(path) = path.as_deref() {
+        validate_within_roots(&state, Path::new(path))?;
+    }
+    super::script_targets::read(root, path.as_deref().map(Path::new))
+}
+
+/// Stores an explicit target, or removes the override to inherit Default.
+#[tauri::command]
+pub(crate) fn script_target_set(
+    state: State<Workspace>,
+    project_root: String,
+    path: Option<String>,
+    target: Option<String>,
+) -> Result<super::script_targets::TargetSelection, String> {
+    let root = Path::new(&project_root);
+    validate_within_roots(&state, &super::manifest::path(root))?;
+    if let Some(path) = path.as_deref() {
+        validate_within_roots(&state, Path::new(path))?;
+    }
+    super::script_targets::set(root, path.as_deref().map(Path::new), target.as_deref())
+}

@@ -29,6 +29,7 @@ import { renamePath, selectDocument, type IdeSelectionData } from "../app/ideSel
 import { parentOf, samePath, validateEntryName } from "../project/paths";
 import { files } from "../project/files";
 import { editManifest } from "../projectProperties/manifestHistory";
+import { isAuthoredScript, manifestPath, SCRIPT_TARGET_OPTIONS, targetOptionLabel, scriptTargets, type ScriptTargetSelection } from "../projectProperties/scriptTargets";
 import "./Properties.css";
 import { yog } from "../host.generated";
 
@@ -62,6 +63,8 @@ interface Loaded {
   selection: ShellSelection<IdeSelectionData>;
   info: PathInfo | null;
   manifest: Manifest | null;
+  scriptTarget: ScriptTargetSelection | null;
+  scriptError: string | null;
   /** Why `info`/`manifest` couldn't be read. */
   error: string | null;
 }
@@ -125,12 +128,15 @@ export function Properties() {
   const fileSelection = selection && selection.kind !== "multiple" && !isContext ? selection : null;
   const path = fileSelection ? fileSelection.data.path : null;
   const tab = path ? tabs.find((t) => t.path === path) : undefined;
+  const scriptRoot = path && project && isAuthoredScript(project.root, path) ? project.root : null;
+  const scriptManifest = scriptRoot ? manifestPath(scriptRoot) : null;
+  const manifestSavedText = scriptManifest ? tabs.find(t => samePath(t.path, scriptManifest))?.diskContent : undefined;
   // Saving the file changes its size and timestamp — re-read then too.
   const savedText = tab?.diskContent;
   const isFolder = !!path && !!loaded && samePath(loaded.selection.data.path,path) && loaded.info?.kind === "dir";
-  useWatchedFolders("properties-selection", path ? [parentOf(path), ...(isFolder ? [path] : [])] : []);
+  useWatchedFolders("properties-selection", path ? [parentOf(path), ...(isFolder ? [path] : []), ...(scriptRoot ? [scriptRoot] : [])] : []);
   useFilesChanged(paths => {
-    if (path && paths.some(changed => samePath(changed,path) || isFolder && samePath(parentOf(changed),path))) setReloads(n=>n+1);
+    if (path && paths.some(changed => samePath(changed,path) || isFolder && samePath(parentOf(changed),path) || !!scriptManifest && samePath(changed, scriptManifest))) setReloads(n=>n+1);
   });
   useEffect(()=>{
     const onFocus=()=>{ if(path) setReloads(n=>n+1); };
@@ -158,16 +164,22 @@ export function Properties() {
             error = String(err);
           }
         }
-        next = { selection, info, manifest, error };
+        let scriptTarget: ScriptTargetSelection | null = null;
+        let scriptError: string | null = null;
+        if (scriptRoot || info.isModProject) {
+          try { scriptTarget = await scriptTargets.read(scriptRoot ?? path, scriptRoot ? path : null); }
+          catch (err) { scriptError = String(err); }
+        }
+        next = { selection, info, manifest, error, scriptTarget, scriptError };
       } catch (err) {
-        next = { selection, info: null, manifest: null, error: String(err) };
+        next = { selection, info: null, manifest: null, error: String(err), scriptTarget: null, scriptError: null };
       }
       if (!cancelled) setLoaded(next);
     })();
     return () => {
       cancelled = true;
     };
-  }, [fileSelection, path, reloads, savedText]);
+  }, [fileSelection, path, reloads, savedText, scriptRoot, manifestSavedText]);
 
   if (!selection) return <PropertyGrid properties={[]} emptyLabel={t("Select a file or folder in Project Explorer, or click into an editor.")} />;
   if (isContext) {
@@ -208,6 +220,29 @@ export function Properties() {
 
   const properties: PropertyDescriptor[] = [];
   let objectType: string;
+  const selectedTargetRoot = info.kind === "file" ? scriptRoot : info.isModProject ? shownPath : null;
+  if (selectedTargetRoot && loaded.scriptTarget) {
+    const selection = loaded.scriptTarget;
+    const root = selectedTargetRoot;
+    properties.push({
+      id: "script.compilationTarget", name: t("Compilation Target"), category: t("Build"), kind: "enum",
+      value: selection.overrideTarget ?? "", options: SCRIPT_TARGET_OPTIONS,
+      optionLabel: value => targetOptionLabel(value, selection, info.kind === "file"),
+      description: t("Default inherits the project target; Shared compiles a plain model in both Rust and Java."),
+      onCommit: async value => {
+        if (tabs.some(tab => samePath(tab.path, manifestPath(root)) && tab.dirty))
+          return t("yog.toml has unsaved changes in the editor — save or discard them first.");
+        const next = await editManifest(PROPERTIES_HISTORY, root,
+          () => scriptTargets.set(root, info.kind === "file" ? shownPath : null, String(value)),
+          () => { reload(); void recheckDisk(); });
+        setLoaded(prev => prev?.selection === loaded.selection ? { ...prev, scriptTarget: next } : prev);
+        await recheckDisk();
+        return null;
+      },
+    });
+  } else if (selectedTargetRoot && loaded.scriptError) {
+    properties.push({ id: "script.compilationTarget", name: t("Compilation Target"), category: t("Build"), value: loaded.scriptError, readOnly: true });
+  }
 
   if (info.kind === "file") {
     objectType = t("File Properties");

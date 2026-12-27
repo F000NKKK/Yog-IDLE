@@ -1,5 +1,6 @@
 import { joinPath, pushDocumentStep, reportError, t } from "substrate-platform-ui";
 import { files } from "../project/files";
+import { file } from "../data/yogIds.generated";
 
 /**
  * Runs an edit of mod `root`'s yog.toml as a step of history `scope`: the
@@ -8,7 +9,7 @@ import { files } from "../project/files";
  * Properties, Properties) goes through here.
  */
 export async function editManifest<T>(scope: string, root: string, edit: () => Promise<T>, restored: () => void): Promise<T> {
-  const manifest = joinPath(root, "yog.toml");
+  const manifest = joinPath(root, file.MANIFEST);
   const before = await files.read(manifest);
   const result = await edit();
   const after = await files.read(manifest);
