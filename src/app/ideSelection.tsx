@@ -6,6 +6,7 @@
 import { activatePropertyContext, getCurrentSelection, renameProjectEntry, reportError, setSelection, t } from "substrate-platform-ui";
 import { isWithin, renamedPath } from "../project/paths";
 import { files } from "../project/files";
+import { assertTargetPathChange } from "../projectProperties/scriptTargets";
 
 export interface IdeSelectionData {
   path: string;
@@ -58,14 +59,14 @@ export function registerExplorerRenamed(refresh: ExplorerRenamed): () => void {
 /** One file/folder rename route for the explorer and Properties.
  * Substrate coordinates LSP edits with the native exclusive move. The
  * product only supplies the path and refreshes its tabs and selection. */
-export async function renamePath(root: string, path: string, newName: string, kind: "file" | "folder", pathRenamed: (from: string, to: string) => void): Promise<boolean> {
+export async function renamePath(root: string, path: string, newName: string, kind: "file" | "folder", pathRenamed: (from: string, to: string) => void, currentTabs: () => readonly { path: string; dirty: boolean }[] = () => []): Promise<boolean> {
   const to = renamedPath(path, newName);
   if (to === path) return false;
   if (to.toLowerCase() !== path.toLowerCase()) {
     const taken = await files.info(to).then(() => true, () => false);
     if (taken) throw new Error(t('"{name}" already exists.', { name: newName }));
   }
-  if (!await renameProjectEntry(root, { from: path, to, kind }, () => files.rename(path, to))) return false;
+  if (!await renameProjectEntry(root, { from: path, to, kind }, () => { assertTargetPathChange([path, to], currentTabs(), kind === "folder"); return files.rename(path, to); })) return false;
   pathRenamed(path, to);
   selectionPathRenamed(path, to);
   // A tree refresh failure is not a filesystem failure: the move has committed.

@@ -1,3 +1,5 @@
+import { useRef } from "react";
+import { assertTargetPathChange } from "../../../projectProperties/scriptTargets";
 // Copying, cutting, pasting and duplicating items.
 
 import { fileNameOf, type FileTreeNode, joinPath, t } from "substrate-platform-ui";
@@ -10,8 +12,10 @@ import type { ExplorerTargets } from "./useExplorerTargets";
 
 /** Copying, cutting, pasting and duplicating items. */
 export function useClipboardItems(explorerTreeView: ExplorerTreeView, explorerTargets: ExplorerTargets) {
-  const { tree, pathRenamed, setSelectedIds, setClipboardSeq } = explorerTreeView;
+  const { tree, tabs, pathRenamed, setSelectedIds, setClipboardSeq } = explorerTreeView;
   const { changedDisk, isRoot, folderOf, targetsOf, expand, takenNames } = explorerTargets;
+  const tabsRef = useRef(tabs);
+  tabsRef.current = tabs;
   async function transfer(paths: string[], folder: string, copy: boolean) {
     await attempt(copy ? t("Failed to copy") : t("Failed to move"), async () => {
       const taken = await takenNames(folder);
@@ -28,6 +32,7 @@ export function useClipboardItems(explorerTreeView: ExplorerTreeView, explorerTa
         const name = fileNameOf(from);
         if (taken.has(name.toLowerCase())) throw new Error(t('"{name}" already exists.', { name }));
         const to = joinPath(folder, name);
+        assertTargetPathChange([from, to], tabsRef.current, (await files.info(from)).kind === "dir");
         await files.rename(from, to);
         taken.add(name.toLowerCase());
         touched.add(parentOf(from));

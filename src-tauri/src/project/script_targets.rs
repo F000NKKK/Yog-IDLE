@@ -6,6 +6,8 @@ use serde::Serialize;
 use toml_edit::{DocumentMut, Item, Table, TableLike, Value};
 use yog_ids::{script_manifest, script_target};
 
+pub(crate) mod path_changes;
+
 #[derive(Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TargetSelection {
@@ -146,7 +148,12 @@ pub(crate) fn set(
     change(&mut doc, file.as_deref(), value)?;
     let after = doc.to_string();
     if before != after {
-        std::fs::write(&manifest, after).map_err(|e| format!("{}: {e}", manifest.display()))?;
+        substrate_workspace_fs::replace_text_batch(vec![substrate_workspace_fs::TextReplacement {
+            path: manifest,
+            expected: before,
+            replacement: after,
+        }])
+        .map_err(|e| e.to_string())?;
     }
     selection(&doc, file.as_deref())
 }

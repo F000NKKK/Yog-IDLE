@@ -46,3 +46,21 @@ export const scriptTargets = {
   read: (projectRoot: string, path: string | null) => invokeCommand<ScriptTargetSelection>(yog.project.scriptTargetRead, { projectRoot, path }),
   set: (projectRoot: string, path: string | null, target: string) => invokeCommand<ScriptTargetSelection>(yog.project.scriptTargetSet, { projectRoot, path, target: target || null }),
 };
+
+/** A file operation must not overwrite an open, unsaved manifest. */
+export function assertTargetPathChange(paths: readonly string[], tabs: readonly { path: string; dirty: boolean }[], isDirectory = true): void {
+  const norm = (value: string) => value.replace(/\\/g, "/").replace(/\/+$/, "");
+  for (const tab of tabs) {
+    if (!tab.dirty) continue;
+    const manifest = norm(tab.path);
+    const windows = /^[a-z]:\//i.test(manifest) || manifest.startsWith("//");
+    const normalize = (value: string) => windows ? norm(value).toLowerCase() : norm(value);
+    const suffix = normalize(`/${file.MANIFEST}`);
+    const match = normalize(manifest);
+    if (!match.endsWith(suffix)) continue;
+    const src = match.slice(0, -suffix.length) + "/" + normalize(project.SRC);
+    if (paths.some(path => (isDirectory || normalize(path).endsWith(`.${formats.script.ext}`)) && (normalize(path) === src || normalize(path).startsWith(src + "/")))) {
+      throw new Error(t("yog.toml has unsaved changes in the editor — save or discard them first."));
+    }
+  }
+}

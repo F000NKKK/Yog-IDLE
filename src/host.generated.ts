@@ -5,6 +5,8 @@ export const yog = {
   project: {
     pathInfo: { plugin: "yog-project", command: "path_info" },
     pathSetReadonly: { plugin: "yog-project", command: "path_set_readonly" },
+    pathRename: { plugin: "yog-project", command: "path_rename" },
+    pathRemove: { plugin: "yog-project", command: "path_remove" },
     modManifestRead: { plugin: "yog-project", command: "mod_manifest_read" },
     modManifestSet: { plugin: "yog-project", command: "mod_manifest_set" },
     scriptTargetRead: { plugin: "yog-project", command: "script_target_read" },

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   activatePropertyContext,
   extensionOf,
@@ -119,6 +119,8 @@ export function Properties() {
   useLocale();
   const selection = useSelection<IdeSelectionData>();
   const { tabs, pathRenamed, recheckDisk } = useOpenFiles();
+  const tabsRef = useRef(tabs);
+  tabsRef.current = tabs;
   const { project } = useProject();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [reloads, setReloads] = useState(0);
@@ -210,11 +212,11 @@ export function Properties() {
   const rename = async (value: unknown) => {
     const to = String(value).trim();
     const from = fileNameOf(shownPath);
-    if (!project || !await renamePath(project.root, shownPath, to, info.kind === "dir" ? "folder" : "file", pathRenamed)) return;
+    if (!project || !await renamePath(project.root, shownPath, to, info.kind === "dir" ? "folder" : "file", pathRenamed, () => tabsRef.current)) return;
     const renamed = joinPath(shownPath.replace(/[/\\][^/\\]*$/, ""), to);
     pushDocumentStep(PROPERTIES_HISTORY, {
-      undo: () => void renamePath(project.root, renamed, from, info.kind === "dir" ? "folder" : "file", pathRenamed).catch((e) => reportError(String(e))),
-      redo: () => void renamePath(project.root, shownPath, to, info.kind === "dir" ? "folder" : "file", pathRenamed).catch((e) => reportError(String(e))),
+      undo: () => void renamePath(project.root, renamed, from, info.kind === "dir" ? "folder" : "file", pathRenamed, () => tabsRef.current).catch((e) => reportError(String(e))),
+      redo: () => void renamePath(project.root, shownPath, to, info.kind === "dir" ? "folder" : "file", pathRenamed, () => tabsRef.current).catch((e) => reportError(String(e))),
     });
   };
 

@@ -30,6 +30,10 @@ export interface PathInfo {
 
 export const files = {
   ...hostFiles,
+  /** A source move also moves any exact compilation target overrides. */
+  rename: (from: string, to: string) => invokeCommand<void>(yog.project.pathRename, { from, to }),
+  /** Deleting a source removes its compilation target override. */
+  remove: (path: string) => invokeCommand<void>(yog.project.pathRemove, { path }),
   read: (path: string): Promise<string> => (isDataFile(path) ? cli<string>(serveMethod.SOURCE_READ, { path }) : hostFiles.read(path)),
   /** Writes `contents`; a Yog format's file binary — rejects with `{ message, line, col }` if its text doesn't parse. */
   write: (path: string, contents: string): Promise<void> =>

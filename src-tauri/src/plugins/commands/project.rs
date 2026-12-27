@@ -8,6 +8,8 @@ pub const DOMAIN: Domain = Domain {
     commands: &[
         "path_info",
         "path_set_readonly",
+        "path_rename",
+        "path_remove",
         "mod_manifest_read",
         "mod_manifest_set",
         "script_target_read",

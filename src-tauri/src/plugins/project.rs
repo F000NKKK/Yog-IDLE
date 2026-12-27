@@ -10,6 +10,8 @@ pub fn plugin() -> TauriPlugin<Wry> {
         .invoke_handler(tauri::generate_handler![
             crate::project::path_commands::path_info,
             crate::project::path_commands::path_set_readonly,
+            crate::project::path_commands::path_rename,
+            crate::project::path_commands::path_remove,
             crate::project::path_commands::mod_manifest_read,
             crate::project::path_commands::mod_manifest_set,
             crate::project::path_commands::script_target_read,

@@ -81,3 +81,19 @@ pub(crate) fn script_target_set(
     }
     super::script_targets::set(root, path.as_deref().map(Path::new), target.as_deref())
 }
+
+/// Exclusive filesystem move, including any exact source target keys.
+#[tauri::command]
+pub(crate) fn path_rename(state: State<Workspace>, from: String, to: String) -> Result<(), String> {
+    super::script_targets::path_changes::rename(Path::new(&from), Path::new(&to), |path| {
+        validate_within_roots(&state, path)
+    })
+}
+
+/// Remove the confirmed entry and its source target overrides.
+#[tauri::command]
+pub(crate) fn path_remove(state: State<Workspace>, path: String) -> Result<(), String> {
+    super::script_targets::path_changes::remove(Path::new(&path), |path| {
+        validate_within_roots(&state, path)
+    })
+}
