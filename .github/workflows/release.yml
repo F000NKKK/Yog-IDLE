@@ -50,19 +50,28 @@ jobs:
           import json, re, sys, urllib.request
           from pathlib import Path
           requirements = json.loads(Path(sys.argv[1]).read_text())["requires"]
-          for component, crate in {
-              "yog.cli": "yog-cli",
-              "yog.script.analyzer": "yog-script-analyzer",
-              "yog.script.generator": "yog-script-generator",
-              "yog.script.compiler": "yog-script-compiler",
-          }.items():
-              version = re.fullmatch(r">=(\d+\.\d+\.\d+), <\d+\.\d+\.\d+", requirements[component])[1]
+          # The minimum versions stay compatible for existing installations.
+          # The exact SDK tested against this source must also be public before
+          # Stable or Nightly can be drafted.
+          reviewed = {
+              "yog.cli": ("yog-cli", "0.64.1"),
+              "yog.script.analyzer": ("yog-script-analyzer", "0.2.1"),
+              "yog.script.generator": ("yog-script-generator", "0.2.1"),
+              "yog.script.compiler": ("yog-script-compiler", "0.2.1"),
+          }
+          expected = {"yog-script-toolchain": {"0.64.1"}}
+          for component, (crate, reviewed_version) in reviewed.items():
+              minimum = re.fullmatch(r">=(\d+\.\d+\.\d+), <\d+\.\d+\.\d+", requirements[component])[1]
+              expected[crate] = {minimum, reviewed_version}
+          for crate, versions in expected.items():
               request = urllib.request.Request(f"https://index.crates.io/{crate[:2]}/{crate[2:4]}/{crate}", headers={"User-Agent": "Yog-IDLE-release/1.0"})
               with urllib.request.urlopen(request, timeout=30) as reply:
                   rows = [json.loads(line) for line in reply if line.strip()]
-              if not any(row["vers"] == version and not row["yanked"] for row in rows):
-                  raise SystemExit(f"Required {crate} {version} is not publicly available")
-              print(f"Verified {crate} {version}")
+              published = {row["vers"] for row in rows if not row["yanked"]}
+              for version in sorted(versions):
+                  if version not in published:
+                      raise SystemExit(f"Required {crate} {version} is not publicly available")
+                  print(f"Verified {crate} {version}")
           PY
       - name: Validate source and prepare release draft
         id: prepare
