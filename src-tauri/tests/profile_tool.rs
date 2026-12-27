@@ -302,6 +302,26 @@ fn response_reader_reports_the_missing_id_at_eof() {
     read_lsp_response(&mut &b""[..], 2);
 }
 
+/// Read the identity of the actual CI binary; a pinned test version would
+/// silently exercise the wrong SDK after the reviewed toolchain is updated.
+fn executable_version(path: &Path, program: &str) -> String {
+    let output = Command::new(path).arg("--version").output().unwrap();
+    assert!(output.status.success());
+    let banner = std::str::from_utf8(&output.stdout).unwrap().trim_end();
+    let version = banner
+        .strip_prefix(program)
+        .and_then(|s| s.strip_prefix(' '))
+        .unwrap();
+    let parts: Vec<_> = version.split('.').collect();
+    assert_eq!(parts.len(), 3);
+    assert!(
+        parts
+            .iter()
+            .all(|part| part.parse::<u32>().is_ok_and(|v| v.to_string() == *part))
+    );
+    version.into()
+}
+
 #[test]
 #[ignore = "requires actual CLI, workers and analyzer supplied by CI"]
 fn selected_analyzer_exchanges_real_lsp_frames() {
@@ -318,7 +338,9 @@ fn selected_analyzer_exchanges_real_lsp_frames() {
     let uri = tauri::Url::from_file_path(&file).unwrap().to_string();
     let cli = analyzer.with_file_name(format!("yog{}", std::env::consts::EXE_SUFFIX));
     assert!(cli.is_file());
-    fixture.select_tools("0.63.1", &cli, "0.1.4", &analyzer);
+    let cli_version = executable_version(&cli, "yog");
+    let analyzer_version = executable_version(&analyzer, "yog-script-analyzer");
+    fixture.select_tools(&cli_version, &cli, &analyzer_version, &analyzer);
     // The global profile contains a newer stand-in analyzer; the project's
     // SDK must use the exact real analyzer and shared independent workers.
     use yog_home::{
@@ -326,7 +348,9 @@ fn selected_analyzer_exchanges_real_lsp_frames() {
         components::{Components, Installed},
     };
     let home = Home::at(fixture.0.clone());
-    let alternate = fixture.program("two");
+    let alternate = fixture.program("future");
+    let alternate_version = executable_version(&alternate, "yog-script-analyzer");
+    assert_ne!(alternate_version, analyzer_version);
     let rust_bin = std::env::split_paths(&std::env::var_os("PATH").unwrap())
         .find(|dir| {
             ["rustup", "rustc", "cargo"].iter().all(|tool| {
@@ -336,23 +360,27 @@ fn selected_analyzer_exchanges_real_lsp_frames() {
         })
         .expect("Rustup proxy directory");
     let sibling = |name| analyzer.with_file_name(format!("{name}{}", std::env::consts::EXE_SUFFIX));
+    let generator = sibling("yog-script-generator");
+    let compiler = sibling("yog-script-compiler");
+    let generator_version = executable_version(&generator, "yog-script-generator");
+    let compiler_version = executable_version(&compiler, "yog-script-compiler");
     let sdk_dir = home.component_dir("yog.sdk.toolchain", "1.0.0");
     std::fs::create_dir_all(&sdk_dir).unwrap();
     let mut inventory = Components::default();
     for (id, version, path) in [
-        ("yog.cli", "0.63.1", cli.clone()),
-        ("yog.script.analyzer", "0.1.4", analyzer.clone()),
-        ("yog.script.analyzer", "0.1.5", alternate),
+        ("yog.cli", cli_version.as_str(), cli.clone()),
+        (
+            "yog.script.analyzer",
+            analyzer_version.as_str(),
+            analyzer.clone(),
+        ),
+        ("yog.script.analyzer", alternate_version.as_str(), alternate),
         (
             "yog.script.generator",
-            "0.1.1",
-            sibling("yog-script-generator"),
+            generator_version.as_str(),
+            generator,
         ),
-        (
-            "yog.script.compiler",
-            "0.1.1",
-            sibling("yog-script-compiler"),
-        ),
+        ("yog.script.compiler", compiler_version.as_str(), compiler),
         ("rust.toolchain", "1.100.0", rust_bin),
         ("yog.sdk.toolchain", "1.0.0", sdk_dir.clone()),
     ] {
@@ -368,13 +396,49 @@ fn selected_analyzer_exchanges_real_lsp_frames() {
     }
     inventory.write(&home.components_file()).unwrap();
     let receipt = std::fs::read_to_string(home.root().join(yog_home::profile::FILE)).unwrap();
-    std::fs::write(home.root().join(yog_home::profile::FILE), receipt.replace("'yog.script.analyzer' = ['0.1.4']", "'yog.script.analyzer' = ['0.1.4', '0.1.5']\n'yog.script.generator' = ['0.1.1']\n'yog.script.compiler' = ['0.1.1']\n'rust.toolchain' = ['1.100.0']\n'yog.sdk.toolchain' = ['1.0.0']")).unwrap();
-    std::fs::write(sdk_dir.join("sdk.toml"), "schema = 1\nversion = '1.0.0'\nprotocol = 1\n[components]\n'yog.cli' = '0.63.1'\n'yog.script.analyzer' = '0.1.4'\n'yog.script.generator' = '0.1.1'\n'yog.script.compiler' = '0.1.1'\n'rust.toolchain' = '1.100.0'\n").unwrap();
+    let original = format!("'yog.script.analyzer' = ['{analyzer_version}']");
+    let sdk_pins = format!(
+        "'yog.script.analyzer' = ['{analyzer_version}', '{alternate_version}']\n'yog.script.generator' = ['{generator_version}']\n'yog.script.compiler' = ['{compiler_version}']\n'rust.toolchain' = ['1.100.0']\n'yog.sdk.toolchain' = ['1.0.0']"
+    );
+    assert!(receipt.contains(&original));
+    std::fs::write(
+        home.root().join(yog_home::profile::FILE),
+        receipt.replace(&original, &sdk_pins),
+    )
+    .unwrap();
+    std::fs::write(sdk_dir.join("sdk.toml"), format!("schema = 1\nversion = '1.0.0'\nprotocol = 1\n[components]\n'yog.cli' = '{cli_version}'\n'yog.script.analyzer' = '{analyzer_version}'\n'yog.script.generator' = '{generator_version}'\n'yog.script.compiler' = '{compiler_version}'\n'rust.toolchain' = '1.100.0'\n")).unwrap();
     std::fs::write(
         project.join("yog.toml"),
         "[mod]\nid = 'probe'\n[sdk]\nversion = '1.0.0'\n",
     )
     .unwrap();
+
+    // Exercise the absolute, profile-selected CLI through IDLE's native
+    // child entrypoint before attempting LSP. No global cargo tools are on
+    // this child's PATH. This also pins the worker protocol seen by IDLE.
+    let output = fixture
+        .command_for(&fixture.0, "yog")
+        .args(["tools", "sdk", "--json"])
+        .current_dir(&project)
+        .stderr(Stdio::piped())
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["protocol"], 1);
+    for (id, version) in [
+        ("yog.cli", cli_version.as_str()),
+        ("yog.script.analyzer", analyzer_version.as_str()),
+        ("yog.script.generator", generator_version.as_str()),
+        ("yog.script.compiler", compiler_version.as_str()),
+    ] {
+        assert_eq!(report["components"][id], version);
+    }
+    assert_eq!(report["components"]["rust.toolchain"], "1.100.0");
 
     struct Stop<'a> {
         cli: &'a Path,
@@ -429,7 +493,7 @@ fn selected_analyzer_exchanges_real_lsp_frames() {
     drop(stdin);
     assert!(child.wait().unwrap().success());
     let response = |id| &replies[&id];
-    assert_eq!(response(1)["serverInfo"]["version"], "0.1.4");
+    assert_eq!(response(1)["serverInfo"]["version"], analyzer_version);
     assert_eq!(response(1)["capabilities"]["typeHierarchyProvider"], true);
     assert!(!response(2)["data"].as_array().unwrap().is_empty());
     assert!(!response(3).as_array().unwrap().is_empty());

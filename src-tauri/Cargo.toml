@@ -1,6 +1,6 @@
 [package]
 name = "yog-idle-tauri"
-version = "2.12.0"
+version = "2.12.1"
 description = "Visual UI editor for Yog mods — live preview into a running Minecraft client."
 authors = ["F000NK"]
 edition = "2024"
@@ -63,16 +63,16 @@ tauri-plugin-window-state = "2"
 # Generated TypeScript of Yog's ids, and the one `yog` program name.
 yog-ids = "0.11.1"
 # Yog's home on the machine (~/.yog): where its local patch is.
-yog-home = "0.12.0"
+yog-home = "0.12.3"
 # The running game's control channel (hot reload, the mods it runs): every platform.
 yog-hot-reload = "0.11.0"
 # What the CLI service (`yog serve`) and the backend say: binary Yog Data.
-yog-data = "0.15.0"
+yog-data = "0.15.1"
 # What `#[derive(Schema)]` expands to.
 substrate-data = "0.4.0"
 # The native debugger (Linux, Windows, macOS) and the natives' debug info.
-yog-symbols = "=0.14.1"
-yog-debugger = "=0.20.1"
+yog-symbols = "=0.14.2"
+yog-debugger = "=0.21.0"
 
 [features]
 # The benches' entry points into the backend (`src/bench.rs`).

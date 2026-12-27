@@ -32,15 +32,22 @@ export XDG_RUNTIME_DIR="$scratch/runtime" GDK_BACKEND=x11 LANG=C.UTF-8
 export RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}"
 export HOME="$scratch/home" XDG_CONFIG_HOME="$scratch/config" XDG_DATA_HOME="$scratch/data" XDG_CACHE_HOME="$scratch/cache" YOG_HOME="$scratch/yog"
 python3 - "$product" "$cli" "$analyzer" <<'PY2'
-import json, os, sys
+import json, os, re, subprocess, sys
 from pathlib import Path
 product, cli, analyzer = sys.argv[1:]
 assert product in ("yog.idle", "yog.idle.nightly")
+def tool_version(path, program):
+    banner = subprocess.check_output([path, "--version"], text=True).strip()
+    match = re.fullmatch(re.escape(program) + r" (\d+\.\d+\.\d+)", banner)
+    assert match, f"Unexpected {program} version banner: {banner!r}"
+    return match.group(1)
+cli_version = tool_version(cli, "yog")
+analyzer_version = tool_version(analyzer, "yog-script-analyzer")
 receipt = (
-    f"[selections.'{product}'.versions]\n'yog.cli' = ['0.63.1']\n'yog.script.analyzer' = ['0.1.4']\n"
-    f"[[external.'{product}']]\nid = 'yog.cli'\nversion = '0.63.1'\n"
+    f"[selections.'{product}'.versions]\n'yog.cli' = ['{cli_version}']\n'yog.script.analyzer' = ['{analyzer_version}']\n"
+    f"[[external.'{product}']]\nid = 'yog.cli'\nversion = '{cli_version}'\n"
     f"path = {json.dumps(cli)}\n"
-    f"[[external.'{product}']]\nid = 'yog.script.analyzer'\nversion = '0.1.4'\n"
+    f"[[external.'{product}']]\nid = 'yog.script.analyzer'\nversion = '{analyzer_version}'\n"
     f"path = {json.dumps(analyzer)}\n"
 )
 Path(os.environ["YOG_HOME"], "component-ownership.toml").write_text(receipt)

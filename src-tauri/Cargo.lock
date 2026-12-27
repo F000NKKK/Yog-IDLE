@@ -1965,9 +1965,9 @@ checksum = "f9f8bd3e56ce4dfc153cf470fffbfa98c7620958b312ca5c3a4b8d5181fd13c6"
 
 [[package]]
 name = "mach2"
-version = "0.7.0"
+version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b0d28e293f2b8c9d2b2d1c0193bd3c1cbdc0d2cf396888dc01162f7cf9d6c3f3"
+checksum = "173eb56ebc9c6be115dcacdefc557bd5f7d3692ea44e98dcfc0bd257c6292ab9"
 
 [[package]]
 name = "markup5ever"
@@ -2032,9 +2032,9 @@ dependencies = [
 
 [[package]]
 name = "mio"
-version = "1.2.4"
+version = "1.2.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1788edb87fdc09c7e26304471e2f5be8cdefb1b6930d6e3985fc02ff53bf86ee"
+checksum = "2cdc282e00476816b4c0672d24e3cbf09caf9fef4916d8910fd9ffcefaebdc0b"
 dependencies = [
  "libc",
  "log",
@@ -4072,16 +4072,28 @@ dependencies = [
 
 [[package]]
 name = "tokio"
-version = "1.54.1"
+version = "1.55.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b52fd3255258d26fac7264ab5a76b53c13367136dc011d3d6ad4f8ed070396a3"
+checksum = "ecb21a858e7bdbe77dd1bc4a733743458aa1264d26f127ee7de297c57de2af1e"
 dependencies = [
  "bytes",
  "libc",
  "mio",
  "pin-project-lite",
  "socket2",
- "windows-sys 0.61.2",
+ "tokio-macros",
+ "windows-link 0.101.0",
+]
+
+[[package]]
+name = "tokio-macros"
+version = "2.7.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "78773a2a397f451582ce068015985c33193cf6dea8b74d2a639fe457b2f07b0e"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.9",
 ]
 
 [[package]]
@@ -4962,9 +4974,9 @@ dependencies = [
 
 [[package]]
 name = "yog-data"
-version = "0.15.0"
+version = "0.15.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b154e4564834a83804d188cb3cf00b6044d68d931bb080bc3a74984a8fb070ac"
+checksum = "672caa1e2baafb7cb5be1b4e6a8b3fdc959a3e10e5f8e5b07915d389ef1558b9"
 dependencies = [
  "substrate-data",
  "yog-codegen",
@@ -4975,9 +4987,9 @@ dependencies = [
 
 [[package]]
 name = "yog-debugger"
-version = "0.20.1"
+version = "0.21.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c671fb8e05ea4b54fab7481e36dd48140fafe92665d803ae36b7f2cf6f69ee9f"
+checksum = "92c8e4e93a08a50ac35e54da1e2fa973a2aa762cf09f1f0991c4af9e36023ba8"
 dependencies = [
  "iced-x86",
  "libc",
@@ -4993,9 +5005,9 @@ dependencies = [
 
 [[package]]
 name = "yog-home"
-version = "0.12.0"
+version = "0.12.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9bb101c74027a4a4ab3b419214f4b9ced313744a608b2dbf35b8bdb6051252e8"
+checksum = "49fa22856f5b8fbec0b0917065bc292791312e2de827c9a955914133e961bb01"
 dependencies = [
  "dirs",
  "semver",
@@ -5022,7 +5034,7 @@ dependencies = [
 
 [[package]]
 name = "yog-idle-tauri"
-version = "2.12.0"
+version = "2.12.1"
 dependencies = [
  "criterion",
  "dirs",
@@ -5079,18 +5091,30 @@ dependencies = [
 
 [[package]]
 name = "yog-logging"
-version = "0.8.0"
+version = "0.9.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9e5912efcb15b177f2d0662dde482504e0dd7cad316b2fcbb613b855fab93e95"
+checksum = "e8062fd3658bad0f2e5fe0fd3a745d86b7681d5fdde0248b2c1d56f826c78886"
 dependencies = [
+ "tokio",
+ "yog-script-runtime",
+ "yog-sync",
+]
+
+[[package]]
+name = "yog-script-runtime"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a09d918b3b1448c18460b835c30548de255feb5914686397b36d667dc73979af"
+dependencies = [
+ "tokio",
  "yog-sync",
 ]
 
 [[package]]
 name = "yog-symbols"
-version = "0.14.1"
+version = "0.14.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bc59f60101f2c11c6c5e5895c298482e3620dd8c02b5f85b850a64cb5c260948"
+checksum = "1ccae253dc79b34e41a8c8255a3a288d7d912fc998a697935c2bc4b9bb65b302"
 dependencies = [
  "addr2line",
  "gimli",

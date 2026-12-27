@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.12.1]
+
+- Refresh the embedded Yog Script grammar and reviewed toolchain integration to the Loader 0.7.0-beta.14 source. The build and editor acceptance checks use CLI 0.64.1 and the independent Analyzer, Generator and Compiler 0.2.1.
+- Refresh the Rust backend's project-home, data and debugger dependencies to the compatible published SDK versions: yog-home 0.12.3, yog-data 0.15.1, yog-debugger 0.21.0 and yog-symbols 0.14.2.
+- Profile and native packaging tests now bind the exact versions reported by the selected executables rather than hardcoding one test toolchain. The existing protocol-1 SDK window remains compatible with CLI 0.63.1–0.64.x and workers 0.1.x–0.2.x subject to the published minimum versions. An update to the latest SDK is not mandatory.
+- Stable and Nightly remain independent installations, with distinct identities and icons. This update preserves configuration, project SDK selection and generated-code inspection from 2.12.0. Packages are built from the same reviewed source.
+
+[Release notes](docs/releases/2.12.1.md).
+
 ## [2.12.0]
 
 - **Machine-local settings:** IDLE initializes a missing `~/.yog/local.toml` without overwriting an existing file. Open and save it from the Debug properties page, or change the Loader SDK path, JDK homes and launch environment in **Tools → Options → Build**. Changes preserve unrelated configuration and comments; errors are readable rather than `[object Object]`.
