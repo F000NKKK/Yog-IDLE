@@ -2,6 +2,10 @@
 # Launch the actual packaged app on a fresh X11 display and save a startup
 # screenshot. The profile transport tests separately validate LSP operation.
 set -euo pipefail
+# Check the actual X11 inspection tools before starting processes or polling.
+for tool in xprop xwininfo xdotool import openbox; do
+  command -v "$tool" >/dev/null || { echo "Missing native smoke test dependency: $tool" >&2; exit 127; }
+done
 binary="$(realpath "$1")"
 product="$2"
 cli="$(realpath "$3")"

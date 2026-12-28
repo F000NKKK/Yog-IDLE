@@ -124,7 +124,7 @@ jobs:
       - name: Linux Tauri build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xvfb xauth xdotool imagemagick openbox dbus-x11
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xvfb xauth x11-utils xdotool imagemagick openbox dbus-x11
 
       - name: Check IDLE Rust targets and benchmarks
         working-directory: yog/Yog-IDLE/src-tauri
