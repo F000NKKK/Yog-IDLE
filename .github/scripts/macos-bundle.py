@@ -31,7 +31,8 @@ def config(path):
     # This packager is deliberately not a replacement for the general Tauri
     # bundler. Refuse configuration that would need additional resources,
     # frameworks, custom plist merging, runtime sidecars, or signing policies.
-    require(set(bundle) <= {"active", "targets", "icon", "macOS"},
+    # Linux-specific desktop integration is not consumed by a macOS bundle.
+    require(set(bundle) <= {"active", "targets", "icon", "macOS", "linux"},
             "unsupported bundle settings; extend the packager or use native Tauri")
     require(bundle.get("active") is True, "application packaging must be enabled")
     require(bundle["targets"] == "all" or "app" in bundle["targets"], "the macOS application target must be enabled")

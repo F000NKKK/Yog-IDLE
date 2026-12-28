@@ -21,8 +21,10 @@ fi
 # native CLI. The custom-protocol feature embeds the built frontend.
 export TAURI_CONFIG=$(jq -c . "$config")
 export COMPILE_TESTS="$compile_tests"
-export APP_MACOS_MIN=$(python3 .github/scripts/macos-bundle.py --config "$config" --minimum x86_64)
-export APP_MACOS_ARM_MIN=$(python3 .github/scripts/macos-bundle.py --config "$config" --minimum arm64)
+APP_MACOS_MIN=$(python3 .github/scripts/macos-bundle.py --config "$config" --minimum x86_64)
+APP_MACOS_ARM_MIN=$(python3 .github/scripts/macos-bundle.py --config "$config" --minimum arm64)
+[[ -n "$APP_MACOS_MIN" && -n "$APP_MACOS_ARM_MIN" ]]
+export APP_MACOS_MIN APP_MACOS_ARM_MIN
 test -s dist/index.html
 # Official rust-cross 0.25 linux/amd64 image, including SDKROOT, as
 # used by the Installer verification pipeline.

@@ -116,7 +116,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: c7c362e3b9ad24c72239ced8d2b1e4db55f01328 # reviewed syntax package; published CLI checked separately
+          ref: dac462881bb98697d0eafc63bb59f656101a0888 # reviewed syntax package; published CLI checked separately
           path: yog/Yog-Mod-Loader
 
       - name: Linux libraries
@@ -196,7 +196,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: c7c362e3b9ad24c72239ced8d2b1e4db55f01328 # reviewed syntax package; published CLI checked separately
+          ref: dac462881bb98697d0eafc63bb59f656101a0888 # reviewed syntax package; published CLI checked separately
           path: yog/Yog-Mod-Loader
           persist-credentials: false
 

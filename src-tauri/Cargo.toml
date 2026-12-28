@@ -83,6 +83,7 @@ glib = "0.22.11"
 bench = ["dep:substrate-git-domain"]
 
 [dev-dependencies]
+tempfile = "3"
 criterion = { version = "0.8", default-features = false, features = ["cargo_bench_support"] }
 
 [[bench]]
@@ -93,4 +94,4 @@ required-features = ["bench"]
 # Keep the editor and CLI on the exact reviewed SDK symbol catalog.
 # This source revision matches the Yog Loader beta.16 release candidate.
 [patch.crates-io]
-yog-ids = { git = "https://github.com/F000NKKK/Yog-Mod-Loader.git", rev = "c7c362e3b9ad24c72239ced8d2b1e4db55f01328" }
+yog-ids = { git = "https://github.com/F000NKKK/Yog-Mod-Loader.git", rev = "dac462881bb98697d0eafc63bb59f656101a0888" }
