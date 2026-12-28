@@ -9,7 +9,7 @@ if [[ "$GITHUB_REF_TYPE" == tag ]]; then
 else
   [[ "$GITHUB_REF_TYPE" == branch && "$GITHUB_REF_NAME" == master && "${GITHUB_EVENT_NAME:-}" == push ]]
   [[ "${GITHUB_SHA:-}" == "$source_sha" ]]
-  # A paired release uses source -> control -> Stable -> Nightly. A Nightly-only
+  # A paired release uses source -> [control] -> Stable -> Nightly. A Nightly-only
   # request instead explicitly selects source -> control -> Nightly. Neither
   # path permits application or metadata changes after the verified source.
   request=binary-release-request.json
@@ -66,7 +66,8 @@ else
     [[ "$(git rev-list --parents -n1 "$control_sha")" == "$control_sha $verified_sha" ]]
   fi
   corrections=0
-  until [[ "$(git rev-list --parents -n1 "$control_sha")" == "$control_sha $verified_sha" ]]; do
+  # A directly reviewed source needs no intervening control-only edit.
+  until [[ "$control_sha" == "$verified_sha" || "$(git rev-list --parents -n1 "$control_sha")" == "$control_sha $verified_sha" ]]; do
     corrections=$((corrections + 1))
     (( corrections <= 2 ))
     failed_sha=$(git rev-parse "$control_sha^")
@@ -84,7 +85,9 @@ else
       | jq -e --arg sha "$failed_sha" '.workflow_runs | any(.head_sha == $sha and .conclusion == "failure" and .event == "push")' >/dev/null
     control_sha="$original_control"
   done
-  control_changes_only "$verified_sha" "$control_sha"
+  if [[ "$control_sha" != "$verified_sha" ]]; then
+    control_changes_only "$verified_sha" "$control_sha"
+  fi
   source_sha="$verified_sha"
   request_mode=true
   if [[ "$release_prerelease" == true && "$nightly_only" == false ]]; then

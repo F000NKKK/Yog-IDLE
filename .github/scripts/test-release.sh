@@ -226,6 +226,32 @@ request() {
   git commit --quiet -m request
   export GITHUB_SHA=$(git rev-parse HEAD)
 }
+# A Stable request immediately following the exact verified source has no
+# unreviewed content or mandatory no-op control commit. Recovery of a failed
+# direct request still requires an allowlisted correction and failed run.
+git checkout --quiet --detach "$MOCK_SHA"
+request "$MOCK_SHA" "$MOCK_SHA" v1.2.3 true
+if MOCK_CI=failure gate; then echo 'unverified direct source accepted' >&2; exit 1; fi
+[[ ! -e "$MOCK_STATE" ]]
+direct_request=$(git rev-parse HEAD)
+gate
+grep -Fx "source_sha=$MOCK_SHA" "$GITHUB_OUTPUT"
+rm "$MOCK_STATE" "$MOCK_WAITS"
+[[ ! -e "$MOCK_TAG_CREATES" ]]
+mkdir -p .github/workflows
+printf 'direct request correction\n' > .github/workflows/release.yml
+git add .github/workflows/release.yml
+git commit --quiet -m direct-request-correction
+direct_control=$(git rev-parse HEAD)
+request "$MOCK_SHA" "$direct_control" v1.2.3 true
+if MOCK_FAILED_SHA="$direct_request" MOCK_FAILED_CONCLUSION=success gate; then echo 'nonfailed direct recovery accepted' >&2; exit 1; fi
+if MOCK_FAILED_SHA="$MOCK_SHA" gate; then echo 'unrelated direct failure accepted' >&2; exit 1; fi
+[[ ! -e "$MOCK_STATE" ]]
+MOCK_FAILED_SHA="$direct_request" gate
+grep -Fx "source_sha=$MOCK_SHA" "$GITHUB_OUTPUT"
+rm "$MOCK_STATE" "$MOCK_WAITS"
+[[ ! -e "$MOCK_TAG_CREATES" ]]
+git checkout --quiet --detach "$control_sha"
 # Missing approval and stale/forged SHA must not create either a tag or draft.
 request "$MOCK_SHA" "$control_sha" v1.2.3 false
 if gate; then echo 'unapproved request accepted' >&2; exit 1; fi
