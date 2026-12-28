@@ -44,6 +44,21 @@
     "macOS": {
       "entitlements": "Entitlements.plist",
       "signingIdentity": "-"
+    },
+    "linux": {
+      "deb": {
+        "desktopTemplate": "desktop/yog.idle.desktop",
+        "files": {
+          "/usr/share/applications/yog.idle.desktop": "desktop/yog.idle.desktop",
+          "/usr/share/applications/Yog IDLE.desktop": "desktop/yog.idle.legacy.desktop"
+        }
+      },
+      "rpm": {
+        "desktopTemplate": "desktop/yog.idle.legacy.desktop",
+        "files": {
+          "/usr/share/applications/yog.idle.desktop": "desktop/yog.idle.desktop"
+        }
+      }
     }
   },
   "mainBinaryName": "yog-idle"

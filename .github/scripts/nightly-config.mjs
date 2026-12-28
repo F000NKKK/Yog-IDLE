@@ -21,13 +21,36 @@ export function nightlyConfig(stable, tag) {
     }
     return `icons/nightly/${asset.slice("icons/".length)}`;
   });
+  // The Linux native program ID is the product identifier without "dev.".
+  // Keep the canonical menu entry and hidden legacy package alias separate
+  // for both channels; never transform paths outside these desktop entries.
+  const stableId = stable.identifier.replace(/^dev\./, "");
+  const nightlyId = `${stableId}.nightly`;
+  const paths = new Map([
+    [`desktop/${stableId}.desktop`, `desktop/${nightlyId}.desktop`],
+    [`desktop/${stableId}.legacy.desktop`, `desktop/${nightlyId}.legacy.desktop`],
+    [`/usr/share/applications/${stableId}.desktop`, `/usr/share/applications/${nightlyId}.desktop`],
+    [`/usr/share/applications/${stable.productName}.desktop`, `/usr/share/applications/${name}.desktop`],
+  ]);
+  const rewrite = (path) => paths.get(path) ?? path;
+  const linux = stable.bundle.linux;
+  const rewritePackage = (pkg) => ({
+    ...pkg,
+    ...(pkg.desktopTemplate && { desktopTemplate: rewrite(pkg.desktopTemplate) }),
+    ...(pkg.files && { files: Object.fromEntries(Object.entries(pkg.files).map(([destination, source]) => [rewrite(destination), rewrite(source)])) }),
+  });
+  const nightlyLinux = linux && {
+    ...linux,
+    ...(linux.deb && { deb: rewritePackage(linux.deb) }),
+    ...(linux.rpm && { rpm: rewritePackage(linux.rpm) }),
+  };
   return {
     ...stable,
     productName: name,
     identifier: `${stable.identifier}.nightly`,
     mainBinaryName: `${stable.mainBinaryName}-nightly`,
     version: `${stable.version}-nightly.${year}${month}${day}.${Number(`${hour}${minute}${second}`)}`,
-    bundle: { ...stable.bundle, icon },
+    bundle: { ...stable.bundle, icon, ...(nightlyLinux && { linux: nightlyLinux }) },
     app: {
       ...stable.app,
       windows: stable.app.windows.map((window) => ({ ...window, title: name })),

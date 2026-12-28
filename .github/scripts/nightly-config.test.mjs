@@ -14,10 +14,9 @@ test("Nightly has its own package, executable, application state and title", () 
   assert.equal(nightly.version, `${stable.version}-nightly.20261223.31020`);
   assert.equal(nightly.app.windows[0].title, nightly.productName);
   assert.deepEqual(nightly.app.security, stable.app.security);
-  assert.deepEqual(
-    nightly.bundle,
-    { ...stable.bundle, icon: stable.bundle.icon.map((asset) => asset.replace(/^icons\//, "icons/nightly/")) },
-  );
+  const { linux: _stableLinux, ...stableBundle } = stable.bundle;
+  const { linux: _nightlyLinux, ...nightlyBundle } = nightly.bundle;
+  assert.deepEqual(nightlyBundle, { ...stableBundle, icon: stable.bundle.icon.map((asset) => asset.replace(/^icons\//, "icons/nightly/")) });
   assert.deepEqual(nightly.build, stable.build);
   assert.deepEqual(stable, baseline);
 });
@@ -48,4 +47,30 @@ test("Stable and Nightly ship distinct artwork in every native bundle format", (
     { ...stable, bundle: { ...stable.bundle, icon: ["icons/nightly/icon.ico"] } },
     "nightly-20261223-031020",
   ));
+});
+
+
+test("Native Linux launchers match each channel's compositor identity without visible aliases", () => {
+  const source = new URL("../../src-tauri/", import.meta.url);
+  const readDesktop = (path) => Object.fromEntries(readFileSync(new URL(path, source), "utf8")
+    .split(/\r?\n/).filter((line) => line.includes("=")).map((line) => line.split(/=(.*)/s).slice(0, 2)));
+  const stableId = stable.identifier.replace(/^dev\./, "");
+  for (const [config, id] of [[stable, stableId], [nightlyConfig(stable, "nightly-20261223-031020"), `${stableId}.nightly`]]) {
+    const { deb, rpm } = config.bundle.linux;
+    const desktopPath = `desktop/${id}.desktop`;
+    const legacyPath = `desktop/${id}.legacy.desktop`;
+    const canonical = `/usr/share/applications/${id}.desktop`;
+    const legacy = `/usr/share/applications/${config.productName}.desktop`;
+    assert.equal(deb.desktopTemplate, desktopPath);
+    assert.equal(rpm.desktopTemplate, legacyPath);
+    assert.deepEqual(deb.files, { [canonical]: desktopPath, [legacy]: legacyPath });
+    assert.deepEqual(rpm.files, { [canonical]: desktopPath });
+    const entry = readDesktop(desktopPath);
+    assert.equal(entry.Name, config.productName);
+    assert.equal(entry.Exec, config.mainBinaryName);
+    assert.equal(entry.Icon, config.mainBinaryName);
+    assert.equal(entry.StartupWMClass, id[0].toUpperCase()+id.slice(1));
+    assert.notEqual(entry.NoDisplay, "true");
+    assert.deepEqual(readDesktop(legacyPath), { ...entry, NoDisplay: "true" });
+  }
 });

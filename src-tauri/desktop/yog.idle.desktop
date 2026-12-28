@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Yog IDLE
+Comment=The editor, launcher and debugger for Yog mods.
+Exec=yog-idle
+Icon=yog-idle
+StartupWMClass=Yog.idle
+Terminal=false
+Categories=Development;IDE;

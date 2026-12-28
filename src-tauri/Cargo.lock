@@ -5050,6 +5050,7 @@ version = "2.12.1"
 dependencies = [
  "criterion",
  "dirs",
+ "glib",
  "serde",
  "serde_json",
  "substrate-data",

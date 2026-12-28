@@ -74,6 +74,10 @@ substrate-data = "0.4.0"
 yog-symbols = "=0.14.2"
 yog-debugger = "=0.21.0"
 
+[target.'cfg(target_os = "linux")'.dependencies]
+# Set the native GTK/Wayland program identity before creating the window.
+glib = "0.22.11"
+
 [features]
 # The benches' entry points into the backend (`src/bench.rs`).
 bench = ["dep:substrate-git-domain"]

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Yog IDLE Nightly
+Comment=The editor, launcher and debugger for Yog mods.
+Exec=yog-idle-nightly
+Icon=yog-idle-nightly
+StartupWMClass=Yog.idle.nightly
+Terminal=false
+Categories=Development;IDE;
+NoDisplay=true

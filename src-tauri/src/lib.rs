@@ -46,6 +46,18 @@ pub fn dispatch_profile_tool(
 pub fn run() -> tauri::Result<()> {
     app::webview_audio::prefer_pipewire();
     let context = tauri::generate_context!();
+    // GTK 3 sends its GLib program name as the Wayland toplevel app_id.
+    // Match the desktop ID written by Installer, regardless of the binary's
+    // path or name. Do not register a unique GTK application on D-Bus:
+    // different IDE instances must still be able to open independently.
+    #[cfg(target_os = "linux")]
+    glib::set_prgname(Some(
+        context
+            .config()
+            .identifier
+            .strip_prefix("dev.")
+            .unwrap_or(&context.config().identifier),
+    ));
     // Before any thread exists: the Build options go into this process's
     // own environment, for every `yog`/`cargo` it starts.
     let build_settings = toolchain::tools::default_state_file(&context.config().identifier)

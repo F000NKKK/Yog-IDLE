@@ -72,5 +72,10 @@ done
 [[ -n "$window" ]]
 sleep 2
 kill -0 "$pid"
+# GTK's X11 resource class derives from the GLib program name. Check the
+# actual window, not merely the package metadata or visible title.
+wm_class="$(xprop -id "$window" WM_CLASS)"
+printf '%s\n' "$wm_class"
+[[ "$wm_class" == *\"${product^}\"* ]]
 import -window "$window" "$output"
 test -s "$output"
