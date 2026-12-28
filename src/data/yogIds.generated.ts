@@ -1057,6 +1057,7 @@ export const imageScheme = {
 
 export const file = {
   MANIFEST: "yog.toml",
+  EXPORT_CONTRACTS: "exports.ydata",
   LOCK: "yog.lock",
 } as const;
 
@@ -1094,6 +1095,9 @@ export const project = {
   TARGET: "obj/target",
   GENERATED: "obj/generated",
   SCRIPT_GENERATED: "obj/script-generated",
+  SCRIPT_IMPORTS: "obj/script-generated/imports",
+  SCRIPT_IMPORT_CACHE: "obj/script-generated/export-contracts.ydata",
+  SCRIPT_EXPORT_PROBES: "obj/script-generated/export-probes",
   SCRIPT_NATIVE: "obj/yog-script-native",
   BIN: "bin",
 } as const;
@@ -1108,6 +1112,11 @@ export const scriptManifest = {
   SECTION: "script",
   TARGET: "target",
   FILES: "files",
+  IMPORTS: "imports",
+  IMPORT_METADATA: "metadata",
+  IMPORT_ADDRESS: "address",
+  IMPORT_CLASS: "class",
+  IMPORT_REQUIRED: "required",
   DEFAULT_TARGET: "jvm",
 } as const;
 

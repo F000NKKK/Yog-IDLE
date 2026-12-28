@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.12.2]
+
+- Updated reviewed SDK integration for Yog Loader 0.7.0-beta.16: CLI 0.64.3 and Analyzer, Generator and Compiler 0.2.3.
+- Native Rust export dependencies automatically expose supported typed Yog Script declarations through the shared generator; the editor uses the same verified project cache. Existing SDK selection remains intact.
+- Align Linux window and desktop identities so Stable and Nightly use their own application icons. Adopt pointer-safe shared overlays for resource editors.
+- Existing Cargo-based tool installations and independent Stable/Nightly settings remain supported.
+
+[Release notes](docs/releases/2.12.2.md).
+
 ## [2.12.1]
 
 - Refresh the embedded Yog Script grammar and reviewed toolchain integration to the Loader 0.7.0-beta.14 source. The build and editor acceptance checks use CLI 0.64.1 and the independent Analyzer, Generator and Compiler 0.2.1.

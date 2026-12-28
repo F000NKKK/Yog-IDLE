@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: d87e28b40ef58cf1728fd875761eb82c2d4c4121 # reviewed tooling and matching syntax package
+          ref: c7c362e3b9ad24c72239ced8d2b1e4db55f01328 # reviewed tooling and matching syntax package
           path: yog/Yog-Mod-Loader
 
       # The real content fixtures used by shapeEditors.test.ts must not be skipped in CI.
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-VLSI
-          ref: ce919ffa883c52313a6151bd1b356e7ac1549122
+          ref: c7b3c58930ebc9510fa2bbdaa778a0443796c438
           path: yog/Yog-VLSI
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -301,7 +301,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: d87e28b40ef58cf1728fd875761eb82c2d4c4121
+          ref: c7c362e3b9ad24c72239ced8d2b1e4db55f01328
           path: yog/Yog-Mod-Loader
       - uses: actions/setup-node@v7
         with:
@@ -351,7 +351,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: F000NKKK/Yog-Mod-Loader
-          ref: d87e28b40ef58cf1728fd875761eb82c2d4c4121
+          ref: c7c362e3b9ad24c72239ced8d2b1e4db55f01328
           path: yog/Yog-Mod-Loader
           persist-credentials: false
       - uses: actions/setup-node@v7

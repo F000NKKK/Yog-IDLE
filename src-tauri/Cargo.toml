@@ -1,6 +1,6 @@
 [package]
 name = "yog-idle-tauri"
-version = "2.12.1"
+version = "2.12.2"
 description = "Visual UI editor for Yog mods — live preview into a running Minecraft client."
 authors = ["F000NK"]
 edition = "2024"
@@ -20,7 +20,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 substrate-host-contract = "0.1.4"
 tauri-build = { version = "~2.8", features = [] }
 # The front end's copy of the shared names (`src/data/yogIds.generated.ts`).
-yog-ids = "0.11.1"
+yog-ids = "0.11.3"
 # The generated files' header, as TypeScript.
 yog-codegen = "0.6.0"
 yog-codegen-typescript = "0.6.0"
@@ -61,7 +61,7 @@ substrate-lsp-toml = "0.3.0"
 tauri-plugin-substrate = { version = "=0.5.0", features = ["fs", "git", "lsp", "search", "state", "terminal"] }
 tauri-plugin-window-state = "2"
 # Generated TypeScript of Yog's ids, and the one `yog` program name.
-yog-ids = "0.11.1"
+yog-ids = "0.11.3"
 # Yog's home on the machine (~/.yog): where its local patch is.
 yog-home = "0.12.3"
 # The running game's control channel (hot reload, the mods it runs): every platform.
@@ -90,7 +90,7 @@ name = "backend"
 harness = false
 required-features = ["bench"]
 
-# Keep the editor and CLI on the same generated symbol catalog until the
-# next yog-ids Cargo release. This exact revision contains the target ids.
+# Keep the editor and CLI on the exact reviewed SDK symbol catalog.
+# This source revision matches the Yog Loader beta.16 release candidate.
 [patch.crates-io]
-yog-ids = { git = "https://github.com/F000NKKK/Yog-Mod-Loader.git", rev = "174f39af1d78a7c6b87f70798e19f8044a879b07" }
+yog-ids = { git = "https://github.com/F000NKKK/Yog-Mod-Loader.git", rev = "c7c362e3b9ad24c72239ced8d2b1e4db55f01328" }

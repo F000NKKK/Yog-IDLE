@@ -1,5 +1,14 @@
 # 更新日志
 
+## [2.12.2]
+
+- 更新 Yog Loader 0.7.0-beta.16 SDK 集成：CLI 0.64.3，Analyzer、Generator 和 Compiler 0.2.3。
+- Rust 依赖自动提供支持的 Yog Script 类型化声明。编辑器与生成器使用相同的已验证项目缓存，保留 SDK 选择。
+- 统一 Linux 窗口与桌面标识，使 Stable 和 Nightly 使用各自的图标。资源编辑器使用支持安全拖动的共享浮层。
+- 保留 Cargo 工具安装方式和 Stable/Nightly 独立设置。
+
+[发行说明](releases/2.12.2.md).
+
 ## [2.12.1]
 
 - 将内置 Yog Script 语法和工具链集成更新至 Loader 0.7.0-beta.14 源码。构建和编辑器验收使用 CLI 0.64.1 以及独立的 Analyzer、Generator 和 Compiler 0.2.1。
