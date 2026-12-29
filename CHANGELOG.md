@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.12.3]
+
+- Reviewed Loader 0.7.0-beta.17 integration: CLI and Toolchain 0.64.4, Analyzer, Generator and Compiler 0.2.4.
+- Typed texture references retain their correct kind through the editor protocol. The CLI bridge regression opens the actual project textures and checks the returned previews without modifying source files.
+- Generated dependency declarations use the shared SDK contract. Existing Cargo installation, project SDK selection, separate Stable/Nightly settings and icons remain supported.
+
+[Release notes](docs/releases/2.12.3.md).
+
 ## [2.12.2]
 
 - Updated reviewed SDK integration for Yog Loader 0.7.0-beta.16: CLI 0.64.3 and Analyzer, Generator and Compiler 0.2.3.

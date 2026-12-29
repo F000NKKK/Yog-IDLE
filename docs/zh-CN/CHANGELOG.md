@@ -1,5 +1,13 @@
 # 更新日志
 
+## [2.12.3]
+
+- 集成经过审核的 Loader 0.7.0-beta.17：CLI 和 Toolchain 0.64.4，Analyzer、Generator、Compiler 0.2.4。
+- 编辑器协议保留纹理的类型化引用。CLI 桥接回归测试打开真实项目纹理并验证预览，不修改源文件。
+- 依赖声明通过共享 SDK 契约生成。继续支持 Cargo 安装、项目 SDK 选择，以及 Stable/Nightly 的独立设置与图标。
+
+[发行说明](releases/2.12.3.md).
+
 ## [2.12.2]
 
 - 更新 Yog Loader 0.7.0-beta.16 SDK 集成：CLI 0.64.3，Analyzer、Generator 和 Compiler 0.2.3。
