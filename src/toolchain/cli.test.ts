@@ -1,3 +1,6 @@
+import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { getDiagnostics } from "substrate-platform-ui";
 import { cli, ServiceError } from "./cli";
@@ -26,4 +29,60 @@ describe("the CLI service's errors", () => {
     expect(e.problems[0].code).toBe(dataProblem.WRONG_KIND);
     expect(e.file).toBe("/nowhere/a.yblock");
   });
+});
+
+// Exercise the same producer/consumer pair as TextureEditor, including the
+// TypeScript SDAT codec and a real yog serve process (not a mocked response).
+describe("texture editor service", () => {
+  it("opens the texture ID returned by the CLI without double escaping", async () => {
+    const project = await mkdtemp(join(tmpdir(), "yog-texture-editor-"));
+    try {
+      await writeFile(join(project, "yog.toml"), '[mod]\nid = "texture-probe"\n');
+      await mkdir(join(project, "content"));
+      const block = join(project, "content", "ruby.yblock");
+      await writeFile(block, "{}");
+      const texture = "@texture:texture-probe:block/ruby";
+      await cli(serveMethod.CONTENT_SAVE_TEXTURE, {
+        path: block,
+        texture,
+        png: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgZGL+DwABFAEG1rmmRQAAAABJRU5ErkJggg==",
+      });
+      const path = join(project, "resources", "block", "ruby.ytexture");
+      const original = await readFile(path);
+      const id = await cli<string>(serveMethod.TEXTURE_FILE_ID, { path });
+      expect(id).toBe(texture);
+      const loaded = await cli<{ url: string; writable: boolean }>(serveMethod.CONTENT_TEXTURE, { path, texture: id });
+      expect(loaded.url).toMatch(/^data:image\/png;base64,/);
+      expect(loaded.writable).toBe(true);
+      const choices = await cli<{ value: string }[]>(serveMethod.CONTENT_TEXTURES, { path });
+      expect(choices.some((choice) => choice.value === id)).toBe(true);
+      expect(await readFile(path)).toEqual(original);
+      expect(getDiagnostics().filter((d) => d.tool?.endsWith(serveMethod.CONTENT_TEXTURE) && d.file === path)).toEqual([]);
+    } finally {
+      await rm(project, { recursive: true, force: true });
+    }
+  });
+
+  // An optional real project fixture covers both block and item resources.
+  const realProject = process.env.YOG_TEST_TEXTURE_PROJECT;
+  it.skipIf(!realProject)("opens all authored textures in the supplied project", async () => {
+    const resources = join(realProject!, "resources");
+    const files = (await readdir(resources, { recursive: true, withFileTypes: true }))
+      .filter((entry) => entry.isFile() && entry.name.endsWith(".ytexture"))
+      .map((entry) => join(entry.parentPath, entry.name));
+    expect(files.length).toBeGreaterThan(0);
+    for (const path of files) {
+      const original = await readFile(path);
+      const id = await cli<string>(serveMethod.TEXTURE_FILE_ID, { path });
+      expect(id).toMatch(/^@texture:/);
+      const loaded = await cli<{ url: string; writable: boolean }>(
+        serveMethod.CONTENT_TEXTURE, { path, texture: id },
+      );
+      expect(loaded.url).toMatch(/^data:image\/png;base64,/);
+      expect(loaded.writable).toBe(true);
+      expect(await readFile(path)).toEqual(original);
+      expect(getDiagnostics().filter((d) => d.tool?.endsWith(serveMethod.CONTENT_TEXTURE) && d.file === path)).toEqual([]);
+    }
+    console.info(`Opened ${files.length} authored textures using the IDLE binary client`);
+  }, 30_000);
 });
