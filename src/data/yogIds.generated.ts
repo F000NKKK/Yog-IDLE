@@ -1091,6 +1091,11 @@ export const project = {
   CONTENT: "content",
   FONT_COPIES: "font",
   SRC: "src",
+  SCRIPT_ROOT: "src/Mod.ys",
+  SCRIPT_NATIVE_HOST: "src/native/mod.rs",
+  SCRIPT_EXPORT_ATTRIBUTE: "script_export",
+  SCRIPT_LOCAL_EXPORTS: "src/native/exports.rs",
+  SCRIPT_LOCAL_CLASS: "NativeExports",
   OBJ: "obj",
   TARGET: "obj/target",
   GENERATED: "obj/generated",
@@ -1574,6 +1579,7 @@ export const yuiAttr = {
   X_VIEW_MODEL: "x:ViewModel",
   X_CLASS: "x:Class",
   X_CREATE: "x:Create",
+  X_REGISTRATION: "x:Registration",
   X_DATA_TYPE: "x:DataType",
   TARGET: "target",
   GRID_ROW: "Grid.Row",
@@ -1837,6 +1843,8 @@ export const screenAnchor = {
 } as const;
 
 export const yuiVm = {
+  REGISTRATION_AUTOMATIC: "Automatic",
+  REGISTRATION_MANUAL: "Manual",
   SCREEN_RESOURCES: "Screen.Resources",
   DATA_TEMPLATE: "DataTemplate",
   ITEM_TEMPLATE: "ItemTemplate",
