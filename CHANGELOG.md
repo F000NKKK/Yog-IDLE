@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.12.4]
+
+- Updated the reviewed Loader integration to beta.20 and unified SDK symbols.
+- Made the actual VLSI texture-editor regression mandatory in CI.
+
+[Release notes](docs/releases/2.12.4.md).
+
 ## [2.12.3]
 
 - Reviewed Loader 0.7.0-beta.17 integration: CLI and Toolchain 0.64.4, Analyzer, Generator and Compiler 0.2.4.

@@ -63,14 +63,21 @@ describe("texture editor service", () => {
     }
   });
 
-  // An optional real project fixture covers both block and item resources.
+  // The reviewed real project is mandatory in CI; local runs may omit it.
   const realProject = process.env.YOG_TEST_TEXTURE_PROJECT;
+  if (process.env.YOG_REQUIRE_CLI && !realProject) {
+    throw new Error("Missing real texture project (YOG_TEST_TEXTURE_PROJECT)");
+  }
   it.skipIf(!realProject)("opens all authored textures in the supplied project", async () => {
     const resources = join(realProject!, "resources");
     const files = (await readdir(resources, { recursive: true, withFileTypes: true }))
       .filter((entry) => entry.isFile() && entry.name.endsWith(".ytexture"))
       .map((entry) => join(entry.parentPath, entry.name));
     expect(files.length).toBeGreaterThan(0);
+    if (process.env.YOG_REQUIRE_CLI) {
+      expect(files).toContain(join(resources, "block", "alu_side_diamond.ytexture"));
+      expect(files).toContain(join(resources, "item", "blueprint.ytexture"));
+    }
     for (const path of files) {
       const original = await readFile(path);
       const id = await cli<string>(serveMethod.TEXTURE_FILE_ID, { path });

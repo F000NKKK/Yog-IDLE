@@ -16,6 +16,7 @@ const SAMPLES: [string, string][] = [
   [".yparticle", "HexMod-Yog/resources/particle/conjure_particle.yparticle"],
   [".ysound", "HexMod-Yog/resources/sound/abacus.ysound"],
   [".ytexture", "Yog-VLSI/resources/block/alu_side_diamond.ytexture"],
+  [".ytexture", "Yog-VLSI/resources/item/blueprint.ytexture"],
   [".ydef", "Yog-VLSI/content/cost.ydef"],
   [".ydef", "Yog-VLSI/content/tier.ydef"],
 ];

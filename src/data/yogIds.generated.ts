@@ -342,6 +342,13 @@ export const busWord = {
   WORLD: "world",
 } as const;
 
+export const objectLease = {
+  RETAIN: "object/lease/retain",
+  VIEW: "object/lease/view",
+  RELEASE: "object/lease/release",
+  MEMBER: "object/member",
+} as const;
+
 export const event = {
   PREFIX: "yog:event/",
   PRE: "/pre",
@@ -778,6 +785,7 @@ export const serviceBus = {
   DESCRIBE: "yog:bus/describe",
   LIST: "yog:bus/list",
   FIND: "yog:bus/find",
+  OPEN_OBJECT_SPACE: "yog:bus/open_object_space",
 } as const;
 
 export const serviceStorage = {

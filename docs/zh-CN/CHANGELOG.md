@@ -1,5 +1,12 @@
 # 更新日志
 
+## [2.12.4]
+
+- 更新 Loader beta.20 集成及共享 SDK 符号目录。
+- CI 必须验证真实 VLSI 纹理编辑。
+
+[发行说明](releases/2.12.4.md)。
+
 ## [2.12.3]
 
 - 集成经过审核的 Loader 0.7.0-beta.17：CLI 和 Toolchain 0.64.4，Analyzer、Generator、Compiler 0.2.4。
