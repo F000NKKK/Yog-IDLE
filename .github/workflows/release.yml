@@ -54,12 +54,12 @@ jobs:
           # The exact SDK tested against this source must also be public before
           # Stable or Nightly can be drafted.
           reviewed = {
-              "yog.cli": ("yog-cli", "0.64.4"),
-              "yog.script.analyzer": ("yog-script-analyzer", "0.2.4"),
-              "yog.script.generator": ("yog-script-generator", "0.2.4"),
-              "yog.script.compiler": ("yog-script-compiler", "0.2.4"),
+              "yog.cli": ("yog-cli", "0.64.7"),
+              "yog.script.analyzer": ("yog-script-analyzer", "0.2.7"),
+              "yog.script.generator": ("yog-script-generator", "0.2.7"),
+              "yog.script.compiler": ("yog-script-compiler", "0.2.7"),
           }
-          expected = {"yog-script-toolchain": {"0.64.4"}}
+          expected = {"yog-script-toolchain": {"0.64.7"}}
           for component, (crate, reviewed_version) in reviewed.items():
               minimum = re.fullmatch(r">=(\d+\.\d+\.\d+), <\d+\.\d+\.\d+", requirements[component])[1]
               expected[crate] = {minimum, reviewed_version}
