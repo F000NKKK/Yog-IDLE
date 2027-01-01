@@ -198,7 +198,7 @@ git clone https://github.com/F000NKKK/Substrate-Data.git
 git -C Substrate-Data checkout --detach 908920c087c15b0ac1ed5efc9d89cdfb296bffb8
 mkdir -p yog
 git clone https://github.com/F000NKKK/Yog-Mod-Loader.git yog/Yog-Mod-Loader
-git -C yog/Yog-Mod-Loader checkout --detach 4d26db48c4b97c3dbdd1ccbd839db61440028df9
+git -C yog/Yog-Mod-Loader checkout --detach 489c8c1b0da103cc8dcadb33899ae282786cede5
 git clone https://github.com/F000NKKK/Yog-IDLE.git yog/Yog-IDLE
 git clone --filter=blob:none --no-checkout https://github.com/F000NKKK/HexMod-Yog.git yog/HexMod-Yog
 git -C yog/HexMod-Yog sparse-checkout set --no-cone /resources/particle/conjure_particle.yparticle /resources/sound/abacus.ysound
