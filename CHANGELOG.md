@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.12.6]
+
+- Update the reviewed Loader integration to beta.23 with the shared value-struct semantics.
+
+[Release notes](docs/releases/2.12.6.md).
+
+## [2.12.5]
+
+- Update the reviewed Loader integration to beta.21, avoid unnecessary semantic workspace loads during cleanup, and use the current document for hierarchy actions.
+
+[Release notes](docs/releases/2.12.5.md).
+
 ## [2.12.4]
 
 - Updated the reviewed Loader integration to beta.20 and unified SDK symbols.
