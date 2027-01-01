@@ -4999,14 +4999,14 @@ checksum = "576c619beef7194da4e37aaf073bf02ef3874a27d02f2f57b6b0442315c3583f"
 [[package]]
 name = "yog-codegen"
 version = "0.6.0"
-source = "git+https://github.com/F000NKKK/Yog-Mod-Loader.git?rev=03f393dbd7fc37ea9cad65f2e10c2ccb163322da#03f393dbd7fc37ea9cad65f2e10c2ccb163322da"
+source = "git+https://github.com/F000NKKK/Yog-Mod-Loader.git?rev=597ede2ac0c39ed3a8ce7ca9f2a9104b4f84aef1#597ede2ac0c39ed3a8ce7ca9f2a9104b4f84aef1"
 
 [[package]]
 name = "yog-codegen-java"
 version = "0.6.1"
-source = "git+https://github.com/F000NKKK/Yog-Mod-Loader.git?rev=03f393dbd7fc37ea9cad65f2e10c2ccb163322da#03f393dbd7fc37ea9cad65f2e10c2ccb163322da"
+source = "git+https://github.com/F000NKKK/Yog-Mod-Loader.git?rev=597ede2ac0c39ed3a8ce7ca9f2a9104b4f84aef1#597ede2ac0c39ed3a8ce7ca9f2a9104b4f84aef1"
 dependencies = [
- "yog-codegen 0.6.0 (git+https://github.com/F000NKKK/Yog-Mod-Loader.git?rev=03f393dbd7fc37ea9cad65f2e10c2ccb163322da)",
+ "yog-codegen 0.6.0 (git+https://github.com/F000NKKK/Yog-Mod-Loader.git?rev=597ede2ac0c39ed3a8ce7ca9f2a9104b4f84aef1)",
 ]
 
 [[package]]
@@ -5021,9 +5021,9 @@ dependencies = [
 [[package]]
 name = "yog-codegen-typescript"
 version = "0.6.0"
-source = "git+https://github.com/F000NKKK/Yog-Mod-Loader.git?rev=03f393dbd7fc37ea9cad65f2e10c2ccb163322da#03f393dbd7fc37ea9cad65f2e10c2ccb163322da"
+source = "git+https://github.com/F000NKKK/Yog-Mod-Loader.git?rev=597ede2ac0c39ed3a8ce7ca9f2a9104b4f84aef1#597ede2ac0c39ed3a8ce7ca9f2a9104b4f84aef1"
 dependencies = [
- "yog-codegen 0.6.0 (git+https://github.com/F000NKKK/Yog-Mod-Loader.git?rev=03f393dbd7fc37ea9cad65f2e10c2ccb163322da)",
+ "yog-codegen 0.6.0 (git+https://github.com/F000NKKK/Yog-Mod-Loader.git?rev=597ede2ac0c39ed3a8ce7ca9f2a9104b4f84aef1)",
 ]
 
 [[package]]
@@ -5088,7 +5088,7 @@ dependencies = [
 
 [[package]]
 name = "yog-idle-tauri"
-version = "2.12.4"
+version = "2.12.5"
 dependencies = [
  "criterion",
  "dirs",
@@ -5136,12 +5136,12 @@ dependencies = [
 [[package]]
 name = "yog-ids"
 version = "0.11.5"
-source = "git+https://github.com/F000NKKK/Yog-Mod-Loader.git?rev=03f393dbd7fc37ea9cad65f2e10c2ccb163322da#03f393dbd7fc37ea9cad65f2e10c2ccb163322da"
+source = "git+https://github.com/F000NKKK/Yog-Mod-Loader.git?rev=597ede2ac0c39ed3a8ce7ca9f2a9104b4f84aef1#597ede2ac0c39ed3a8ce7ca9f2a9104b4f84aef1"
 dependencies = [
  "const_format",
- "yog-codegen 0.6.0 (git+https://github.com/F000NKKK/Yog-Mod-Loader.git?rev=03f393dbd7fc37ea9cad65f2e10c2ccb163322da)",
+ "yog-codegen 0.6.0 (git+https://github.com/F000NKKK/Yog-Mod-Loader.git?rev=597ede2ac0c39ed3a8ce7ca9f2a9104b4f84aef1)",
  "yog-codegen-java",
- "yog-codegen-typescript 0.6.0 (git+https://github.com/F000NKKK/Yog-Mod-Loader.git?rev=03f393dbd7fc37ea9cad65f2e10c2ccb163322da)",
+ "yog-codegen-typescript 0.6.0 (git+https://github.com/F000NKKK/Yog-Mod-Loader.git?rev=597ede2ac0c39ed3a8ce7ca9f2a9104b4f84aef1)",
 ]
 
 [[package]]
