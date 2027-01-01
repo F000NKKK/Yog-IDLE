@@ -339,7 +339,7 @@ try {
   await page.goto(new URL("e2e/code-search.html?hierarchyNavigation", server.resolvedUrls.local[0]).href);
   await page.waitForFunction(() => typeof window.navigationPoint === "function");
   const run = await page.evaluate(() => window.navigationPoint("pub fn run()", "run"));
-  const calls = page.getByRole("menuitem", { name: "Call Hierarchy", exact: true });
+  const calls = page.getByRole("menuitem", { name: /^Call Hierarchy(?:\s+Ctrl\+K Ctrl\+T)?$/ });
   for (let attempt = 0; attempt < 20; attempt++) {
     await page.mouse.click(run.x, run.y, { button: "right" });
     if (await calls.isEnabled()) break;
