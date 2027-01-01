@@ -137,7 +137,7 @@ Rust crate 通过 crates.io 获取；Substrate UI、Substrate Data TypeScript �
 
 ```bash
 git clone https://github.com/F000NKKK/Substrate-Platform.git
-git -C Substrate-Platform checkout --detach a2f34221caff5efc492aef58abea5ae38386354e
+git -C Substrate-Platform checkout --detach 6f11a9189998d12fd2ddfe36cb9ceb0126e29ed1
 git clone https://github.com/F000NKKK/Substrate-Data.git
 git -C Substrate-Data checkout --detach 908920c087c15b0ac1ed5efc9d89cdfb296bffb8
 mkdir -p yog

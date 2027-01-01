@@ -347,13 +347,14 @@ try {
     await page.waitForTimeout(300);
   }
   assert(await calls.isEnabled(), "rust-analyzer advertises call hierarchy");
-  await calls.hover();
-  await page.getByRole("menuitem", { name: "Outgoing Calls", exact: true }).click();
+  await calls.click();
   const hierarchy = page.locator(".sp-hierarchy-panel");
+  await hierarchy.getByText("Incoming Calls", { exact: true }).waitFor();
+  await hierarchy.getByRole("button", { name: "Outgoing Calls", exact: true }).click();
   await hierarchy.getByText("Outgoing Calls", { exact: true }).waitFor();
   const runNode = hierarchy.getByRole("treeitem").filter({ hasText: /^run/ }).first();
   await runNode.waitFor({ timeout: 30000 });
-  await runNode.locator(".sp-tree-chevron").click();
+  // A single resolved root opens its immediate relations automatically.
   const readNode = hierarchy.getByRole("treeitem").filter({ hasText: "read_symbol" }).first();
   await readNode.waitFor({ timeout: 30000 });
   await readNode.locator(".sp-tree-chevron").click();
@@ -415,27 +416,28 @@ try {
     await page.waitForTimeout(300);
   }
   assert(await typeHierarchy.isEnabled(), "Yog Script advertises type hierarchy");
-  await typeHierarchy.hover();
-  await page.getByRole("menuitem", { name: "Subtypes", exact: true }).click();
+  await typeHierarchy.click();
   await hierarchy.getByText("Subtypes", { exact: true }).waitFor();
   const contractRoot = hierarchy.getByRole("treeitem").filter({ hasText: /^ScriptContract/ }).first();
   await contractRoot.waitFor({ timeout: 30000 });
-  await contractRoot.locator(".sp-tree-chevron").click();
   const derived = hierarchy.getByRole("treeitem").filter({ hasText: "ScriptImplementation" }).first();
   await derived.waitFor({ timeout: 30000 });
   await page.screenshot({ animations: "disabled", path: join(shots, "yog-type-hierarchy.png") });
   await derived.dblclick();
   await page.waitForFunction(() => window.codeSearchOpened?.path?.endsWith("/Implementation.ys"));
   assert.deepEqual(await page.evaluate(() => window.codeSearchOpened), { path: join(src, "Implementation.ys"), line: 1, column: 7 });
+  await hierarchy.getByRole("button", { name: "Supertypes", exact: true }).click();
+  await hierarchy.getByText("Supertypes", { exact: true }).waitFor();
+  assert.equal(await hierarchy.getByRole("treeitem").filter({hasText:"ScriptImplementation"}).count(),0);
   const scriptCaller = await page.evaluate(() => window.navigationPoint("i32 RunHierarchy", "RunHierarchy"));
   await page.mouse.click(scriptCaller.x, scriptCaller.y, { button: "right" });
   assert(await calls.isEnabled(), "Yog Script advertises call hierarchy");
-  await calls.hover();
-  await page.getByRole("menuitem", { name: "Outgoing Calls", exact: true }).click();
+  await calls.click();
+  await hierarchy.getByText("Incoming Calls", { exact: true }).waitFor();
+  await hierarchy.getByRole("button", { name: "Outgoing Calls", exact: true }).click();
   await hierarchy.getByText("Outgoing Calls", { exact: true }).waitFor();
   const callerRoot = hierarchy.getByRole("treeitem").filter({ hasText: /^RunHierarchy/ }).first();
   await callerRoot.waitFor({ timeout: 30000 });
-  await callerRoot.locator(".sp-tree-chevron").click();
   const compute = hierarchy.getByRole("treeitem").filter({ hasText: "Compute" }).first();
   await compute.waitFor({ timeout: 30000 });
   await compute.dblclick();

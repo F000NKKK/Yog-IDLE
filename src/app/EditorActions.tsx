@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import {
   documentHistory,
   canFindReferences,
+  canShowHierarchy,
+  showHierarchy,
   canFormat as canLanguageFormat,
   formatLanguageDocument,
   findReferences,
@@ -141,6 +143,10 @@ export function useEditorActions() {
     find: () => view && editorFind(view),
     canFindReferences: !!view && canFindReferences(view),
     findReferences: () => view && findReferences(view),
+    canCallHierarchy: !!view && canShowHierarchy(view,"callers"),
+    callHierarchy: () => !!view && showHierarchy(view,"callers"),
+    canTypeHierarchy: !!view && canShowHierarchy(view,"subtypes"),
+    typeHierarchy: () => !!view && showHierarchy(view,"subtypes"),
     replace: () => view && editorReplace(view),
     goToLine: () => view && editorGoToLine(view),
     canSelectAll: !!view || !!doc,
@@ -188,6 +194,9 @@ export function EditorKeybindings({ actions }: { actions: EditorActions }) {
   useKeybinding(["Ctrl+F4", "Ctrl+W"], () => void actions.close(), { id: "file.close" });
   // Visual Studio's chord as well as VS Code's.
   useKeybinding(["Shift+Alt+F", "Ctrl+K Ctrl+D"], () => void actions.format(), { id: "edit.format" });
+  // Claim the full chord in the shell before its single Ctrl+T Code Search
+  // command sees the second key. The editor uses the same shared action.
+  useKeybinding("Ctrl+K Ctrl+T", () => actions.callHierarchy(), { id: "edit.callHierarchy", enabled: actions.canCallHierarchy });
   return null;
 }
 
@@ -216,6 +225,8 @@ export function EditMenu({ actions: a }: { actions: EditorActions }) {
         { label: t("Code Search…"), shortcut: "Ctrl+T", onClick: openCodeSearch },
         { label: t("Go To Line…"), shortcut: "Ctrl+G", disabled: !a.canFind, onClick: a.goToLine },
         { label: t("Find All References"), shortcut: "Shift+F12", disabled: !a.canFindReferences, onClick: a.findReferences },
+        { label: t("Call Hierarchy"), shortcut: "Ctrl+K Ctrl+T", disabled: !a.canCallHierarchy, onClick: a.callHierarchy },
+        { label: t("Type Hierarchy"), disabled: !a.canTypeHierarchy, onClick: a.typeHierarchy },
       ],
     },
     { label: t("Toggle Comment"), shortcut: "Ctrl+/", disabled: !a.canToggleComment, onClick: a.toggleComment, separatorBefore: true },
