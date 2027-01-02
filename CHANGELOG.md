@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.12.8]
+
+- Update the reviewed Loader integration to beta.31.
+
+[Release notes](docs/releases/2.12.8.md).
+
 ## [2.12.7]
 
 - Update the reviewed Loader integration to beta.29.
