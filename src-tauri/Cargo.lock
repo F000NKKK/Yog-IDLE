@@ -5088,7 +5088,7 @@ dependencies = [
 
 [[package]]
 name = "yog-idle-tauri"
-version = "2.12.6"
+version = "2.12.7"
 dependencies = [
  "criterion",
  "dirs",

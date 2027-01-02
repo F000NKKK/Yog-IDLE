@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.12.7]
+
+- Update the reviewed Loader integration to beta.29.
+
+[Release notes](docs/releases/2.12.7.md).
+
 ## [2.12.6]
 
 - Update the reviewed Loader integration to beta.23 with the shared value-struct semantics.
