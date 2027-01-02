@@ -13,7 +13,7 @@ pre=${MOCK_PRERELEASE:-false}
 prefix=${MOCK_PREFIX:-Test.App_1.2.3_}
 case "$*" in
   'api --method GET '*'/actions/workflows/release.yml/runs '*)
-    jq -nc --arg first "${MOCK_FAILED_SHA:-}" --arg second "${MOCK_FAILED_SHA2:-}" --arg conclusion "${MOCK_FAILED_CONCLUSION:-failure}"       '{workflow_runs:([$first,$second] | map({head_sha:.,conclusion:$conclusion,event:"push"}))}';;
+    jq -nc --arg first "${MOCK_FAILED_SHA:-}" --arg second "${MOCK_FAILED_SHA2:-}" --arg third "${MOCK_FAILED_SHA3:-}" --arg conclusion "${MOCK_FAILED_CONCLUSION:-failure}"       '{workflow_runs:([$first,$second,$third] | map({head_sha:.,conclusion:$conclusion,event:"push"}))}';;
   'api --method GET '*'/actions/workflows/'*'/runs '*)
     printf '{"workflow_runs":[{"head_sha":"%s","conclusion":"%s","event":"push"}]}\n' "$MOCK_SHA" "${MOCK_CI:-success}";;
   'api --method POST '*'/git/refs '*)
@@ -354,6 +354,50 @@ if gate; then echo 'invalid Nightly timestamp accepted' >&2; exit 1; fi
 git checkout --quiet --detach "$stable_request_sha"
 request "$MOCK_SHA" "$control_sha" "$MOCK_TAG" true
 if gate; then echo 'stale expected parent accepted' >&2; exit 1; fi
+stale_nightly_sha=$(git rev-parse HEAD)
+# A single failed paired request can be corrected without rewriting history.
+# Both the prior Stable and its artifact matrix must still be verified.
+printf 'nightly request recovery\n' > .github/workflows/release.yml
+git add .github/workflows/release.yml
+git commit --quiet -m nightly-recovery-control
+nightly_recovery_control=$(git rev-parse HEAD)
+nightly_retry_request() {
+  jq -nc --arg source "$1" --arg control "$2" --arg tag "$3" \
+    '{source_sha:$source,expected_sha:$control,tag:$tag,publish:true,nightly_retry:true}' > binary-release-request.json
+  git add binary-release-request.json
+  git commit --quiet -m nightly-retry
+  export GITHUB_SHA=$(git rev-parse HEAD)
+}
+nightly_retry_request "$MOCK_SHA" "$nightly_recovery_control" "$MOCK_TAG"
+if MOCK_FAILED_SHA3="$stale_nightly_sha" MOCK_FAILED_CONCLUSION=success gate; then echo 'successful Nightly retry accepted' >&2; exit 1; fi
+if MOCK_FAILED_SHA3="$MOCK_SHA" gate; then echo 'unrelated Nightly failure accepted' >&2; exit 1; fi
+if MOCK_FAILED_SHA3="$stale_nightly_sha" MOCK_STABLE_ISSUE=missing gate; then echo 'Nightly retry missing Stable assets accepted' >&2; exit 1; fi
+if MOCK_FAILED_SHA3="$stale_nightly_sha" MOCK_CI=failure gate; then echo 'Nightly retry failed CI accepted' >&2; exit 1; fi
+[[ ! -e "$MOCK_STATE" ]]
+MOCK_FAILED_SHA3="$stale_nightly_sha" gate
+grep -Fx "source_sha=$MOCK_SHA" "$GITHUB_OUTPUT"
+rm "$MOCK_STATE" "$MOCK_WAITS"
+# The longest paired recovery fits the exact ten-object checkout.
+git push --quiet origin HEAD:refs/heads/retry-preview
+git clone --quiet --depth 10 --branch retry-preview "file://$base/remote" "$base/retry-shallow"
+(
+  cd "$base/retry-shallow"
+  [[ "$(git rev-list --count HEAD)" == 10 ]]
+  [[ "$(git rev-parse --is-shallow-repository)" == true ]]
+  MOCK_FAILED_SHA3="$stale_nightly_sha" gate
+)
+rm "$MOCK_STATE" "$MOCK_WAITS"
+git checkout --quiet --detach "$nightly_recovery_control"
+nightly_retry_request "$MOCK_SHA" "$nightly_recovery_control" nightly-20261224-153001
+if MOCK_FAILED_SHA3="$stale_nightly_sha" gate; then echo 'changed retry tag accepted' >&2; exit 1; fi
+git checkout --quiet --detach "$stale_nightly_sha"
+printf 'unreviewed application edit\n' > app.txt
+git add app.txt
+git commit --quiet -m invalid-nightly-recovery
+invalid_recovery_control=$(git rev-parse HEAD)
+nightly_retry_request "$MOCK_SHA" "$invalid_recovery_control" "$MOCK_TAG"
+if MOCK_FAILED_SHA3="$stale_nightly_sha" gate; then echo 'Nightly retry with source edit accepted' >&2; exit 1; fi
+[[ ! -e "$MOCK_STATE" ]]
 git checkout --quiet --detach "$stable_request_sha"
 printf 'hidden source edit\n' > app.txt
 git add app.txt

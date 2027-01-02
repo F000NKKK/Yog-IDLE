@@ -17,7 +17,9 @@ else
     jq -e 'type == "object"
       and (keys == ["expected_sha","publish","source_sha","tag"]
         or (keys == ["expected_sha","nightly_only","publish","source_sha","tag"]
-          and .nightly_only == true and (.tag | type == "string" and startswith("nightly-"))))
+          and .nightly_only == true and (.tag | type == "string" and startswith("nightly-")))
+        or (keys == ["expected_sha","nightly_retry","publish","source_sha","tag"]
+          and .nightly_retry == true and (.tag | type == "string" and startswith("nightly-"))))
       and .publish == true
       and (.source_sha | type == "string" and test("^[0-9a-f]{40}$"))
       and (.expected_sha | type == "string" and test("^[0-9a-f]{40}$"))
@@ -28,22 +30,13 @@ else
   verified_sha=$(jq -er .source_sha "$request")
   tag=$(jq -er .tag "$request")
   nightly_only=$(jq -r '.nightly_only // false' "$request")
+  nightly_retry=$(jq -r '.nightly_retry // false' "$request")
   release_identity "$tag"
-  [[ "$(git rev-list --parents -n1 "$source_sha")" == "$source_sha $expected_sha" ]]
-  [[ "$(git diff --name-only --no-renames "$expected_sha" "$source_sha")" == "$request" ]]
-  control_sha="$expected_sha"
-  if [[ "$release_prerelease" == true && "$nightly_only" == false ]]; then
-    # The immediate parent must be the one approved Stable request, itself
-    # directly descended from the control commit and the same verified source.
-    prior=$(git show "$expected_sha:$request")
-    validate_request <<< "$prior" >/dev/null
-    [[ "$(jq -er .source_sha <<< "$prior")" == "$verified_sha" ]]
-    stable_tag="v$(jq -er .version src-tauri/tauri.conf.json)"
-    [[ "$(jq -er .tag <<< "$prior")" == "$stable_tag" ]]
-    control_sha=$(jq -er .expected_sha <<< "$prior")
-    [[ "$(git rev-list --parents -n1 "$expected_sha")" == "$expected_sha $control_sha" ]]
-    [[ "$(git diff --name-only --no-renames "$control_sha" "$expected_sha")" == "$request" ]]
+  if [[ "$(git rev-list --parents -n1 "$source_sha")" != "$source_sha $expected_sha" ]]; then
+    echo "Release request expected_sha must name its immediate parent." >&2
+    exit 1
   fi
+  [[ "$(git diff --name-only --no-renames "$expected_sha" "$source_sha")" == "$request" ]]
   # Permit at most two failed Stable requests, each followed by an
   # allowlisted control-only correction. Prove every request's complete
   # chain and the failed Release run. No arbitrary history or further retry
@@ -60,6 +53,39 @@ else
       esac
     done
   }
+  control_sha="$expected_sha"
+  if [[ "$release_prerelease" == true && "$nightly_only" == false ]]; then
+    # The immediate parent must be the one approved Stable request, itself
+    # directly descended from the control commit and the same verified source.
+    stable_request_sha="$expected_sha"
+    if [[ "$nightly_retry" == true ]]; then
+      # Recover one rejected paired Nightly without rewriting history or
+      # accepting a different source, tag, or unreviewed application edit.
+      failed_nightly_sha=$(git rev-parse "$expected_sha^")
+      [[ "$(git rev-list --parents -n1 "$expected_sha")" == "$expected_sha $failed_nightly_sha" ]]
+      control_changes_only "$failed_nightly_sha" "$expected_sha"
+      stable_request_sha=$(git rev-parse "$failed_nightly_sha^")
+      [[ "$(git rev-list --parents -n1 "$failed_nightly_sha")" == "$failed_nightly_sha $stable_request_sha" ]]
+      [[ "$(git diff --name-only --no-renames "$stable_request_sha" "$failed_nightly_sha")" == "$request" ]]
+      failed_nightly=$(git show "$failed_nightly_sha:$request")
+      validate_request <<< "$failed_nightly" >/dev/null
+      [[ "$(jq -er .source_sha <<< "$failed_nightly")" == "$verified_sha" ]]
+      [[ "$(jq -er .tag <<< "$failed_nightly")" == "$tag" ]]
+      [[ "$(jq -r '.nightly_only // false' <<< "$failed_nightly")" == false ]]
+      [[ "$(jq -r '.nightly_retry // false' <<< "$failed_nightly")" == false ]]
+      echo "Checking prior failed Nightly release request $failed_nightly_sha"
+      gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs" -f head_sha="$failed_nightly_sha" -f branch=master -f status=failure \
+        | jq -e --arg sha "$failed_nightly_sha" '.workflow_runs | any(.head_sha == $sha and .conclusion == "failure" and .event == "push")' >/dev/null
+    fi
+    prior=$(git show "$stable_request_sha:$request")
+    validate_request <<< "$prior" >/dev/null
+    [[ "$(jq -er .source_sha <<< "$prior")" == "$verified_sha" ]]
+    stable_tag="v$(jq -er .version src-tauri/tauri.conf.json)"
+    [[ "$(jq -er .tag <<< "$prior")" == "$stable_tag" ]]
+    control_sha=$(jq -er .expected_sha <<< "$prior")
+    [[ "$(git rev-list --parents -n1 "$stable_request_sha")" == "$stable_request_sha $control_sha" ]]
+    [[ "$(git diff --name-only --no-renames "$control_sha" "$stable_request_sha")" == "$request" ]]
+  fi
   # A standalone Nightly must directly follow its reviewed control commit;
   # the failed-Stable recovery path cannot be used to manufacture a chain.
   if [[ "$nightly_only" == true ]]; then
